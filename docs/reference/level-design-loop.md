@@ -101,13 +101,14 @@ scorecard that cannot be computed.
 
 ### 3b. The contract with the game
 
-A level whose rules promise timing (a synchronized step, a leap as a skill lands) is paired
-with a small model of the game, and the two are tested together (`docs/authoring/game-design.md`,
-"The rules and the game"). `levels/three_paths` is the example: `fsm.py` is the game, one
-simultaneous turn per step; `test.py` plays every plan in it and searches it for what the
-rules forbid (one companion winning alone, a win outside the kit's way); `design.md` section 7
-lists what the game guarantees for each rule. `python levels/three_paths/fsm.py` prints every
-way two companions can win with each kit.
+A rule is a promise about the real game (`docs/authoring/game-design.md`, "The rules and the
+game"; the concepts and what the game owes each are in `docs/authoring/game-concepts.md`). The
+level's `design.md` lists, rule by rule, what the game must do, the number it needs, and
+whether the game does it today (`levels/three_paths/design.md` section 7). The check is made
+in the real game, in `companions-loop`: every plan is played as a key script cut into one
+segment per operator, with the facts read from the game after each; what the rules forbid is
+a script the game must refuse. No model of the game is written on this side: `test.py` checks
+the plans only.
 
 ### 4. Blind playtest
 

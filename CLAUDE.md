@@ -21,6 +21,9 @@ Always enter the Python venv first. On Windows: `source .venv/Scripts/activate`.
   known failures; they are not the verdict.
 - **Vocabulary for game rulesets:** `docs/authoring/vocabulary.md`, one word per concept. Never
   coin a synonym.
+- **Concepts first:** `docs/authoring/game-concepts.md`. The owner decides a concept, it is
+  written as an HTN rule, then the real game (`companions-loop`, the PufferLib env) is changed
+  until the rule is true. No model of the game is written here.
 - **Examples, by pattern:** `docs/authoring/patterns.md`. Reference game ruleset:
   `Examples/Combos.htn`. Gold: `Examples/Taxi.htn`, `Examples/Game.htn`,
   `Examples/TrunkThumper.htn`. Good architecture but WIP (see their headers and

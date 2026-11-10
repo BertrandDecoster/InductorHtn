@@ -19,6 +19,10 @@ places and the enemies to find combos. The player is asked to find a plan.
 
 - **Nothing grants `dead`.** `dead` comes only from a combo the enemy is weak to. A generic
   lethal combo would be spammed (2026-09-24).
+- **A combo downs; both companions take down** (2026-11-10). The combo an enemy is weak to
+  downs it for a few turns, then it gets back up. Both companions come next to it and each
+  uses the take-down in that window: then it is `dead`. A companion caught in its own combo
+  is not lost; it suffers the result and may miss the window (`game-concepts.md`).
 - **No damage.** No health, damage over time or damage modifiers: "we are here to find the
   combos, not tiny incremental things" (2026-09-24).
 - **A stun is a setup, not a win.** A controlled enemy is still in the fight (2026-09-24).
@@ -69,8 +73,9 @@ places and the enemies to find combos. The player is asked to find a plan.
   chill. Walking out is not enough: for example, it takes two turns to stop being wet, and
   the chill hits the water and the wet agents close to it, so the companion that walked is
   chilled too. As built in `levels/three_paths`: the leap and the cast are one turn of the
-  game, which plays every motion before every cast (a second turn for the cast let one
-  companion win alone).
+  game, which plays every motion before every cast. The rule in the game's terms
+  (2026-11-10): a location's tag stays 2 turns on whoever leaves it, and a combo on a
+  location reaches everyone on it and everyone next to it still carrying its tag.
 - **A location combo hits everyone standing there** (2026-11-10), ice + chilled included.
   Otherwise one companion could lure the enemy in and finish the combo itself, standing in
   the water. That is why the lurer needs an escape skill. (`Examples/Combos.htn`,
@@ -141,8 +146,8 @@ them as HTN rules, then iterate on the low level game to make these rules/concep
 - What the rules do not see stays in the game: how long a stun lasts, how many turns a tag
   stays after leaving its location. Each such number is listed with the rule it keeps true.
 - **The game is the real one**: the env in `PufferLib/pufferlib/ocean/companions` driven by
-  `companions-loop`. A model written for the check proves nothing (the first one,
-  `levels/three_paths/fsm.py`, contradicted the env and is retired).
+  `companions-loop`. A model written for the check proves nothing (the first one, a
+  Python file next to `levels/three_paths/level.htn`, contradicted the env and is deleted).
 - The promise is tested both ways, in the real game:
   - Every plan is played step by step: a key script cut into one segment per operator, and
     after each segment the facts the rules expect are read from the game's state (never from

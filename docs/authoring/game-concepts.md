@@ -1,0 +1,97 @@
+# The game's concepts
+
+The owner's direction (2026-11-10): **design the high-level concepts, write them as HTN rules,
+then change the game until the rules are true.** This file is the list of concepts. Each has
+the rule that states it, what the game owes the rule, and the number the game needs.
+
+- The rules are in `levels/three_paths/level.htn`, the first ruleset written to these concepts.
+- The game is `companions-loop` (CL) driving the env in `PufferLib/pufferlib/ocean/companions`
+  (PL). What each must change is in CL's design note of 2026-11-10, "rules-first design",
+  in its plans folder.
+- The words are in `vocabulary.md`. The ones marked *proposed* there wait for the owner.
+
+Status: **the concepts are the owner's decisions. The rules, the spellings and the numbers
+below are mine and wait for the owner's approval.** The column "In the game" is what the game
+does today; it is updated as each milestone lands.
+
+## The owner's decisions (2026-11-10)
+
+1. **Aggro.** An enemy on patrol takes aggro on the first companion it notices, and keeps it.
+   Taking it from another companion needs a skill with that effect.
+2. **Skills.** One slot, one use, several effects at once (a shield bash dashes to the target,
+   pushes it back and takes its aggro). No "cast or leap" choice, no second action.
+3. **Give up and go home.** An enemy that cannot reach its target gives up and walks home.
+4. **A location's tag wears off.** A pool gives `wet`; after leaving, the tag lasts 2 turns.
+5. **Combo reach.** A combo on a location hits everyone standing there, and anyone next to it
+   still carrying its tag. A weakness still needs the location under the enemy.
+6. **Downed, then taken down.** A combo does not kill: the enemy is `downed` for a few turns,
+   then gets back up. Both companions come next to it, where their skill is the take-down;
+   when each has used it once in that window, the enemy is `dead`. A companion hit by its own
+   combo is not lost: it suffers the result and may miss the window.
+7. **Bodies always block.** An enemy that bars a way is lured out and rooted elsewhere, then
+   walked around. A rooted body is never walked through.
+8. **A carried location tag.** The spirit drags a region of its element around itself.
+9. **Several doors, each with its openers**: plates (a body on each), or locks (lit a few
+   turns when their tag lands on them).
+10. **Victory is the level's goal** (`defeat(ogre)`), not "no enemy left".
+11. **Enemies stay dangerous** (they strike). The player controls them by luring and by
+    reading how they behave.
+12. **Lenses.** A lens is a non-trivial atomic HTN action (lure...), played by a trained agent.
+    They are set up; they need not work yet. First someone plays the game step by step to
+    check that each plan is possible at all.
+
+## The concepts
+
+| # | Concept | The rule (`level.htn`) | What the game must always do | Number | In the game (2026-11-11) |
+|---|---|---|---|---|---|
+| 1 | First noticed, kept | `onPatrol(?e)`, `enemiesNotice`: arriving where an enemy on patrol stands gives `hasAggro`. `getAggro` has no way to take it from another companion by walking | an enemy keeps its target until it loses it, gives up, or a skill takes it | none | missing: it re-picks the nearest companion every turn |
+| 2 | Take aggro with a skill | `skillHasTag(?s, takesAggro)`, `applySkillAggro`, `landAggro` | a skill with that effect, landing on an enemy, makes its user the target | none | missing |
+| 3 | One use, every effect | `useSkillOnTarget` = `opUseSkill`, then `applySkillTags` and `applySkillAggro` | one skill slot; a use moves, pushes, tags and takes aggro as its data says, in one turn | none | motion, push and tags compose; aggro is missing |
+| 4 | Give up and go home | `follows(?e, ?a)`, `enemiesGiveUp`, `returnHome`, `home(?e, ?l)` | after N turns in which it could move and got no closer, the enemy drops its target, walks home, and ignores that companion until it has lost sight of it once | N turns (proposed 3) | missing: it stands still and keeps its target |
+| 5 | A location's tag wears off | `hasTag(?x, ?tag) :- at(?x, ?l), pool(?l, ?tag).` | the tag is on whoever stands there, and stays X turns after leaving | `zoneTagLasts(?tag, 2)` | exists |
+| 6 | Combo reach | `useSkillOnLocation`: a companion standing there leaps clear (`leapClear`) as the skill lands; `tagEveryoneAt` | a combo on a location reaches everyone on it, and whoever stands within N of it still carrying its tag; motion is played before tags, so a leap in the same turn is clear | `comboReach(?locationTag, ?skillTag, 1)` | on the location only |
+| 7 | A combo downs | `downVulnerableAt`, `downVulnerable`: `opApplyTag(downed, ?e)` | an enemy weak to the combo, standing on the location, is downed: it cannot act, strike or move for X turns, then gets up | `downedLasts(?e, 3)` | the combo kills |
+| 8 | Both take down | `takeDown(?a1, ?a2, ?t)` = both `goToSameLocation`, then `opTakeDown` | next to a downed enemy a companion's skill is the take-down; two different companions using it before the enemy gets up make it `dead`; one companion twice counts once | 2 users | missing |
+| 9 | Bodies always block | `blockedLink(?from, ?to, bars(?e))`, `openLink`: open only when `?e` is rooted away from its `home` post. `crossLink`: `bringEnemyTo` out, then `stunAndChill` | two bodies never share a cell; a rooted enemy never moves | none | exists |
+| 10 | Stunned + chilled = rooted | `locationCombo(stunned, chilled, rooted)`, read by `landSkillTag`; `static(?x) :- hasTag(?x, rooted).` | the chill landing while the stun lasts roots the target for good | `tagStatus(stunned, stunned, 3)`, `tagStatus(rooted, rooted, 1000000)` | exists as data |
+| 11 | A carried location tag | `carriesLocationTag(?c, ?tag)`, `pool(?l, ?tag)` | the cells around the carrier count as the location tag for landing, reach and weakness; walls and void win | a radius (proposed 1) | missing |
+| 12 | Doors with plates | `plateOpens(?p, ?d)`, `unlockDoor`: `opSynchronizeOnPlates` | a door opens in a turn where each of its plates has a body on it, and stays open | none | one door per level |
+| 13 | Doors with locks | `tagOpens(?lock, ?tag, ?d)`, `unlockDoor`: `opSynchronize`, each `useSkillOnTarget` | a lock is lit while it carries its tag; a door opens in a turn where all its locks are lit, and stays open | the skill tag's turns (proposed 2) | missing |
+| 14 | The goal | `goals(defeat(ogre))`, `funWin(hasTag(ogre, dead))` | victory when the named targets are dead | none | victory = no living enemy |
+| 15 | Enemies strike | not in the rules: a plan step can fail in the game | an enemy next to its target winds up and strikes; a downed or stunned one does not | the enemy's data | exists; a downed enemy still strikes (a bug) |
+
+## How a rule is checked
+
+1. **Play it step by step in the real game.** For each plan, a key script cut into segments,
+   one per operator, with the facts expected after each.
+2. **The facts come from the game**, not from the plan: `at` from the cell's room, `hasTag`
+   from the agent's tags, `hasAggro` from the enemy's target, `locked` from the door,
+   `hasSkill` from the equipped skill.
+3. **The script must be the plan**: the test asks the planner for the level's plans and
+   requires the script's operators to be one of them.
+4. **What must not work is a script too**: one companion takes down alone, walks out instead
+   of leaping, hides behind a hole. The test asserts the game refuses it.
+
+No model of the game is written on this side. The Python model that the first version of
+`levels/three_paths` was checked against contradicted the real game and is deleted.
+
+## Readings I use until the owner says otherwise
+
+- The downed timer ticks at the end of a turn: downed at the end of turn t, down for turns
+  t+1 to t+X, and a take-down used in turn t+X still lands.
+- A downed enemy gets up with full health and remembers its target.
+- A leap out in the turn of the cast clears the reach (motion comes before tags). A caster
+  standing next to the pool while still carrying its tag is hit by its own combo.
+- An enemy that gives up ignores the companion it gave up on until it has stopped seeing it
+  once, or until a skill takes its aggro. Otherwise standing in a corridor would take aggro
+  without a skill.
+- Turns in which the enemy is rooted, stunned or downed do not count toward giving up.
+- A carried location tag lies where its carrier stood as the turn began and follows one turn
+  late, like every change to a location in the env.
+- A lock is an inert, heavy, named agent. The turn its tag lands counts as the first of its turns.
+
+## Lenses
+
+To be filled in at milestone M6: for each non-trivial operator, the lens that plays it, its
+success condition in the env's terms, and its parameters. Walking, waiting and the "already"
+operators are not lenses.
