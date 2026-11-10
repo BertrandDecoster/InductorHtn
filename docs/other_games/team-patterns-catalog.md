@@ -10,11 +10,11 @@ low-level controller (FSM / behavior tree / RL policy) plays out, and a **method
 > **Status of the code blocks.** The `prolog` sketches are *illustrative* — shaped to match the
 > repo's method/operator syntax and to reuse existing component predicates, but not guaranteed
 > to compile. They are a starting point for real rulesets, not drop-in code. See
-> [`../reference/ruleset-htn-syntax.md`](../reference/ruleset-htn-syntax.md) for the exact grammar.
+> [`../reference/language.md`](../reference/language.md) for the exact grammar.
 
 ## Companion references
-- [`../reference/ruleset-htn-syntax.md`](../reference/ruleset-htn-syntax.md) — method/operator/modifier syntax
-- [`../reference/ruleset-writing.md`](../reference/ruleset-writing.md) — how to grow a ruleset from a domain
+- [`../reference/language.md`](../reference/language.md) — method/operator/modifier syntax
+- [`../authoring/rubric.md`](../authoring/rubric.md) — what a good ruleset looks like
 - [`../upgrades/ruleset-keywords.md`](../upgrades/ruleset-keywords.md) — the `parallel()` keyword used below
 - `../../components/primitives/aggro/src.htn` — `getAggro`, `loseAggro`, `enemyFollows`, `lureToRoom`
 - `../../components/primitives/locomotion/src.htn` — `moveTo`, `opMoveTo`, `canReach`
@@ -309,7 +309,7 @@ Decisions: accumulated buildup ≥ current threshold (proc fires); threshold gro
 proc (track remaining CC budget before re-applying).
 
 **HTN sketch.** This maps beautifully onto the repo's numeric-fluent sugar (`increase`/`decrease`,
-see [ruleset-htn-syntax.md](../reference/ruleset-htn-syntax.md)) and extends the `tags` component's idea of
+see [language.md](../reference/language.md)) and extends the `tags` component's idea of
 applying status.
 ```prolog
 % Fluents: buildup(?monster, ?status, ?b).  threshold(?monster, ?status, ?t).

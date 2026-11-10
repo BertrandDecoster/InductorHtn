@@ -1,13 +1,18 @@
-"""Grouping plans into *ideas*, and measuring how far apart those ideas are.
+"""Grouping plans into *ways*, and measuring how far apart those ways are.
 
 A level with 116 plans does not offer the player 116 things to discover. Most
 of that count is re-binding: the same idea with companionB instead of
-companionA. `strategy_fingerprint` collapses that by looking only at which
-*method alternative* was chosen at the layers where alternatives encode a
-different intent (goals / strategies / levels by default), ignoring the
-primitive layer where alternatives are mechanical, and ignoring choices made
-deep inside a decomposition, which are implementation detail rather than a
-different plan.
+companionA. Plans are grouped into strategy classes two ways:
+
+  - a level that declares its ways (`funWay(label, name)`) is classified by
+    them: the class of a plan is the set of declared ways it uses;
+  - any other level falls back to `strategy_fingerprint`: the set of method
+    choices the plan made in the layers where a choice is a different intent
+    (goals / strategies / levels by default; a `primitives` component is
+    re-binding). A self-contained ruleset has only the `levels` layer, so
+    its verb choices count.
+
+Plans that run the same operators in another order are one plan.
 
 Distance between two classes is a weighted Jaccard over a bag that mixes the
 plan's operator-name multiset with its mechanism set, so two classes count as
@@ -17,9 +22,10 @@ library.
 
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
 
-from .extract import Plan, PlanSpace
+from .agency import is_noop_name
+from .extract import Plan, PlanSpace, split_args
 
 
 # --------------------------------------------------------------------------
@@ -90,53 +96,73 @@ def path_depths(plan: Plan) -> Dict[int, int]:
     return depths
 
 
+def doing_nodes(plan: Plan, noops: Set[str] = frozenset()) -> Set[int]:
+    """Tree ids of the method nodes with a consequential operator beneath them.
+
+    A method that only shows an "already true" operator, or does nothing,
+    is the same way with a step skipped, not another way.
+    """
+    by_id = {n.get("treeNodeID"): n for n in plan.path}
+    op_nodes = [
+        n for n in sorted(plan.path, key=lambda n: n.get("treeNodeID", 0))
+        if n.get("isOperator")
+    ]
+    out: Set[int] = set()
+    for node, op in zip(op_nodes, plan.operators):
+        if op.name in noops or is_noop_name(op.name):
+            continue
+        cursor = by_id.get(node.get("parentNodeID"))
+        while cursor is not None and cursor.get("treeNodeID") not in out:
+            out.add(cursor.get("treeNodeID"))
+            cursor = by_id.get(cursor.get("parentNodeID"))
+    return out
+
+
 def strategy_fingerprint(
     plan: Plan,
     method_layer: Dict[str, str],
     fingerprint_layers: Sequence[str],
-    max_depth: int = 2,
+    max_depth: int = 0,
+    noops: Set[str] = frozenset(),
 ) -> Tuple[str, ...]:
-    """The ordered tuple of method choices that make this plan *an idea*.
+    """The method choices that make this plan *a way*, when the level declares none.
 
     Each element is `task/arity#methodIndex`: which task was decomposed and
-    which of its alternatives was taken. A node contributes only if it passes
-    two filters:
+    which of its methods was taken. The fingerprint is the **set** of those
+    choices (sorted), so the order two companions act in, and how many times
+    a verb is used, do not make a new class. A node contributes when:
 
-      - its defining component sits in a **fingerprint layer** (primitive-layer
-        alternatives are mechanical re-binding, not a different intent), and
-      - it sits within `max_depth` of the root.
-
-    The depth cap is what keeps a self-contained level honest, and it applies
-    to the `levels` layer only. A component level gets its separation from
-    the layer structure - a `goals` or `strategies` method is an idea
-    wherever it sits, including under a level method that composes two
-    fights - but a level that defines all its methods in `level.htn` has no
-    layering to appeal to, and without a cap every phase choice deep inside a
-    decomposition would read as a separate strategy. A strategy is a choice
-    you make near the top of a plan; choices inside a phase are
-    implementation detail.
-
-    Within a component, only the *entry* into it counts: the first method
-    of a strategy component reached from outside it is the idea; the
-    helper methods it decomposes into (which trap to use, who covers, how
-    to finish) are how that idea is carried out.
+      - its defining component sits in a **fingerprint layer**. Methods of a
+        `primitives` component are left out: in a layered ruleset they are
+        re-binding. A self-contained ruleset defines everything in the
+        `levels` layer, verbs included, so its verb choices count: the ways
+        of a crossing puzzle live in `crossLink`, not at the top;
+      - some consequential operator sits beneath it (`doing_nodes`);
+      - in a component layer, it is the *entry* into that layer: the helper
+        methods a strategy component decomposes into are how the idea is
+        carried out;
+      - `max_depth` is 0 (no cap, the default) or the node of the `levels`
+        layer sits above that depth.
 
     Falls back to the operator-name sequence when nothing qualifies, so a
     level still gets meaningful (if coarse) classes rather than one giant one.
     """
     depths = path_depths(plan)
     by_id = {n.get("treeNodeID"): n for n in plan.path}
-    elements: List[str] = []
-    for node in sorted(plan.path, key=lambda n: n.get("treeNodeID", 0)):
+    doing = doing_nodes(plan, noops)
+    elements: Set[str] = set()
+    for node in plan.path:
         if node.get("isOperator"):
             continue
         if not node.get("methodSignature"):
+            continue
+        if node.get("treeNodeID") not in doing:
             continue
         sig = task_signature(node.get("taskName", ""))
         layer = method_layer.get(sig)
         if layer is None or layer not in fingerprint_layers:
             continue
-        if layer == "levels" and depths.get(node.get("treeNodeID"), 0) >= max_depth:
+        if layer == "levels" and max_depth and depths.get(node.get("treeNodeID"), 0) >= max_depth:
             continue
         if layer != "levels":
             # Nearest ancestor that is a real method, looking through the
@@ -150,15 +176,70 @@ def strategy_fingerprint(
                 parent_sig = task_signature(parent.get("taskName", ""))
                 if method_layer.get(parent_sig) == layer:
                     continue  # a helper inside the same component layer
-        elements.append(f"{sig}#{node.get('methodIndex', -1)}")
+        elements.add(f"{sig}#{node.get('methodIndex', -1)}")
 
     if elements:
-        return tuple(elements)
+        return tuple(sorted(elements))
     return tuple(f"op:{name}" for name in plan.operator_names())
 
 
+# --------------------------------------------------------------------------
+# Declared ways: funWay(label, name)
+# --------------------------------------------------------------------------
+
+WAY_PREFIX = "way:"
+NO_WAY = "way:"  # the fingerprint element of a plan outside every declared way
+
+
+def read_ways(facts: Iterable[str]) -> Dict[str, List[str]]:
+    """`funWay(label, name)` facts as `label -> [names]`, in declaration order."""
+    ways: Dict[str, List[str]] = {}
+    for fact in facts:
+        if fact.startswith("funWay(") and fact.endswith(")"):
+            args = split_args(fact[len("funWay("):-1])
+            if len(args) == 2:
+                ways.setdefault(args[0], []).append(args[1])
+    return ways
+
+
+def plan_names(plan: Plan) -> Set[str]:
+    """Everything a `funWay` name can match in a plan: its operator names and
+    the tasks it decomposed, as `functor` and as `functor/arity`."""
+    names: Set[str] = set(plan.operator_names())
+    for node in plan.path:
+        if node.get("isOperator") or not node.get("methodSignature"):
+            continue
+        sig = task_signature(node.get("taskName", ""))
+        names.add(sig)
+        names.add(sig.split("/")[0])
+    return names
+
+
+def way_fingerprint(plan: Plan, ways: Dict[str, List[str]]) -> Tuple[str, ...]:
+    """The declared ways a plan uses, as a fingerprint. A plan that uses none
+    gets `(NO_WAY,)`: it is outside the design."""
+    names = plan_names(plan)
+    used = sorted(label for label, members in ways.items() if names & set(members))
+    return tuple(WAY_PREFIX + label for label in used) or (NO_WAY,)
+
+
+def ways_of(fingerprint: Sequence[str]) -> List[str]:
+    """The units a gate judges. A declared-way fingerprint yields its labels
+    (a plan mixing two ways belongs to both); any other fingerprint is one
+    way, named by the fingerprint itself."""
+    fingerprint = tuple(fingerprint)
+    if fingerprint and all(e.startswith(WAY_PREFIX) for e in fingerprint):
+        return [e[len(WAY_PREFIX):] for e in fingerprint if e != NO_WAY]
+    return ["|".join(fingerprint)]
+
+
 def fingerprint_label(fingerprint: Sequence[str]) -> str:
-    """Human-readable name for a class: the task functors it chose."""
+    """Human-readable name for a class: the declared ways, or the task
+    functors it chose."""
+    fingerprint = tuple(fingerprint)
+    if fingerprint and all(e.startswith(WAY_PREFIX) for e in fingerprint):
+        labels = [e[len(WAY_PREFIX):] for e in fingerprint if e != NO_WAY]
+        return " + ".join(labels) if labels else "(no declared way)"
     parts: List[str] = []
     for element in fingerprint:
         if element.startswith("op:"):
@@ -188,6 +269,10 @@ class StrategyClass:
     def size(self) -> int:
         return len(self.plan_indices)
 
+    @property
+    def ways(self) -> List[str]:
+        return ways_of(self.fingerprint)
+
     def to_dict(self) -> Dict[str, Any]:
         rep = self.representative
         return {
@@ -203,22 +288,60 @@ class StrategyClass:
         }
 
 
+def operator_multiset(plan: Plan) -> FrozenSet[Tuple[str, int]]:
+    """A plan as its ground operators, whatever their order."""
+    return frozenset(Counter(op.text for op in plan.operators).items())
+
+
+def distinct_plans(space: PlanSpace) -> List[Plan]:
+    """One plan per operator multiset, the first the planner found. Two plans
+    that run the same operators in another order are one plan to a player."""
+    seen: Set[FrozenSet[Tuple[str, int]]] = set()
+    out: List[Plan] = []
+    for plan in space.plans:
+        key = operator_multiset(plan)
+        if key not in seen:
+            seen.add(key)
+            out.append(plan)
+    return out
+
+
 def classify(
     space: PlanSpace,
     fingerprint_layers: Sequence[str],
-    max_depth: int = 2,
+    max_depth: int = 0,
 ) -> List[StrategyClass]:
     """Group a plan space into strategy classes, largest first.
+
+    A level that declares `funWay` facts is classified by them: the class of
+    a plan is the set of declared ways it uses. Any other level falls back
+    to `strategy_fingerprint`. Either way, plans that are the same operators
+    in another order share the class of the first of them.
 
     The representative is the shortest plan in the class, ties broken
     lexicographically on the operator sequence, so reports are stable across
     runs and a class is illustrated by its cleanest member.
     """
+    ways = read_ways(space.facts_used)
+    noops = {
+        args[0] for args in (
+            split_args(f[len("funNoop("):-1]) for f in space.facts_used
+            if f.startswith("funNoop(") and f.endswith(")")
+        ) if args
+    }
     buckets: Dict[Tuple[str, ...], List[Plan]] = {}
+    by_multiset: Dict[FrozenSet[Tuple[str, int]], Tuple[str, ...]] = {}
     for plan in space.plans:
-        fp = strategy_fingerprint(
-            plan, space.method_layer, fingerprint_layers, max_depth
-        )
+        key = operator_multiset(plan)
+        fp = by_multiset.get(key)
+        if fp is None:
+            if ways:
+                fp = way_fingerprint(plan, ways)
+            else:
+                fp = strategy_fingerprint(
+                    plan, space.method_layer, fingerprint_layers, max_depth, noops
+                )
+            by_multiset[key] = fp
         buckets.setdefault(fp, []).append(plan)
 
     classes: List[StrategyClass] = []
@@ -227,20 +350,59 @@ def classify(
         classes.append(
             StrategyClass(
                 fingerprint=fp,
-                label=fingerprint_label(fp),
+                label=_class_label(fp, rep, None, space.method_layer),
                 plan_indices=sorted(p.index for p in plans),
                 representative=rep,
             )
         )
+    # Classes that read the same near the top differ in a verb: name each by
+    # the choices the others of its group do not make.
+    by_label: Dict[str, List[StrategyClass]] = {}
+    for cls in classes:
+        by_label.setdefault(cls.label, []).append(cls)
+    for group in by_label.values():
+        if len(group) > 1:
+            shared = set.intersection(*(set(c.fingerprint) for c in group))
+            for cls in group:
+                cls.label = _class_label(
+                    cls.fingerprint, cls.representative, shared, space.method_layer)
     classes.sort(key=lambda c: (-c.size, c.label))
     _disambiguate_labels(classes)
     return classes
 
 
+def _class_label(
+    fingerprint: Tuple[str, ...], rep: Plan, shared: Optional[Set[str]],
+    method_layer: Dict[str, str],
+) -> str:
+    """Name a fallback class: its choices near the top of the plan (the goal
+    and the strategy it picks) and, when `shared` is given, the deeper
+    choices that are not in it, in the order the plan makes them. Declared
+    ways and operator fallbacks are named by `fingerprint_label`."""
+    if not fingerprint or any(
+        e.startswith(WAY_PREFIX) or e.startswith("op:") for e in fingerprint
+    ):
+        return fingerprint_label(fingerprint)
+    own = set(fingerprint)
+    depths = path_depths(rep)
+    named: List[str] = []
+    for node in sorted(rep.path, key=lambda n: n.get("treeNodeID", 0)):
+        if node.get("isOperator") or not node.get("methodSignature"):
+            continue
+        sig = task_signature(node.get("taskName", ""))
+        element = f"{sig}#{node.get('methodIndex', -1)}"
+        if element not in own or element in named:
+            continue
+        near_top = method_layer.get(sig) != "levels" or depths.get(node.get("treeNodeID"), 0) < 2
+        if near_top or (shared is not None and element not in shared):
+            named.append(element)
+    return fingerprint_label(named)
+
+
 def _disambiguate_labels(classes: List[StrategyClass]) -> None:
     """Suffix colliding labels so a scorecard never lists the same name twice.
 
-    Two classes can share a label when they differ only in *which* alternative
+    Two classes can share a label when they differ only in *which* method
     of a task they took - the task functor is the same either way. The full
     fingerprint always distinguishes them and is kept in the JSON output.
     """

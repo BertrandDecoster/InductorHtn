@@ -18,6 +18,7 @@ class GamehackMultipathTest(HtnTestSuite):
     def setup(self):
         """Load the defeat goal (and every component it depends on), then the level."""
         self.load_component("gamehack/goals/defeat")
+        self.load_component("gamehack/strategies/stun_and_slow", reset_first=False)   # a setup; not part of defeat
         self.load_level("levels/gamehack_multipath")
 
     def load_level(self, level_path):
@@ -74,8 +75,8 @@ class GamehackMultipathTest(HtnTestSuite):
         self._assert_count("oilAndBurn(gob).", 12)
 
     def test_example_4_many_distinct_plans(self):
-        """Example 4: defeat(gob) returns 60 distinct plans (36 + 12 + 12)."""
-        self._assert_count("defeat(gob).", 60)
+        """Example 4: defeat(gob) returns 48 distinct plans (36 wetAndFreeze + 12 oilAndBurn)."""
+        self._assert_count("defeat(gob).", 48)
 
     # =========================================================================
     # Property Tests

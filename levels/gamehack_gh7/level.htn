@@ -1,7 +1,7 @@
 % GameHack GH7 Level: GH7-style world state
 % Three companions: companionI (iceBlast: stunned), companionF (fireball: burning, slow), the player (none).
 % Shrines grant frostSkill (chilled), iceBlastSkill and fireballSkill. A wet lake and a kitchen with oil:
-% wetAndFreeze, oilAndBurn and stunAndSlow all work.
+% wetAndFreeze and oilAndBurn defeat; stunAndSlow is available as a setup.
 
 % === Type Declarations (for TYP001 linter) ===
 

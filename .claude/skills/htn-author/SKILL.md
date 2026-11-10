@@ -9,11 +9,13 @@ Correctness is rarely the problem. **Design is.** Rulesets fail when they become
 scripts of one-off helpers, effect engines, or invented vocabularies. Follow these steps in
 order.
 
-## 1. Read the two references (once per session)
+## 1. Read the references (once per session)
 
 - `docs/reference/language.md`: the dialect. Every example in it is tested. Trust it over
   anything you remember from SWI-Prolog, PDDL or other HTN systems.
 - `docs/authoring/rubric.md`: the owner's quality rules, R1-R9, with good and bad code.
+- `docs/authoring/game-design.md` (game rulesets): what makes a level fun. No skill kills, no
+  companion wins alone, the ways rest on different things.
 - `docs/authoring/vocabulary.md` (game rulesets): the only words to use. A concept it lacks
   is a question for the owner, not a new predicate.
 
@@ -23,9 +25,16 @@ Write down in a few lines, in comments or in your head:
 - **The need**, as a task: `damage(?e)`, `travel(?who, ?to)`, `clearLocation(?l)`.
 - **The strategies**, one line each: what must become true, in order. Example: "wet, then
   electrified"; "stunned and slowed together by two companions".
-- **What makes each strategy possible**, the facts its `if()` will check. Choose skills by
-  property (`skillAppliesTag(?s, stunned)`), never by name.
-- **The expected plans** on the sample world: which strategies should work, with whom.
+- **What makes each strategy possible**, the things its `if()` will bind and pass on: the
+  weakness, the place, the roles. Choose skills by property (`skillAppliesTag(?s, stunned)`),
+  never by name. Leave to the verbs what the verbs check (already tagged, immune, static).
+- **The expected plans** on the sample world: which strategies should work, with whom, and
+  how many plans each gives. The author chooses the plans (rubric R4b); the planner only
+  picks between them.
+
+Work top-down: from the need to the states that meet it, never from a companion and what it
+holds. A new level starts one step earlier, with a design brief the owner approves
+(`game-design.md`, "The design brief").
 
 If a strategy reads like "go here, do this, then do that", rewrite it as the **states to
 achieve** (rubric R4).
@@ -33,7 +42,7 @@ achieve** (rubric R4).
 ## 3. Look up examples by pattern
 
 Open `docs/authoring/patterns.md`. Name the patterns your design uses (P1 strategy menu, P2
-feasibility in `if()`, P4 a verb whose methods are the ways, P6 navigation, and so on). Read the
+`if()` binds what makes it possible, P4 a verb whose methods are the ways, P6 navigation, and so on). Read the
 listed lines of 2-3 examples, and imitate their shape. Pick by pattern, not by subject. Don't
 imitate anything the rubric calls slop, and don't copy from `bench/` or git history.
 
@@ -64,5 +73,6 @@ d. Components and levels: `python -m htn_components test <path>`. Tests assert t
 ## 6. Review
 
 Ask the `htn-reviewer` agent to review the files (it starts from a fresh context). Fix its
-high-severity findings, or explain why a finding is wrong. Report its score to the user. The
-owner's own rating is the final word.
+high-severity findings, or explain why a finding is wrong. Report its score to the user as a
+check, not as a verdict: the reviewer agrees with the owner only roughly, and a ruleset an
+agent wrote is not good until the owner has rated it.

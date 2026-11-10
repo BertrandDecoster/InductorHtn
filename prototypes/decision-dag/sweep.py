@@ -4,7 +4,8 @@
 NOTE (2026-07-02): frozen as a dated spike record — its outputs are cited in
 README.md and docs/game-design/pcg-puzzles-and-fun.md. The fairness check
 (C10, gated edge without a clue) lives on as the ``fairness`` property of the
-shared harness (``mcp-server/indhtn_quality/properties.py``); use that for
+shared harness (``mcp-server/indhtn_quality/properties.py``, removed 2026-11-10: see
+``python -m htn_components gate``); use that for
 new levels.
 
 Sweeps every decision-set (subset of the level's capability tokens) and, for

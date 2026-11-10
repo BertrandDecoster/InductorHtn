@@ -70,13 +70,15 @@ class OilAndBurnTest(HtnTestSuite):
         self.assert_no_plan("oilAndBurn(gob).")
 
     def test_example_4_already_has_oil(self):
-        """Example 4: gob starts in the kitchen, so it has oil: no lurer, pyro alone sets it burning."""
+        """Example 4: gob starts in the kitchen, so it has oil: the lurer's state is already true and
+        pyro sets it burning. One identical plan per idle lurer (player, frost)."""
         self.set_state([f for f in WORLD if f != "at(gob, hut)"]
                        + ["at(gob, kitchen)", "hasTag(gob, oil)", "vulnerableToLocationCombo(gob, oil, burning)"])
         self.assert_plan_set("oilAndBurn(gob).", [
+            "opTagAlreadyOnTarget(oil, gob), "
             "opMoveTo(pyro, camp, kitchen), opApplyTag(oil, pyro), opUseSkill(pyro, fireballSkill, gob), "
             "opRemoveLocationTag(oil, kitchen), opAddLocationTag(burning, kitchen), "
-            "opApplyTag(burning, pyro), opApplyTag(burning, gob), opApplyTag(dead, gob)"])
+            "opApplyTag(burning, pyro), opApplyTag(burning, gob), opApplyTag(dead, gob)"] * 2)
 
     # =========================================================================
     # Property Tests

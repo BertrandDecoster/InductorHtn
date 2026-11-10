@@ -45,7 +45,7 @@ All GameHack components through the `defeat` goal.
 
 **Given:** multipath world state
 **When:** `defeat(gob)`
-**Then:** 60 distinct plans (36 + 12 + 12)
+**Then:** 48 distinct plans (36 wetAndFreeze + 12 oilAndBurn)
 
 ## Properties
 

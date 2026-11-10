@@ -18,7 +18,7 @@ All GameHack components through the `defeat` goal.
 
 **Given:** GH7 world state
 **When:** `defeat(gob)`
-**Then:** 18 plans: 6 wetAndFreeze, 6 oilAndBurn, 6 stunAndSlow
+**Then:** 12 plans: 6 wetAndFreeze, 6 oilAndBurn (stunAndSlow is a setup, not a way to defeat)
 
 ### Example 2: wetAndFreeze through the sea shrine
 

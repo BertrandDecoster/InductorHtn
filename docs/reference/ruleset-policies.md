@@ -1,94 +1,53 @@
-# Ruleset Design Policies
+# Ruleset policies
 
-The register of recurring judgment calls, so an authoring run (human or
-`/htn-improve`, `/htn-create`, `/htn-audit`) applies a recorded ruling instead
-of re-asking. Each entry: the rule, why, and a worked exemplar in the repo.
-Add new entries here when a design call gets made mid-run — one numbered
-policy per call.
+Recorded rulings for calls that come up again and again, so a run applies the ruling instead
+of asking. The owner's rules for style are in `../authoring/rubric.md`, and for what makes a
+level fun in `../authoring/game-design.md`; where a policy here disagrees with them, they win.
+The IDs are stable (POL-2, POL-4 and POL-6 were retired on 2026-11-10: they contradicted the
+owner's later rules, or the rubric now covers them).
 
-Companion docs: `ruleset-writing.md` (heuristics), `ruleset-creating.md`
-(the end-to-end creation workflow these policies gate).
+## POL-1. A mechanic nothing can trigger yet must say so
 
-## POL-1 — Latent mechanics are allowed, but must be declared
+A world rule with no trigger the player can reach (a hook for a future enemy or place) may
+stay only if its comment says it is latent and what would activate it. An unreachable method
+without that comment is a bug.
 
-A world rule with no player-reachable trigger (stated physics, a content hook
-for a future enemy/environment source) may stay in the ruleset **iff** its
-declaration comment names it as latent and says what would activate it.
-Undeclared unreachable methods are bugs.
+- `SEM004`/`SEM005` on a declared latent method is expected. Report it as "declared latent
+  (POL-1)"; don't remove it, and don't accept it on an undeclared method.
+- Ruled 2026-07-02.
 
-- Exemplar: `meltIce` / `effect(fire)` in `prototypes/fortress-loadout/level.htn`
-  — fire melts the frozen river, but no equippable skill grants fire; the
-  comment block declares the hook.
-- Consequence: `SEM004`/`SEM005` on a declared latent is **expected**. List it
-  in the audit report as "declared latent (POL-1)"; do not "fix" it, and do not
-  silently accept it on an undeclared method either.
-- Ruling recorded 2026-07-02 (fire-mechanic veto: "latent hooks OK if declared").
+## POL-3. No dominant kit
 
-## POL-2 — A combo means both actors act at once
+Not every kit must win: a kit that fails is content, and finding which challenge stops it is
+the player's skill. But no kit may solve most of the level's ways. A kit an order of magnitude
+above the others is a bug in the ruleset, not a balance detail. The same goes for a skill that
+appears in nearly every winning kit.
 
-"Neutralize the blocker, then do the trivial thing" is NOT a combo — that is a
-disable plus a free action. A combo requires simultaneous (or near) action:
-taunt + backstab, wet + stunned on a fire elemental, hold + crank. Encode
-simultaneity with `parallel(...)`.
+- Precedent (2026-06-10): a method that gave one pair of skills 72 full plans, against 6 to 24
+  for every other pair, was removed.
+- See `../authoring/game-design.md` G2 ("no always-on answer").
 
-- Structural rules the fortress sweep asserts: every combo input must be
-  skill-producible, and no combo output may be reused as an input (no cycles).
-- Combo-gated targets are marked `invulnerable` so the fight baseline cannot
-  leak through (the harness's `P6_comboGated` property checks this via
-  resolve markers).
+## POL-5. ASCII only in .htn sources
 
-## POL-3 — No dominant loadout
+The loader is strict UTF-8 and fails on long dashes and curly quotes. Keep every `.htn` file
+pure ASCII, comments included.
 
-Not every loadout must win (dead-end loadouts are content — finding which
-challenge kills a loadout is the player skill), but **no loadout may solve
-most of the level's methods**: a pair an order of magnitude above the rest is
-a ruleset bug, not a balance nit.
+## POL-7. Which lint codes are acceptable
 
-- Precedent: `kiteAndSlip` was commented out (2026-06-10) because it gave
-  shadowStep+warHorn 72 full plans vs 6-24 for every other pair
-  (`level.htn`, the `bypassBrute` section).
-- Detectors: the harness's `dominance` (proper-superset strategy sets) and the
-  FULL-column spread in the matrix; a skill appearing in nearly every
-  full-clear loadout is the same smell.
+The one list. Other docs link here and don't restate it.
 
-## POL-4 — Comment out, don't delete (and keep metadata in sync)
+| Code | Status | When it is acceptable |
+|---|---|---|
+| `HTN005` | acceptable | an empty `do()` that is a "nothing to do" fallback, guarded by the negated condition (`../authoring/vocabulary.md`) |
+| `HTN006` | acceptable | an operator with no state change that the game engine performs (`opUseSkill`, `opSynchronize`) or that shows an already-true state (rubric R6) |
+| `SEM002` | acceptable | a predicate only an operator's `add()` produces, or a fact the level provides (`hasTag/2`, `immune/2`, `hasAggro/2`, `static/1` in a component) |
+| `SEM004`/`SEM005` | sometimes | only for (a) a declared latent mechanic (POL-1), and (b) a task a level or another file calls. Anything else is dead code |
+| `SEM006` | acceptable | intended recursion, bounded by the world's facts |
+| `SYN012` | acceptable | `hidden` or `parallel` as bare atoms; the engine accepts them |
+| `VAR003` | **real** | catches typos; the one known false positive is a variable that only chains two conditions |
+| `TYP010` | **real** | reported only for provably different types |
+| `SEM001` | **real** | an undefined task |
+| `STY001`-`STY008` | **real** | the owner's style rules (`../authoring/rubric.md`); a new word (`STY008`) is a question for the owner |
 
-Removing a method to fix balance: comment it out with a dated comment stating
-why, and comment out its `atomMethod` metadata line together with it —
-otherwise the drift check (`P5_methodDrift`) fires. History stays readable in
-the file, not just in git.
-
-- Exemplar: the `kiteAndSlip` block and its metadata line in
-  `prototypes/fortress-loadout/level.htn`.
-
-## POL-5 — ASCII only in .htn sources
-
-The loader is strict UTF-8 and chokes on em/en dashes and smart quotes. Keep
-every `.htn` file pure ASCII (comments included).
-
-## POL-6 — Flat, decodable names
-
-Prefer `attackBackWhileDistracted` over `dismantleCore`: a name should state
-the mechanic, not the fiction. Fluff is layered on after the ruleset is
-verified ("ruleset first, fluff after" — the preconditions and effects ARE
-the design).
-
-## POL-7 — The canonical benign-lint list
-
-The single source of truth for which lint codes to accept. Other docs and
-commands link here; do not restate the list elsewhere.
-
-| Code | Status | When it is benign |
-|------|--------|-------------------|
-| `HTN005` | benign | empty `do()` — the base case of a recursive / make-ready method |
-| `SEM002` | benign | predicate only produced by an operator `add()`; runtime-injected facts (e.g. `equipped/2`); a numeric literal in a goal position (known linter gap) |
-| `SEM004`/`SEM005` | conditionally benign | ONLY for (a) declared latent mechanics (POL-1) and (b) tasks entered via goals outside the linted file. Anything else is real dead code. |
-| `SEM006` | benign | intended recursion bounded by world facts |
-| `SYN012` | benign | `hidden`/`parallel` used as bare atoms — the engine accepts them |
-| `VAR003` | **real** | catches typos; known false positive only on a "probe" variable chaining two preconditions |
-| `TYP010` | **real** | fires only on provably disjoint types — treat as a bug |
-| `SEM001` | **real** | undefined task. (Since 2026-07-02 the linter follows `parallel(...)` in the call graph, so `parallel/2` itself and its callees no longer false-positive.) |
-
-Trust the engine over the linter when they disagree (`find_plans` is the
-arbiter), but every acceptance must cite a row in this table or a POL-1
-declaration.
+When the linter and the engine disagree, the engine is right (`check --goal` decides), but
+every accepted warning must match a row here or a POL-1 comment.

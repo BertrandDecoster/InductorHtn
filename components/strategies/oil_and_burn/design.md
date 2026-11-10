@@ -20,7 +20,7 @@ strategy
 
 | Method | Description |
 |--------|-------------|
-| `oilAndBurn(?t)` | two methods: `applyTag(?lurer, oil, ?t), applyTag(?caster, burning, ?t)`, or, when `?t` already has oil, `applyTag(?caster, burning, ?t)` alone |
+| `oilAndBurn(?t)` | `applyTag(?lurer, oil, ?t), applyTag(?caster, burning, ?t)`; when `?t` already has oil, the lurer's `applyTag` is its already case (`opTagAlreadyOnTarget`) |
 
 ## What makes it possible (`if()`)
 
@@ -44,7 +44,7 @@ fireballSkill; the oil becomes burning; pyro, frost and gob burn; gob is dead
 **Given:** imp, also vulnerable, already in the storage **Then:** both are dead
 
 ### Example 6: Already has oil
-**Given:** gob in the storage, with oil **Then:** one plan: pyro walks there and sets it burning
+**Given:** gob in the storage, with oil **Then:** one plan: `opTagAlreadyOnTarget(oil, gob)` (the lurer has nothing to do), then pyro walks there and sets it burning
 
 ## Properties
 

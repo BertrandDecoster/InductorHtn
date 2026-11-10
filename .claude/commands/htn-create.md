@@ -1,44 +1,26 @@
 ---
-description: Create a new HTN level from a design brief, following the ruleset-creating workflow, ending with the /htn-audit gate table.
-argument-hint: <target directory or file> <design brief>
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash, mcp__indhtn__indhtn_create_session, mcp__indhtn__indhtn_load_files, mcp__indhtn__indhtn_load_source, mcp__indhtn__indhtn_introspect, mcp__indhtn__indhtn_lint, mcp__indhtn__indhtn_find_plans, mcp__indhtn__indhtn_get_decomposition_tree, mcp__indhtn__indhtn_method_failures, mcp__indhtn__indhtn_list_goals, mcp__indhtn__indhtn_query, mcp__indhtn__indhtn_add_facts, mcp__indhtn__indhtn_remove_facts, mcp__indhtn__indhtn_snapshot_state, mcp__indhtn__indhtn_restore_state, mcp__indhtn__indhtn_end_session
+description: Create a new level from a design brief - brief first (owner approves), then the HTN, the checks, a playtest, and the owner's rating.
+argument-hint: <level name> <what the level is about>
 ---
 
-You are creating a new InductorHTN level from a design brief. The workflow is
-`docs/reference/ruleset-creating.md`, included below with its companions —
-follow its seven steps in order; this command only adds the mechanics.
+Create the level described in: $ARGUMENTS
 
-@docs/reference/ruleset-creating.md
-@docs/reference/ruleset-policies.md
-@docs/reference/ruleset-htn-syntax.md
-@docs/reference/ruleset-writing.md
+Follow `docs/reference/level-design-loop.md` stage by stage. Do not skip a stage, and do not
+start a stage before the one before it has passed.
 
-## The request
-
-> $ARGUMENTS
-
-The **first phrase** names where the level goes (a directory like
-`prototypes/<name>/` or an explicit `.htn` path); everything after it is the
-design brief. Restate the brief in 2-3 sentences, then execute the workflow:
-
-1. **Sketch first (in your reply, before any file):** the layered unlock-DAG
-   backward from each challenge goal — layers of facts/actions, the choice
-   facts that gate edges, the intended bottlenecks. State the expected causal
-   depth per challenge (target 3-5) and the intended solution clusters
-   (target >= 2). Get this structure right before writing syntax; depth comes
-   from operators producing facts that later `if()` preconditions consume.
-2. **Write the level** (`Write`, ASCII only): facts and general verbs, then
-   methods bottom-up with `opResolveAtom(atom, method)` markers and
-   `challengeAtom`/`atomMethod` metadata, exemplar patterns in hand (step 3
-   of the workflow). Include a `playLevel()`-style root binding the loadout
-   in-plan (`skillIdx` + `<(?i1,?i2)` for unordered pairs) and `goals(...)`.
-3. **Lint + plan** until the correctness floor holds (workflow step 4;
-   benign codes only per POL-7).
-4. **DAG gate** (workflow step 5) via Bash — depth 3:5 asserted, replay
-   verified. If a challenge is shallow, thread state, don't pad `do()`.
-5. **Write `quality.json`** next to the level (copy the fortress one's shape)
-   and run the **harness** (workflow step 6). Iterate with the facts-first
-   fix moves until error gates pass and each WARN is fixed or defensible.
-6. **Report** with the /htn-audit gate table (its phase 6 format), the DAG
-   summary per challenge, and every accepted WARN with a reason. Never claim
-   a gate passed without showing the tool output.
+1. **Read** `docs/authoring/game-design.md`, `docs/authoring/rubric.md` and
+   `docs/authoring/vocabulary.md`.
+2. **Design brief.** Write `levels/<name>/design.md` with the six parts listed at the end of
+   `game-design.md` (borrowed idea, world, kit pool, ways, what must not work, expected plans).
+   **Stop and show it to the owner. Write no HTN until the owner approves the brief.**
+3. **HTN.** Use the `htn-author` skill. The level is facts plus a goal over existing
+   components; a new verb or word needs the owner's agreement. Put the brief's ways and
+   forbidden shortcuts in the level as `funWay`, `funChoice*`, `funIntended`, `funForbidden`
+   and `funExpect` facts, and its win and verbs as `funWin` and `funAction`.
+4. **Gate.** `python -m htn_components gate <level>` (the `htn-level` skill). Every row
+   passes or the level goes back to step 3; a SKIP on b or f means the brief was not written
+   into the level. Show the table.
+5. **Blind playtest.** Three sessions of the `htn-playtester` agent, then `gate` again for
+   row i.
+6. **Report** the brief, the plans, the gate table and the playtest reports. Say plainly that the level
+   is not rated yet: only the owner's rating (`fun-rate`) says it is good.

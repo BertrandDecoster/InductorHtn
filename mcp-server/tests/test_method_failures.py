@@ -16,7 +16,7 @@ import pytest
 _HERE = Path(__file__).resolve()
 _MCP_SERVER = _HERE.parents[1]
 _REPO = _MCP_SERVER.parent
-# Make the MCP package + indhtnpy / htn_evaluator importable.
+# Make the MCP package + indhtnpy / htn_choice_stats importable.
 sys.path.insert(0, str(_MCP_SERVER))
 sys.path.insert(0, str(_REPO / "src" / "Python"))
 
@@ -82,10 +82,10 @@ async def test_blocks_at_subtask_1():
     assert craft["successS"] == 0
 
 
-async def test_parity_with_evaluate_view_builder():
-    """The tool's byMethod must equal the same view the CLI/evaluator builds
-    directly from GetChoiceStats — the projection the C++ tests trust."""
-    from htn_evaluator import _build_by_method_view  # type: ignore
+async def test_parity_with_the_view_builder():
+    """The tool's byMethod must equal the view built directly from
+    GetChoiceStats — the projection the C++ tests trust."""
+    from htn_choice_stats import by_method_view  # type: ignore
     from indhtnpy import HtnPlanner  # type: ignore
 
     srv = create_server()
@@ -100,7 +100,7 @@ async def test_parity_with_evaluate_view_builder():
     p = HtnPlanner(False)
     assert p.HtnCompileCustomVariables(_RULESET) is None
     p.FindAllPlansCustomVariables("craft(orc).")
-    ref = _build_by_method_view(p.GetChoiceStats())
+    ref = by_method_view(p.GetChoiceStats())
 
     assert res["byMethod"] == ref
 

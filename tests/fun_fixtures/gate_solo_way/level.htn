@@ -1,0 +1,95 @@
+% FIXTURE: gate_solo_way
+% gate_clean with one thing changed: the oil way no longer asks for two companions.
+% Must fail gate c (no companion wins alone) and no other gate: pyro lures and casts.
+% Expected plans: 5. The four of gate_clean, and oil with pyro alone.
+
+% === Goal: one method per way ===
+defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(wetAndFreeze(?t)).
+defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(oilAndBurn(?t)).
+
+% === Strategies: if() binds what makes it possible, do() lists the states to reach ===
+
+% Weak to wet with chilled: a lurer brings it into the water, a second companion chills it.
+wetAndFreeze(?t) :-
+    if(vulnerableToLocationCombo(?t, wet, chilled), locationCanApplyTag(?l, wet),
+       companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
+    do(bringEnemyTo(?lurer, ?t, ?l), applyTag(?caster, chilled, ?t)).
+
+% Weak to oil with burning: a lurer brings it onto the oil, a second companion sets it alight.
+oilAndBurn(?t) :-
+    if(vulnerableToLocationCombo(?t, oil, burning), locationCanApplyTag(?l, oil),
+       companion(?lurer), companion(?caster)),
+    do(bringEnemyTo(?lurer, ?t, ?l), applyTag(?caster, burning, ?t)).
+
+% === Verbs ===
+
+% Enemy ?e is at ?l: the lurer walks to it, takes its aggro, and walks to ?l; ?e follows.
+bringEnemyTo(?lurer, ?e, ?l) :- if(at(?e, ?from), \==(?from, ?l), not(hasAggro(?e, ?any))),
+    do(goToLocation(?lurer, ?from), opAggro(?e, ?lurer), goToLocation(?lurer, ?l), enemiesFollow(?lurer, ?from, ?l)).
+
+% The enemy after ?a follows it from ?from to ?l, and takes the location's tag.
+enemiesFollow(?a, ?from, ?l) :- if(hasAggro(?e, ?a), at(?a, ?l), at(?e, ?from),
+       locationCanApplyTag(?l, ?tag), not(hasTag(?e, ?tag))),
+    do(opAggroMoveTo(?e, ?from, ?l), opApplyTag(?tag, ?e)).
+
+% ?t has ?tag, by ?a's doing: ?a stands with ?t and uses a skill that applies it.
+applyTag(?a, ?tag, ?t) :- if(not(hasTag(?t, ?tag)), hasSkill(?a, ?s), skillAppliesTag(?s, ?tag), at(?t, ?l)),
+    do(goToLocation(?a, ?l), opUseSkill(?a, ?s, ?t), opApplyTag(?tag, ?t), defeatVulnerable(?t, ?tag)).
+
+% ?tag has landed on ?t: if ?t is weak to it on a location tag it carries, it is out of the fight.
+defeatVulnerable(?t, ?tag) :- if(vulnerableToLocationCombo(?t, ?base, ?tag), hasTag(?t, ?base), not(hasTag(?t, dead))),
+    do(opApplyTag(dead, ?t)).
+defeatVulnerable(?t, ?tag) :- if(not(vulnerableToLocationCombo(?t, ?base, ?tag), hasTag(?t, ?base))), do().
+
+% ?a is at ?l: already, or it walks there.
+goToLocation(?a, ?l) :- if(at(?a, ?l)), do(opStayInLocation(?a)).
+goToLocation(?a, ?l) :- if(at(?a, ?from), \==(?from, ?l)), do(opMoveTo(?a, ?from, ?l)).
+
+% === Operators: game actions ===
+opMoveTo(?who, ?from, ?to) :- del(at(?who, ?from)), add(at(?who, ?to)).
+opAggroMoveTo(?e, ?from, ?to) :- del(at(?e, ?from)), add(at(?e, ?to)).
+opAggro(?e, ?a) :- del(), add(hasAggro(?e, ?a)).
+opUseSkill(?a, ?s, ?t) :- del(), add().
+opApplyTag(?tag, ?t) :- del(), add(hasTag(?t, ?tag)).
+% Already true: no state change, the plan shows it.
+opStayInLocation(?a) :- del(), add().
+
+% === World ===
+companion(player). companion(frost). companion(pyro).
+enemy(gob).
+location(camp). location(hut). location(lake). location(kitchen).
+at(player, camp). at(frost, camp). at(pyro, camp).
+at(gob, hut).
+locationCanApplyTag(lake, wet).
+locationCanApplyTag(kitchen, oil).
+vulnerableToLocationCombo(gob, wet, chilled).
+vulnerableToLocationCombo(gob, oil, burning).
+
+% Skills. A stun is a setup, not a win: the shout defeats nothing.
+skillAppliesTag(frostSkill, chilled).
+skillAppliesTag(fireballSkill, burning).
+skillAppliesTag(shoutSkill, stunned).
+hasSkill(frost, frostSkill).
+hasSkill(pyro, fireballSkill).
+hasSkill(player, shoutSkill).
+
+% === Declared design ===
+funWay(wet, wetAndFreeze).
+funWay(oil, oilAndBurn).
+
+% The team brings one skill; the world above holds the whole pool.
+funChoiceSpace(kit, 1).
+funChoice(kit, frostSkill).
+funChoice(kit, fireballSkill).
+funChoice(kit, shoutSkill).
+funChoiceFact(frostSkill, hasSkill(frost, frostSkill)).
+funChoiceFact(fireballSkill, hasSkill(pyro, fireballSkill)).
+funChoiceFact(shoutSkill, hasSkill(player, shoutSkill)).
+funBlocker(gob).
+funBlockerGoal(gob, defeat(gob)).
+
+% Every win goes through a cast.
+funIntended(combo, opUseSkill).
+funExpect(plan_count, equals, 5).
+
+goals(defeat(gob)).

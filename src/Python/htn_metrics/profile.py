@@ -1,7 +1,8 @@
 """Assemble the family results for one level into a `FunProfile`.
 
-The profile is the deliverable: six verdicts, the numbers behind them, and a
-composite that is withheld whenever it would be dishonest.
+The profile is the deliverable: the family verdicts, the numbers behind them,
+the search budget, and a composite that is withheld whenever it would be
+dishonest. `gate.py` reads a profile into the hard gates.
 """
 
 from dataclasses import dataclass, field
@@ -29,6 +30,10 @@ class FunProfile:
     fun_score: Optional[float] = None
     score_withheld_reason: str = ""
     expectations: List[Dict[str, Any]] = field(default_factory=list)
+    # What planning the level goal cost: wall-clock `plan_ms`, `tree_nodes`
+    # (decomposition nodes created) and `resolution_steps` (None when the
+    # planner does not report them for FindAllPlans).
+    budget: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def expectations_met(self) -> bool:
@@ -59,6 +64,7 @@ class FunProfile:
             "score_withheld_reason": self.score_withheld_reason,
             "families": [f.to_dict() for f in self.families],
             "expectations": self.expectations,
+            "budget": self.budget,
             "strategy_classes": self.strategy_classes,
             "notes": self.notes,
         }
@@ -91,6 +97,7 @@ def build_profile(
     ablation: Optional[Dict[str, Any]] = None,
     lattice: Optional[Dict[str, Any]] = None,
     space: Optional[PlanSpace] = None,
+    solo: Optional[Dict[str, Any]] = None,
 ) -> FunProfile:
     """Plan a level (unless a `PlanSpace` is supplied) and score it."""
     cfg = cfg or Config.load()
@@ -103,7 +110,7 @@ def build_profile(
             spec=spec,
         )
 
-    families = compute_all(space, cfg, ablation=ablation, lattice=lattice)
+    families = compute_all(space, cfg, ablation=ablation, lattice=lattice, solo=solo)
     classes = classify(space, cfg.fingerprint_layers, cfg.fingerprint_max_depth)
 
     profile = FunProfile(
@@ -118,6 +125,13 @@ def build_profile(
         expectations=check_expectations(
             read_expectations(space.facts_used), families
         ),
+        budget={
+            "plan_ms": space.plan_ms,
+            "tree_nodes": space.tree_nodes,
+            "resolution_steps": (
+                space.resolution_steps if space.resolution_steps > 0 else None
+            ),
+        },
     )
 
     if space.truncated:
@@ -143,7 +157,9 @@ def profile_level(
     counterfactual harness caches to disk, so it is closed in a `finally`:
     a probe that raises must not lose the probes that ran before it.
     """
-    from .counterfactual import CounterfactualHarness, run_ablation, run_loadouts
+    from .counterfactual import (
+        CounterfactualHarness, run_ablation, run_loadouts, run_solo,
+    )
 
     cfg = cfg or Config.load()
     spec = load_level_spec(level)
@@ -154,10 +170,14 @@ def profile_level(
         spec=spec,
     )
 
-    ablation = lattice = None
-    if ablate or loadouts:
+    # The solo probe always runs: one re-plan per companion, and it is the
+    # only check of the cooperation pillar that does not depend on how the
+    # operators are written.
+    ablation = lattice = solo = None
+    if space.plans:
         harness = CounterfactualHarness(spec, cfg)
         try:
+            solo = run_solo(harness, space, cfg)
             if ablate:
                 if progress:
                     progress("running ablation (one re-plan per fact)...")
@@ -169,4 +189,6 @@ def profile_level(
         finally:
             harness.close()
 
-    return build_profile(level, cfg=cfg, ablation=ablation, lattice=lattice, space=space)
+    return build_profile(
+        level, cfg=cfg, ablation=ablation, lattice=lattice, space=space, solo=solo
+    )

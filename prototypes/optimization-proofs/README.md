@@ -1,7 +1,7 @@
 # optimization-proofs
 
 Proof harness for the validated optimization patterns in
-`docs/reference/ruleset-writing.md`. Each pattern is a `(slow, fast)` pair of
+`docs/reference/ruleset-debugging.md`. Each pattern is a `(slow, fast)` pair of
 `.pl` rulesets that compute the SAME answer; `measure.py` runs the same query
 against both and reports the Prolog resolution-step delta
 (`GetLastResolutionStepCount()`).

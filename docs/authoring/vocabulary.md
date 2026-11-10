@@ -83,7 +83,7 @@ an agent on a tagged location states its tag too: `at(gob, lake). hasTag(gob, we
 | `wet` | a wet location | none (half of a combo) |
 | `oil` | an oil location | slowed |
 | `ice` | an ice location | slowed |
-| `burning` | a burning location, a skill | none (damage over time) |
+| `burning` | a burning location, a skill | none alone (half of a combo; there is no damage) |
 | `electrified` | a skill | interrupted: loses its current action |
 | `chilled` | a skill | none alone (half of a combo) |
 | `stunned` | a combo, or a skill | can't act |
@@ -97,10 +97,14 @@ Not `oily`, `frozen`, `fire`, `electrocute`, `stun`, `interrupted`.
 |---|---|
 | `wet` + `electrified` | in water, everyone there is `electrified` and the location stays wet; elsewhere, the target alone |
 | `oil` + `burning` | on the oil, everyone there is `burning` and the oil becomes `burning` (the only location tag that changes); elsewhere, the target alone |
-| `wet` or `ice` + `chilled` | the target alone is `stunned` |
+| `wet` or `ice` + `chilled` | in water or on ice, everyone there is `stunned` (the owner, 2026-11-10: otherwise the lurer finishes the combo alone, standing in the water); elsewhere, the target alone. `Examples/Combos.htn`, `CombosLevel.htn` and the components still stun the target alone |
 
 Each combo defeats the enemies there that are `vulnerableToLocationCombo` it. There are no other
 combinations, no chains and no counters.
+
+A combo on a location also hits every companion standing there, and every companion who walked
+out of it that turn: the one standing there leaps clear (a dash or a teleport) in the turn the
+skill lands. `levels/three_paths` is the first ruleset that plays this (`useSkillOnLocation`).
 
 ## Threat
 
@@ -182,6 +186,8 @@ state: it keeps an empty `do()`, guarded by the negated condition.
 
 **Strategies** need distinct companions working together: bind the roles (lurer, caster) in
 `if()` with `\==`, and give each its state: `do(applyTag(?lurer, oil, ?t), applyTag(?caster,
-burning, ?t))`. A plan one companion can manage is too simple. The current ones: `wetAndFreeze`,
-`oilAndBurn`, `stunAndSlow`. An enemy that already has its combo's location tag needs only the
-caster: keep enemies off their combos in a level that must need two companions.
+burning, ?t))`. A plan one companion can manage is too simple. The ones that defeat:
+`wetAndFreeze`, `oilAndBurn` (and the generic `defeatWithCombo` of `Examples/CombosLevel.htn`).
+`stunAndSlow` is a setup: a stunned enemy is not out of the fight. A strategy has one method;
+an enemy that already has its combo's location tag is the lurer's `applyTag` already case, and
+only the caster moves: keep enemies off their combos in a level that must need two companions.

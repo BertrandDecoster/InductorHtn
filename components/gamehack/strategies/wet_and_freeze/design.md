@@ -19,7 +19,7 @@ strategy
 
 | Method | Description |
 |--------|-------------|
-| `wetAndFreeze(?t)` | `applyTag(?lurer, ?base, ?t), applyTag(?caster, chilled, ?t)` for a wet or ice `?base` it is vulnerable to; if `?t` already has `?base`, `applyTag(?caster, chilled, ?t)` alone |
+| `wetAndFreeze(?t)` | `applyTag(?lurer, ?base, ?t), applyTag(?caster, chilled, ?t)` for a wet or ice `?base` it is vulnerable to; if `?t` already has `?base`, the lurer's `applyTag` is its already case (`opTagAlreadyOnTarget`) |
 
 ## Required Facts
 
@@ -63,7 +63,7 @@ The examples use three companions at camp: player (iceBlastSkill), frost (frostS
 
 **Given:** gob starts in the lake, so it is wet
 **When:** `wetAndFreeze(gob)`
-**Then:** no lurer: the only plan is frost walking to the lake and chilling gob
+**Then:** the lurer has nothing to do (`opTagAlreadyOnTarget(wet, gob)`): frost walks to the lake and chills gob. The same plan appears once per idle lurer (player, pyro)
 
 ## Properties
 

@@ -1,0 +1,16 @@
+% FIXTURE: same_plan_reordered
+% Two methods run the same three operators; only the order of the first two differs.
+% That is one plan found twice: one distinct plan, one class, and the fork at the first
+% step is not a decision, since both branches end in the same plan.
+
+companion(player). companion(ally).
+enemy(gob).
+
+opMark(?a, ?t) :- del(), add(hasTag(?t, marked)).
+opBrace(?a) :- del(), add(braced(?a)).
+opStrike(?a, ?t) :- del(), add(hasTag(?t, dead)).
+
+defeat(?t) :- if(enemy(?t)), do(opMark(player, ?t), opBrace(ally), opStrike(ally, ?t)).
+defeat(?t) :- if(enemy(?t)), do(opBrace(ally), opMark(player, ?t), opStrike(ally, ?t)).
+
+goals(defeat(gob)).

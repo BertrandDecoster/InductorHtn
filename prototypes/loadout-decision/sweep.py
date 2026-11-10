@@ -3,7 +3,8 @@
 
 NOTE (2026-07-02): frozen as a dated spike record — its outputs are cited in
 README.md. The dominance-as-proper-subset check lives on as the ``dominance``
-property of the shared harness (``mcp-server/indhtn_quality/properties.py``);
+property of the shared harness (``mcp-server/indhtn_quality/properties.py``, removed
+2026-11-10: see ``python -m htn_components gate``);
 use that for new levels.
 
 The companion model from `prototypes/decision-dag/` was tautological: decisions

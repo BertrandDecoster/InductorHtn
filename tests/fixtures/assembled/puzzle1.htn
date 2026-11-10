@@ -199,16 +199,11 @@ opSwapSkill(?a, ?old, ?s) :- del(hasSkill(?a, ?old)), add(hasSkill(?a, ?s)).
 % === Signatures (for the TYP001 linter) ===
 signature(wetAndFreeze, [agent]).
 
-% Wet or iced (a lurer's doing), then chilled (a second companion's).
+% Weak to wet or ice with chilled: it has that location tag (a lurer's doing), then chilled (a second companion's).
 wetAndFreeze(?t) :-
-    if(enemy(?t), locationCombo(?base, chilled), vulnerableToLocationCombo(?t, ?base, chilled), not(hasTag(?t, ?base)), not(hasTag(?t, chilled)),
+    if(enemy(?t), vulnerableToLocationCombo(?t, ?base, chilled),
        companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
     do(applyTag(?lurer, ?base, ?t), applyTag(?caster, chilled, ?t)).
-% Already wet or iced: the caster alone chills it (fine: winning a level takes more than one combo).
-wetAndFreeze(?t) :-
-    if(enemy(?t), locationCombo(?base, chilled), vulnerableToLocationCombo(?t, ?base, chilled), hasTag(?t, ?base), not(hasTag(?t, chilled)),
-       companion(?caster)),
-    do(applyTag(?caster, chilled, ?t)).
 
 
 % === Component: strategies/oil_and_burn ===
@@ -218,16 +213,11 @@ wetAndFreeze(?t) :-
 % === Signatures (for the TYP001 linter) ===
 signature(oilAndBurn, [agent]).
 
-% Oil (a lurer's doing), then burning (a second companion's).
+% Weak to oil with burning: it has oil (a lurer's doing), then burning (a second companion's).
 oilAndBurn(?t) :-
-    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning), not(hasTag(?t, oil)), not(hasTag(?t, burning)),
+    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning),
        companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
     do(applyTag(?lurer, oil, ?t), applyTag(?caster, burning, ?t)).
-% Already has oil: the caster alone sets it burning (fine: winning a level takes more than one combo).
-oilAndBurn(?t) :-
-    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning), hasTag(?t, oil), not(hasTag(?t, burning)),
-       companion(?caster)),
-    do(applyTag(?caster, burning, ?t)).
 
 
 % === Component: goals/defeat ===

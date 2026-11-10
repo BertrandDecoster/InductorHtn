@@ -235,7 +235,7 @@ planner can't silently mask an enumeration grind. Decisive go/no-go on the conce
 - `indhtn_find_plans` / `HtnPlanner::FindAllPlans` (`src/FXPlatform/Htn/HtnPlanner.h:317`) returns **all**
   distinct plans with a `planCount` — native "solvable in N ways."
 - **Multiple plain methods (NO `else`) → enumerated as distinct plans**; `else` collapses to one
-  (`docs/reference/ruleset-writing.md`, "one method per genuinely different strategy"). So strategies = plain alternative methods.
+  (`docs/authoring/rubric.md` R5). So strategies = plain alternative methods.
 - Unsolvable result = `{ "ok": false, "planCount": 0, "failureContext": [...] }` (the prover's "no").
 - Acyclic graph ⇒ recursive traversal terminates and enumerates all simple paths (matches the
   Point-and-Click "enforce acyclicity for solvability" finding, B5). Keep the DAG acyclic.
@@ -282,7 +282,7 @@ planner can't silently mask an enumeration grind. Decisive go/no-go on the conce
   `indhtn_add_facts`, `indhtn_remove_facts`, `indhtn_reset_state`, `indhtn_find_plans`,
   `indhtn_get_decomposition_tree`, `indhtn_preview_solution_facts`.
 - Authoring patterns: `Examples/TrunkThumper.htn`, `Examples/Taxi.htn`,
-  `tests/fixtures/assembled/gamehack_multipath.htn`; `docs/reference/ruleset-writing.md`.
+  `tests/fixtures/assembled/gamehack_multipath.htn`; `docs/authoring/rubric.md`.
 - REPL for manual poking: `build/indhtn prototypes/decision-dag/level.htn` then `goals(solve(player)).`.
 
 ## Verification

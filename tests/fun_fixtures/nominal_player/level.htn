@@ -5,6 +5,12 @@
 % give the player a 67% load; counting consequential player-actor operators
 % gives 0%: the plan is soloable (the seat is idle, a warning) and single-actor
 % (companionA does everything), and the second is the pillar failure.
+%
+% Every companion an operator names is an actor unless the level says which
+% argument acts: the shield's target is declared passive with funActor.
+funActor(opShield, 0).
+% Waiting is nothing the game performs: bookkeeping, declared as such.
+funNoop(opWait).
 
 companion(player).
 companion(companionA).

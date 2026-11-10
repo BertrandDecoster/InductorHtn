@@ -100,8 +100,8 @@ Still uncovered: Dota 2 / League of Legends, Overwatch, and FFXIV. See
 [`games/coverage-gaps.md`](games/coverage-gaps.md) for what remains.
 
 ## Companion references
-- [`../reference/ruleset-writing.md`](../reference/ruleset-writing.md) — growing a ruleset from a domain
-- [`../reference/ruleset-htn-syntax.md`](../reference/ruleset-htn-syntax.md) — method/operator/modifier syntax
+- [`../authoring/rubric.md`](../authoring/rubric.md) — what a good ruleset looks like
+- [`../reference/language.md`](../reference/language.md) — method/operator/modifier syntax
 - [`../upgrades/ruleset-keywords.md`](../upgrades/ruleset-keywords.md) — the `parallel()` keyword
 - `../../components/` — `aggro`, `locomotion`, `tags` primitives the sketches reuse
 - `../../Examples/GameHack7Combined.htn` — multi-ally combos and aggro herding

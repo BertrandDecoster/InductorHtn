@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -33,7 +34,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(_HERE, "..", "..", ".."))
 
 # Bump when the meaning of anything a cached probe records changes (what a
 # fingerprint is, how effects are grounded, how truncation is reported).
-EXTRACTOR_VERSION = 2
+EXTRACTOR_VERSION = 3
 
 KNOWN_LAYER_DIRS = ("primitives", "actions", "strategies", "goals", "levels")
 _LAYER_SINGULAR_TO_PLURAL = {
@@ -461,6 +462,11 @@ class PlanSpace:
     notes: List[str] = field(default_factory=list)
     sources: List[Tuple[str, str]] = field(default_factory=list)
     facts_used: List[str] = field(default_factory=list)  # level facts as compiled
+    plan_ms: float = -1.0                  # wall-clock time of FindAllPlans for the goal
+    tree_nodes: int = 0                    # decomposition nodes the search created
+    # "name/arity" -> methods whose if() held at least once in this search.
+    # None when the planner returned no tree to read it from.
+    live_methods: Optional[Dict[str, int]] = None
 
     @property
     def plan_count(self) -> int:
@@ -478,6 +484,8 @@ class PlanSpace:
             "truncated": self.truncated,
             "truncation_reason": self.truncation_reason,
             "resolution_steps": self.resolution_steps,
+            "plan_ms": self.plan_ms,
+            "tree_nodes": self.tree_nodes,
             "notes": self.notes,
         }
 
@@ -571,7 +579,9 @@ def extract_plan_space(
     truncated = False
     truncation_reason = ""
 
+    started = time.perf_counter()
     error, result = planner.FindAllPlansCustomVariables(goal_query)
+    plan_ms = round((time.perf_counter() - started) * 1000.0, 1)
     if error:
         # An out-of-memory error still yields whatever was found so far, but
         # metrics over a partial space are meaningless - flag hard.
@@ -582,7 +592,7 @@ def extract_plan_space(
                 method_layer={}, component_layer={},
                 truncated=True,
                 truncation_reason=f"planner ran out of memory: {error}",
-                spec=spec, notes=notes,
+                spec=spec, notes=notes, plan_ms=plan_ms,
             )
         raise ExtractError(f"Planning failed: {error}")
 
@@ -627,6 +637,8 @@ def extract_plan_space(
     unresolved_ops: Set[str] = set()
     previous_ids: Set[int] = set()
     path_mismatches = 0
+    live: Dict[str, Set[str]] = {}
+    saw_tree = False
 
     for idx, raw in enumerate(raw_solutions):
         op_terms = raw if isinstance(raw, list) else []
@@ -646,6 +658,9 @@ def extract_plan_space(
                 tree = json.loads(tree_json)
             except json.JSONDecodeError:
                 tree = []
+        if tree:
+            saw_tree = True
+            collect_live_methods(tree, live)
 
         path, new_ids, dead_ends = _reconstruct_path(tree, operators, previous_ids)
         previous_ids |= new_ids
@@ -692,7 +707,45 @@ def extract_plan_space(
         notes=notes,
         sources=all_sources,
         facts_used=list(facts) if facts is not None else list(spec.facts),
+        plan_ms=plan_ms,
+        tree_nodes=len(previous_ids),
+        live_methods=(
+            {sig: len(methods) for sig, methods in live.items()} if saw_tree else None
+        ),
     )
+
+
+def _method_head_signature(method_text: str) -> str:
+    """`"crossLink(?a,?from,?to) => if(...), do(...)"` -> `"crossLink/3"`."""
+    head = method_text.split(" =>")[0].strip()
+    open_idx = head.find("(")
+    if open_idx < 0:
+        return f"{head}/0"
+    return f"{head[:open_idx]}/{len(split_args(head[open_idx + 1: head.rfind(')')]))}"
+
+
+def collect_live_methods(
+    tree: Sequence[Dict[str, Any]], live: Dict[str, Set[str]]
+) -> None:
+    """Add to `live` (`"name/arity" -> method texts`) the methods whose `if()`
+    held somewhere in this solution's tree.
+
+    A tree records, per node, the method that was taken and the methods tried
+    before it with the reason each was left. A method is *live* in a level
+    when, in some solution's tree, it was taken with its condition satisfied
+    or was left for a reason other than "Condition failed". A method that only
+    ever failed its condition is not an alternative a player of this level has.
+    """
+    for node in tree:
+        if node.get("isOperator"):
+            continue
+        taken = node.get("methodSignature") or ""
+        if taken and node.get("failedConditionIndex", -1) in (-1, None):
+            live.setdefault(_method_head_signature(taken), set()).add(taken)
+        for tried in node.get("triedMethods") or []:
+            text = tried.get("method") or ""
+            if text and not str(tried.get("reason", "")).startswith("Condition failed"):
+                live.setdefault(_method_head_signature(text), set()).add(text)
 
 
 def ground_solution(

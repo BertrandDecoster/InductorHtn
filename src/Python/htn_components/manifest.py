@@ -89,7 +89,8 @@ class ChallengeExpected:
                 )
 
     def check_report(self, report: Dict[str, Any]) -> List[str]:
-        """Return a list of violation strings for an evaluate_level report.
+        """Return a list of violation strings for a plan-space report: a dict
+        with `plan_count` and `operator_variety` (the operator names used).
 
         Returns an empty list when all declared bounds are satisfied.
         """

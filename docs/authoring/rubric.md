@@ -2,7 +2,9 @@
 
 This rubric comes from the owner's ratings of 34 rulesets (2026-09-25). Gold: `Examples/Taxi.htn`,
 `Examples/Game.htn`, `Examples/TrunkThumper.htn`, and `Examples/Combos.htn` (the reference game
-ruleset). Good architecture (4★): `Examples/CombatLevel1_GreaseTrap.htn`,
+ruleset; rewritten 2026-11-10 to the owner's later rules, R1 and `game-design.md` G2, and
+waiting for a new rating). What makes a ruleset fun, as opposed to well written, is in
+`game-design.md`. Good architecture (4★): `Examples/CombatLevel1_GreaseTrap.htn`,
 `Examples/GameHack8AgentAtTop.htn` and the original `components/{primitives,strategies,goals}`;
 `components/gamehack/` was rated 3★. All of them were rewritten in the words of
 `vocabulary.md` on 2026-09-25 (the originals are in `archive/pre-vocabulary/`).
@@ -10,25 +12,46 @@ Slop: the deleted `components/core/` and `components/abilities/` trees and the l
 on them (in git history before `6ffa1e9`). The language itself is in
 `docs/reference/language.md`.
 
-Each rule has an ID. The reviewer and the linter cite it.
+Each rule has an ID. The reviewer and the linter cite it. On a game ruleset the linter
+(`python -m htn_components check`, and the hook on every `.htn` edit) warns about the shapes
+that can be seen mechanically:
+
+| Code | What it saw | Rule |
+|---|---|---|
+| `STY001` | a strategy whose `if()` has two or more `not()` | R1 |
+| `STY002` | a `first()` in a strategy that finds something the method never uses | R1 |
+| `STY003` | an "already" variant of a strategy | R1 |
+| `STY004` | a word or a tag the vocabulary says not to write | R3 |
+| `STY005` | a skill named in a rule | R8 |
+| `STY006` | `player` named in a rule | `vocabulary.md` |
+| `STY007` | an already-true state with an empty `do()` | R6 |
+| `STY008` | a state word the vocabulary doesn't have | R3 |
+
+A clean lint is not a good ruleset: these catch known shapes, not design.
 
 ## R1. A strategy states what makes it possible, then does it with generic verbs
 
-The strategy's `if()` lists every property the plan needs: the target, what it is not immune
-to, which skills produce which tags, and who the actors are (distinct). Its `do()` is a handful
-of generic verbs, parameterized by what `if()` found.
+The strategy's `if()` **binds** what makes the plan possible and passes it on: the target's
+weakness, the place, the skills by property, and the roles (distinct companions). Its `do()` is
+a handful of generic verbs, parameterized by what `if()` bound.
 
-Good (`Examples/Combos.htn`):
+Good (`Examples/CombosLevel.htn`):
 
 ```prolog
-stunAndSlow(?t) :-
-    if(enemy(?t), not(immune(?t, stunned)),
-       skillAppliesTag(?stun, stunned), skillHasTag(?slow, slow),
-       companion(?a1), companion(?a2), \==(?a1, ?a2)),
-    do(prepareToUseSkill(?a1, ?stun, ?t), prepareToUseSkill(?a2, ?slow, ?t),
-       opSynchronize(?a1, ?a2),
-       useSkillOnTarget(?a1, ?stun, ?t), useSkillOnTarget(?a2, ?slow, ?t)).
+defeatWithCombo(?t) :-
+    if(enemy(?t), vulnerableToLocationCombo(?t, ?locationTag, ?skillTag), locationCanApplyTag(?location, ?locationTag),
+       companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
+    do(bringEnemyTo(?lurer, ?t, ?location), applyTag(?caster, ?skillTag, ?t)).
 ```
+
+`if()` binds, it does not guard (owner, 2026-09-26):
+
+- No stack of `not()` for what the verbs already check (already tagged, immune, static). Those
+  are the verbs' own cases.
+- No `first()` existence check. It hides a choice the strategy should make: bind the thing and
+  pass it to the verb.
+- No "already" variant of a strategy. The verb's already case covers it.
+- No fact that another one implies (`locationCombo` next to `vulnerableToLocationCombo`).
 
 Slop (the deleted core `the_slipstream`): imperative programming. A chain of one-off helpers,
 each very specific, with the feasibility hidden inside them:
@@ -40,8 +63,8 @@ theSlipstream(?e) :-
        finishTrap(?e, ?r, ?p)).
 ```
 
-**Test:** could someone read the `if()` alone and say when this strategy works? Is each
-subtask in `do()` a verb that other strategies use too?
+**Test:** could someone read the `if()` alone and say when this strategy works? Is everything
+it binds used by `do()`? Is each subtask in `do()` a verb that other strategies use too?
 
 ## R2. Verbs are reusable, and each verb's methods are the ways to do it
 
@@ -83,6 +106,22 @@ Methods are actually "find a way to achieve state 1", "find a way to achieve sta
 
 The wrong way is to state what to do : "scout the Area, deploy trap, hide in ambush..."
 
+Start from the need and work down: to win I need the enemy dead; dead comes from a combo it is
+weak to; the combo needs a location tag and a skill tag; who can bring each? Never start from a
+companion and its inventory. And never replace a goal verb (`applyTag`) with the effect verbs
+under it just because each state has one way today.
+
+## R4b. The author chooses the plans
+
+The plan set can be written down before any code: one method per winning strategy, operators
+with one fixed effect, and the planner only chooses between the strategies. No physics
+simulator handed to the planner to search, no optional "in case" branches (a step back, a wait),
+no "try every aim, then confirm", no enemy outcome picked by the planner. A step that one
+strategy needs lives inside that strategy.
+
+**Test:** state the expected plans for each world first; `check --goal` must return exactly
+those.
+
 ## R5. The goal is a menu of strategies
 
 The top task's methods are plain alternatives, one per strategy. `FindAllPlans` returns one
@@ -92,6 +131,10 @@ plan per strategy that works. `else` is only for "prefer this, else that".
 defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(wetAndFreeze(?t)).
 defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(oilAndBurn(?t)).
 ```
+
+In a puzzle about getting somewhere, the ways live one level down, in the crossing verb
+(`crossLink`: walk, a held door, dash, teleport, fill the hole), and solutions come from mixing
+them. Don't write one strategy per solution there (`Examples/CrissCross.htn`).
 
 ## R6. Operators are game actions with one clear effect
 

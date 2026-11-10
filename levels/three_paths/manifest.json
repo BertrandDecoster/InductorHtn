@@ -1,0 +1,16 @@
+{
+  "name": "three_paths",
+  "version": "0.1.0",
+  "layer": "level",
+  "description": "First level: three kits, each opens one synchronized path whose reward completes one boss combo",
+  "dependencies": [],
+  "certified": false,
+  "certification": {
+    "linter": true,
+    "tests_pass": true,
+    "design_match": false,
+    "last_checked": "2026-11-10T15:30:14.805518"
+  },
+  "provides": [],
+  "requires": []
+}

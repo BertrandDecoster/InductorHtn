@@ -13,10 +13,13 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set
 
 from .canonical import (
+    NO_WAY,
     StrategyClass,
     classify,
+    distinct_plans,
     mechanism_disjointness,
     pairwise_distances,
+    read_ways,
     task_signature,
 )
 from .agency import ActorConvention
@@ -80,14 +83,18 @@ def f1_multiplicity(
     )
     plan_count = space.plan_count
     class_count = len(classes)
-    redundancy = (plan_count / class_count) if class_count else 0.0
+    # Plans that are the same operators in another order are one plan.
+    distinct = len(distinct_plans(space))
+    redundancy = (distinct / class_count) if class_count else 0.0
     across = (lattice or {}).get("strategy_classes_across_loadouts")
     uniqueness, uniqueness_sampled = plan_uniqueness(space)
     padded = padded_classes(classes)
 
     result.metrics = {
         "plan_count": plan_count,
+        "distinct_plans": distinct,
         "truncated": space.truncated,
+        "ways_declared": bool(read_ways(space.facts_used)),
         "strategy_classes": class_count,
         "strategy_classes_across_loadouts": across,
         "redundancy": round(redundancy, 2),
@@ -236,6 +243,9 @@ def f2_distinctness(
 
     result.metrics["critical_facts"] = ablation.get("critical_facts", {})
     result.metrics["independent_class_pairs"] = ablation.get("independent_pairs", 0)
+    same = [p for p in ablation.get("way_pairs", []) if not p.get("different")]
+    result.metrics["way_pairs"] = ablation.get("way_pairs", [])
+    result.metrics["ways_resting_on_the_same_things"] = [[p["a"], p["b"]] for p in same]
     result.metrics["shared_linchpin"] = ablation.get("linchpins", [])
     result.metrics["shared_gates"] = ablation.get("shared_gates", [])
     result.metrics["goal_target_linchpins"] = ablation.get("goal_target_linchpins", [])
@@ -282,8 +292,17 @@ def f2_distinctness(
     if conclusive and have_pairs < want_pairs:
         result.flag(
             WARN,
-            f"{have_pairs} class pair(s) with disjoint critical facts, want "
-            f">= {want_pairs} - the classes lean on the same world facts",
+            f"{have_pairs} pair(s) of ways resting on different facts, want "
+            f">= {want_pairs} - the ways lean on the same world facts",
+        )
+    if conclusive and same:
+        pair = same[0]
+        lacking = pair["a"] if not pair["a_rests_on"] else pair["b"]
+        result.flag(
+            WARN,
+            f"'{pair['a']}' and '{pair['b']}' do not rest on different things: no "
+            f"fact kills '{lacking}' and leaves the other alive ({len(same)} such "
+            f"pair(s)) - a second way to do the same thing, not a second way to win",
         )
     return result
 
@@ -320,6 +339,7 @@ def f3_depth(
     decomps = [decomposition_depth(p) for p in space.plans]
 
     best_class_depth = 0
+    class_depths: Dict[str, int] = {}
     per_class: Dict[str, Dict[str, Any]] = {}
     for cls in classes:
         rep = cls.representative
@@ -334,6 +354,10 @@ def f3_depth(
             "interlock": round(graph.interlock, 2),
         }
         best_class_depth = max(best_class_depth, graph.depth)
+        class_depths[cls.label] = graph.depth
+    # Every way must be deep: one deep route does not excuse a shallow one.
+    shallowest = min(class_depths, key=class_depths.get) if class_depths else None
+    min_class_depth = class_depths[shallowest] if shallowest is not None else 0
 
     result.metrics = {
         "plan_length": {
@@ -342,7 +366,9 @@ def f3_depth(
             "max": max(lengths),
         },
         "causal_depth": {"min": min(depths), "max": max(depths),
-                         "best_class": best_class_depth},
+                         "best_class": best_class_depth,
+                         "min_class": min_class_depth},
+        "shallowest_class": shallowest,
         "interlock": {
             "min": round(min(interlocks), 2),
             "mean": round(sum(interlocks) / len(interlocks), 2),
@@ -370,11 +396,12 @@ def f3_depth(
         )
 
     want_depth = cfg.band("f3_depth.causal_depth_min", 3)
-    if best_class_depth < want_depth:
+    if min_class_depth < want_depth:
         result.flag(
             WARN,
-            f"best class has causal depth {best_class_depth} (want >= {want_depth}) - "
-            f"no Primer -> Catalyst -> Detonator chain; operators barely feed each other",
+            f"class '{shallowest}' has causal depth {min_class_depth} (want >= "
+            f"{want_depth} in every class) - no Primer -> Catalyst -> Detonator "
+            f"chain there; its operators barely feed each other",
         )
 
     want_interlock = cfg.band("f3_depth.interlock_min", 0.5)
@@ -393,8 +420,7 @@ def _actors(
 ) -> Set[str]:
     """Every atom that acts in some plan, by the actor convention."""
     conv = convention or ActorConvention.from_space(space, cfg)
-    actors = {conv.actor_of(op) for p in space.plans for op in p.operators}
-    return {a for a in actors if a}
+    return {a for p in space.plans for op in p.operators for a in conv.actors_of(op)}
 
 
 # ==========================================================================
@@ -454,6 +480,14 @@ def f4_choice(
         "dead_choices": lattice.get("dead_choices"),
         "near_miss_count": lattice.get("near_miss_count"),
         "unknown_probes": lattice.get("unknown_probes", 0),
+        "slots": lattice.get("slots") or [],
+        "order_sensitive_loadouts": lattice.get("order_sensitive_loadouts") or [],
+        "ways_across_loadouts": lattice.get("ways_across_loadouts") or [],
+        "kit_ways": lattice.get("kit_ways") or {},
+        "kits_with_undeclared_ways": lattice.get("kits_with_undeclared_ways") or [],
+        "kits_solving_all_ways": lattice.get("kits_solving_all_ways") or [],
+        "dominated_kits": lattice.get("dominated_kits") or [],
+        "blocker_solvers": lattice.get("blocker_solvers") or {},
     }
 
     if lattice.get("sampled"):
@@ -533,6 +567,35 @@ def f4_choice(
         result.flag(
             WARN,
             f"{len(mandatory)} of {pick} picks are forced: {', '.join(mandatory)}",
+        )
+
+    solving_all = lattice.get("kits_solving_all_ways") or []
+    if solving_all:
+        ways_total = len(lattice.get("ways_across_loadouts") or [])
+        result.flag(
+            WARN,
+            f"{len(solving_all)} kit(s) reach every way the level has "
+            f"({ways_total}), e.g. {' + '.join(solving_all[0])} - that kit is the "
+            f"answer and the others have nothing of their own to find",
+        )
+    dominated = lattice.get("dominated_kits") or []
+    if dominated:
+        strong, weak = dominated[0]
+        result.flag(
+            WARN,
+            f"kit {' + '.join(strong)} reaches every way {' + '.join(weak)} does, "
+            f"and more ({len(dominated)} such pair(s)) - the weaker kit is never "
+            f"the right pick",
+        )
+    solvers = lattice.get("blocker_solvers") or {}
+    want_solvers = cfg.band("f4_choice.blocker_solvers_min", 2)
+    chokes = sorted(b for b, n in solvers.items() if n < want_solvers)
+    result.metrics["choke_points"] = chokes
+    if chokes:
+        result.flag(
+            WARN,
+            f"choke point: {', '.join(chokes)} is cleared by fewer than "
+            f"{want_solvers} kit(s) - that blocker picks the kit for the player",
         )
 
     # Dead choices are capped, never required: an option that is useful
@@ -660,10 +723,10 @@ def decision_breadth(
 ) -> float:
     """Mean method alternatives per task actually encountered in plans.
 
-    Static: counts how many rules define each task signature, averaged over
-    the signatures that appear on some plan's decomposition path. Restricting
-    to encountered tasks avoids rewarding a library full of methods the level
-    never reaches.
+    Counts the methods of each task signature whose `if()` held somewhere in
+    this level's search (`method_alternatives`), averaged over the signatures
+    that appear on some plan's decomposition path. A library full of methods
+    the level never reaches, or whose conditions never hold here, adds nothing.
     """
     if alternatives is None:
         alternatives = method_alternatives(space)
@@ -754,6 +817,7 @@ def f6_player(
     graphs: Optional[Dict[int, CausalGraph]] = None,
     convention: Optional[ActorConvention] = None,
     trie: Optional[PlanTrie] = None,
+    solo: Optional[Dict[str, Any]] = None,
 ) -> FamilyResult:
     """Cooperation, not human presence.
 
@@ -766,10 +830,12 @@ def f6_player(
     decision points describe that seat and are warnings at most. They say
     which companion the human should be, or that the seat needs a role,
     never that cooperation failed. Both counts are taken over consequential
-    operators only: an operator that changes the world and is not declared
-    `funNoop`, with its actor read from the first argument by convention or
-    the index a `funActor` fact names. Being named as the target of someone
-    else's operator is passive involvement and is reported apart. Teamwork
+    operators only: an operator that changes the world and is neither an
+    "already true" operator nor declared `funNoop`. Its actors are its
+    arguments that are companions of the level, or the one argument a
+    `funActor` fact names. The solo probe (`solo`, from `run_solo`) asks the
+    same question of the world instead of the plans: with every other
+    companion removed, does a plan remain? Teamwork
     is read off the causal graph as edges between operators of different
     actors, and the player's decisions are the trie's forks among the
     controlled companion's actions.
@@ -799,16 +865,18 @@ def f6_player(
 
     for plan in space.plans:
         ops = plan.operators
-        consequential = [op for op in ops if conv.is_consequential(op)]
-        actions = [op for op in consequential if conv.actor_of(op) == player]
+        who = conv.plan_actors(plan)
+        acting = [i for i, op in enumerate(ops) if conv.is_consequential(op)]
+        consequential = [ops[i] for i in acting]
+        actions = [ops[i] for i in acting if player in who[i]]
         total_ops += len(ops)
         consequential_total += len(consequential)
         player_actions += len(actions)
         passive += sum(1 for op in ops if conv.is_passive_mention(op))
         if not actions:
             soloable.append(plan.index)
-        actors = {conv.actor_of(op) for op in consequential} - {None}
-        if consequential and len(actors) == 1:
+        actors = {a for i in acting for a in who[i]}
+        if consequential and len(actors) <= 1:
             single_actor.append(plan.index)
 
         graph = graphs.get(plan.index)
@@ -817,10 +885,10 @@ def f6_player(
         if graph.edges:
             mixed = sum(
                 1 for a, b in graph.edges
-                if conv.actor_of(ops[a]) != conv.actor_of(ops[b])
+                if who[a] and who[b] and set(who[a]) != set(who[b])
             )
             teamwork_ratios.append(mixed / len(graph.edges))
-        action_idx = [i for i, op in enumerate(ops) if conv.is_player_action(op)]
+        action_idx = [i for i in acting if player in who[i]]
         if action_idx:
             feeding = sum(1 for i in action_idx if graph.successors(i))
             causal_out_ratios.append(feeding / len(action_idx))
@@ -837,7 +905,7 @@ def f6_player(
 
     result.metrics = {
         "player_atom": player,
-        "actor_position": conv.position,
+        "companions": list(conv.companions),
         "actor_overrides": dict(conv.overrides),
         "noop_operators": sorted(conv.noops),
         "consequential_operators": consequential_total,
@@ -860,6 +928,28 @@ def f6_player(
             f"companion alone - mandatory cooperation (GDD 2) is violated, whoever "
             f"controls that companion",
         )
+
+    if not conv.companions:
+        result.findings.append(
+            "the level declares no companion/1 fact, so no operator has an actor; "
+            "the cooperation numbers below are not meaningful"
+        )
+    if solo is not None:
+        winners = solo.get("solo_winners", [])
+        result.metrics["solo_winners"] = winners
+        result.metrics["solo_probe_conclusive"] = bool(solo.get("conclusive", True))
+        if winners:
+            result.flag(
+                FAIL,
+                f"{', '.join(winners)} can win alone: with every other companion "
+                f"removed the level still has a plan",
+            )
+        if not solo.get("conclusive", True):
+            result.flag(
+                WARN,
+                f"solo probe inconclusive: {solo.get('unknown_probes', 0)} re-plan(s) "
+                f"did not finish",
+            )
 
     soloable_max = cfg.band("f6_player.soloable_plans_max", 0)
     if len(soloable) > soloable_max:
@@ -924,13 +1014,16 @@ def f6_player(
 # F7 - Intent: does every solution use the idea the level is about?
 # ==========================================================================
 
-def f7_intent(space: PlanSpace, cfg: Config) -> FamilyResult:
+def f7_intent(
+    space: PlanSpace, cfg: Config, classes: Optional[Sequence[StrategyClass]] = None
+) -> FamilyResult:
     """A gate, not a grade (Smith, Butler & Popovic 2013).
 
-    The author names the mechanic the level is about with `funIntended` and
-    what must never win with `funForbidden`. One plan that skips the idea is
-    a shortcut, and a shortcut is a defect however good the other numbers
-    look - so this family fails outright and carries no composite weight.
+    The author names the ways to win with `funWay`, the mechanic the level is
+    about with `funIntended` and what must never win with `funForbidden`. A
+    declared way with no plan, a plan outside every declared way, or a plan
+    that skips the idea is a defect however good the other numbers look - so
+    this family fails outright and carries no composite weight.
     """
     result = FamilyResult(
         key="f7_intent",
@@ -938,18 +1031,50 @@ def f7_intent(space: PlanSpace, cfg: Config) -> FamilyResult:
         encodes="quantifying over play: no solution may avoid the intended mechanic",
     )
     decl = read_intent(space.facts_used)
+    ways = read_ways(space.facts_used)
     result.metrics = {
-        "declared": decl.declared,
+        "declared": decl.declared or bool(ways),
+        "ways": sorted(ways),
         "intended_groups": dict(decl.groups),
         "forbidden": list(decl.forbidden),
     }
-    if not decl.declared:
+    if not decl.declared and not ways:
         result.verdict = SKIP
-        result.findings.append("intent not declared (funIntended / funForbidden)")
+        result.findings.append("intent not declared (funWay / funIntended / funForbidden)")
         return result
     if not space.plans:
         result.flag(FAIL, "no plans to check")
         return result
+
+    if ways:
+        # The plan set is the declared one: every way has a plan, and no plan
+        # is outside every way.
+        classes = classes if classes is not None else classify(
+            space, cfg.fingerprint_layers, cfg.fingerprint_max_depth)
+        reached = {way for cls in classes for way in cls.ways}
+        missing = sorted(set(ways) - reached)
+        outside = [i for cls in classes if cls.fingerprint == (NO_WAY,)
+                   for i in cls.plan_indices]
+        result.metrics["plans_per_way"] = {
+            way: sum(cls.size for cls in classes if way in cls.ways) for way in sorted(ways)
+        }
+        result.metrics["ways_without_plans"] = missing
+        result.metrics["plans_outside_ways"] = len(outside)
+        result.metrics["plans_outside_ways_indices"] = outside[:20]
+        if missing:
+            result.flag(
+                FAIL,
+                f"declared way(s) with no plan: {', '.join(missing)} - the level "
+                f"does not offer what its design says",
+            )
+        if outside:
+            example = next(p for p in space.plans if p.index == outside[0])
+            result.flag(
+                FAIL,
+                f"{len(outside)} of {space.plan_count} plans use no declared way - "
+                f"an undeclared way to win, e.g. "
+                + ", ".join(op.text for op in example.operators[:6]),
+            )
 
     by_index = {p.index: p for p in space.plans}
     found = intent_violations(space, decl)
@@ -977,6 +1102,7 @@ def compute_all(
     cfg: Config,
     ablation: Optional[Dict[str, Any]] = None,
     lattice: Optional[Dict[str, Any]] = None,
+    solo: Optional[Dict[str, Any]] = None,
 ) -> List[FamilyResult]:
     """Run every family. Classes, causal graphs, the actor convention and the
     plan trie are computed once and shared."""
@@ -990,6 +1116,6 @@ def compute_all(
         f3_depth(space, classes, cfg, graphs, convention),
         f4_choice(space, cfg, lattice),
         f5_discovery(space, classes, cfg, graphs),
-        f6_player(space, cfg, ablation, graphs, convention, trie),
-        f7_intent(space, cfg),
+        f6_player(space, cfg, ablation, graphs, convention, trie, solo),
+        f7_intent(space, cfg, classes),
     ]

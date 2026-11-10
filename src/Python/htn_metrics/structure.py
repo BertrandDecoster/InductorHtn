@@ -114,12 +114,14 @@ def _multiset_key(items: Sequence[str]) -> FrozenSet[Tuple[str, int]]:
 
 
 def plan_uniqueness(space: PlanSpace, cap: int = 1500) -> Tuple[float, bool]:
-    """Fraction of plans whose ground-operator multiset does not strictly
-    contain another plan's.
+    """Fraction of distinct plans whose ground-operator multiset does not
+    strictly contain another plan's.
 
     A plan that is another plan plus a detour inflates every count without
     adding an idea. Plans that are re-bindings of each other (companionA
     instead of companionB) are *not* supersets and are left to F1's classes.
+    Plans that are the same operators in another order are one plan: each
+    multiset is counted once.
 
     Returns (uniqueness, sampled). Beyond `cap` distinct multisets the check
     runs on the first `cap` of them, in planner order.
@@ -128,8 +130,7 @@ def plan_uniqueness(space: PlanSpace, cap: int = 1500) -> Tuple[float, bool]:
         return 0.0, False
     keyed: Dict[FrozenSet[Tuple[str, int]], int] = {}
     for plan in space.plans:
-        key = _multiset_key([op.text for op in plan.operators])
-        keyed[key] = keyed.get(key, 0) + 1
+        keyed[_multiset_key([op.text for op in plan.operators])] = 1
     keys = list(keyed)
     sampled = len(keys) > cap
     if sampled:
@@ -229,7 +230,14 @@ def world_chain_ratio(graphs: Dict[int, Any], actors: Set[str]) -> Optional[floa
 # --------------------------------------------------------------------------
 
 def method_alternatives(space: PlanSpace) -> Dict[str, int]:
-    """Rules defining each task signature, across every source the level loads."""
+    """Methods of each task signature that a player of this level can pick.
+
+    Counted over every source the level loads, then cut down to the methods
+    whose `if()` held at least once in the search (`PlanSpace.live_methods`).
+    A method that can never apply in this world is not an alternative, and a
+    shared library full of them would otherwise make every level look like a
+    hard choice.
+    """
     from .extract import _import_parse_htn
 
     parse_htn = _import_parse_htn()
@@ -241,6 +249,9 @@ def method_alternatives(space: PlanSpace) -> Dict[str, int]:
                 continue
             sig = f"{rule.head.name}/{len(rule.head.args)}"
             alternatives[sig] = alternatives.get(sig, 0) + 1
+    if space.live_methods is not None:
+        for sig, count in alternatives.items():
+            alternatives[sig] = max(1, min(count, space.live_methods.get(sig, 0)))
     return alternatives
 
 

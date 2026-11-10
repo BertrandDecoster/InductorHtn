@@ -1,0 +1,36 @@
+% FIXTURE: slot_order
+% The loadout sweep must try a pair of picks both ways round. Only the ally stands with the
+% enemy, so the kit wins when the ally holds the blade and the player the shield, and loses
+% the other way round. A sweep that tries one order only (blade to the first slot) calls
+% this kit a loser.
+
+companion(player). companion(ally).
+enemy(gob).
+at(ally, hall). at(gob, hall). at(player, gate).
+
+opShield(?a, ?b) :- del(), add(hasTag(?b, shielded)).
+opStrike(?a, ?t) :- del(), add(hasTag(?t, dead)).
+
+% The striker stands with the enemy; a second companion shields the striker first.
+defeat(?t) :-
+    if(enemy(?t), at(?t, ?l), companion(?striker), at(?striker, ?l), hasSkill(?striker, bladeSkill),
+       companion(?support), \==(?support, ?striker), hasSkill(?support, shieldSkill)),
+    do(opShield(?support, ?striker), opStrike(?striker, ?t)).
+
+hasSkill(ally, bladeSkill).
+hasSkill(player, shieldSkill).
+
+% A kit is two skills, one per companion: funChoiceFact(pick, slot, fact).
+funChoiceSpace(kit, 2).
+funChoice(kit, bladeSkill).
+funChoice(kit, shieldSkill).
+funChoiceFact(bladeSkill, player, hasSkill(player, bladeSkill)).
+funChoiceFact(bladeSkill, ally, hasSkill(ally, bladeSkill)).
+funChoiceFact(shieldSkill, player, hasSkill(player, shieldSkill)).
+funChoiceFact(shieldSkill, ally, hasSkill(ally, shieldSkill)).
+funBlocker(gob).
+funBlockerGoal(gob, defeat(gob)).
+% The shield is cast on the striker, who does not act in it.
+funActor(opShield, 0).
+
+goals(defeat(gob)).

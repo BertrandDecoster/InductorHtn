@@ -208,16 +208,11 @@ getSkillFrom(?a, ?o, ?s) :- if(at(?o, ?l), at(?a, ?l), not(hasSkill(?a, ?any))),
 % === Signatures (for TYP001 linter) ===
 signature(wetAndFreeze, [agent]).
 
-% Wet or iced (a lurer's doing), then chilled (a second companion's).
+% Weak to wet or ice with chilled: it has that location tag (a lurer's doing), then chilled (a second companion's).
 wetAndFreeze(?t) :-
-    if(enemy(?t), locationCombo(?base, chilled), vulnerableToLocationCombo(?t, ?base, chilled), not(hasTag(?t, ?base)), not(hasTag(?t, chilled)),
+    if(enemy(?t), vulnerableToLocationCombo(?t, ?base, chilled),
        companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
     do(applyTag(?lurer, ?base, ?t), applyTag(?caster, chilled, ?t)).
-% Already wet or iced: the caster alone chills it (fine: winning a level takes more than one combo).
-wetAndFreeze(?t) :-
-    if(enemy(?t), locationCombo(?base, chilled), vulnerableToLocationCombo(?t, ?base, chilled), hasTag(?t, ?base), not(hasTag(?t, chilled)),
-       companion(?caster)),
-    do(applyTag(?caster, chilled, ?t)).
 
 
 % === Component: gamehack/strategies/oil_and_burn ===
@@ -227,52 +222,22 @@ wetAndFreeze(?t) :-
 % === Signatures (for TYP001 linter) ===
 signature(oilAndBurn, [agent]).
 
-% Oil (a lurer's doing), then burning (a second companion's).
+% Weak to oil with burning: it has oil (a lurer's doing), then burning (a second companion's).
 oilAndBurn(?t) :-
-    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning), not(hasTag(?t, oil)), not(hasTag(?t, burning)),
+    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning),
        companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
     do(applyTag(?lurer, oil, ?t), applyTag(?caster, burning, ?t)).
-% Already has oil: the caster alone sets it burning (fine: winning a level takes more than one combo).
-oilAndBurn(?t) :-
-    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning), hasTag(?t, oil), not(hasTag(?t, burning)),
-       companion(?caster)),
-    do(applyTag(?caster, burning, ?t)).
-
-
-% === Component: gamehack/strategies/stun_and_slow ===
-% stun_and_slow - two companions: one stuns the target while the other's slow skill lands.
-% Depends on: gh_tags (useSkillOnTarget), gh_skills (prepareToUseSkill), gh_movement
-
-% === Signatures (for TYP001 linter) ===
-signature(stunAndSlow, [agent]).
-signature(opSynchronize, [agent, agent]).
-
-% === Operators ===
-
-opSynchronize(?a1, ?a2) :- del(), add().
-
-% === Methods ===
-
-% Stunned and, at the same moment, hit by a second companion's slow skill.
-stunAndSlow(?t) :-
-    if(enemy(?t), not(immune(?t, stunned)),
-       skillAppliesTag(?stun, stunned), skillHasTag(?slow, slow), \==(?stun, ?slow),
-       companion(?a1), companion(?a2), \==(?a1, ?a2)),
-    do(prepareToUseSkill(?a1, ?stun, ?t), prepareToUseSkill(?a2, ?slow, ?t),
-       opSynchronize(?a1, ?a2),
-       useSkillOnTarget(?a1, ?stun, ?t), useSkillOnTarget(?a2, ?slow, ?t)).
 
 
 % === Component: gamehack/goals/defeat ===
 % defeat - goal: take an enemy out of the fight. A menu of strategies, one plan per strategy that works.
-% The two location-combo strategies defeat a vulnerable enemy themselves; stunAndSlow ends it.
+% Each strategy lands a location combo the enemy is vulnerable to. No skill grants dead; a stun is a setup.
 
 % === Signatures (for TYP001 linter) ===
 signature(defeat, [agent]).
 
 defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(wetAndFreeze(?t)).
 defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(oilAndBurn(?t)).
-defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(stunAndSlow(?t), landTag(dead, ?t)).
 
 
 % === Level-specific content ===

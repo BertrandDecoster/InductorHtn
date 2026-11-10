@@ -1,7 +1,8 @@
 # Level Design Loop
 
 How a level is iterated in this repo. The planner is an oracle for *what can
-be done*; the scorecard describes *the shape of the solution space*; the
+be done*; the gate checks the level against the owner's hard rules; the
+scorecard behind it describes *the shape of the solution space*; the
 player-perspective MCP tools are the closest thing to a playtest without a
 human. None of them says a level is fun. The loop below uses each for what
 it is good at, and ends with a human.
@@ -9,11 +10,11 @@ it is good at, and ends with a human.
 ## The loop
 
 ```
-state one hypothesis            (numbers kept as funExpect; the idea as funIntended)
+state one hypothesis            (the ways as funWay; numbers as funExpect; the idea as funIntended)
    -> change ONE rule (a fact, a method, a component)
-   -> certify (bottom-up); verify gates on funExpect + F7 intent
-   -> play it through the MCP level tools, as the player
-   -> explain + fun (afterwards, the planner's view)
+   -> certify (bottom-up), then gate: every hard check, one exit code
+   -> blind playtest: a fresh agent plays it without seeing the rules (htn-playtester)
+   -> gate again: it now reads the playthrough logs (row i)
    -> compare metrics and recorded decisions with the hypothesis
    -> a human tries the promising version and records a rating (fun-rate)
 ```
@@ -47,12 +48,18 @@ funExpect(f6_player, player_decision_points, atLeast, 2).
 funExpect(plan_length_median, atMost, 12).
 ```
 
-Name the idea the level is *about*, and anything that must never win:
+Name the ways to win (the design brief's "Ways" rows), the idea the level is
+*about*, and anything that must never win:
 
 ```prolog
+funWay(wet, wetAndFreeze).             % a plan is of way `wet` when it used wetAndFreeze
+funWay(oil, oilAndBurn).
 funIntended(combo, opSynchronize).     % every plan must use a member of `combo`
 funForbidden(opBribe).
 ```
+
+With the ways declared, the gate checks that the plan set is the declared
+one: every way has a plan, and no plan is outside every way.
 
 This is "quantifying over play" (Smith et al. 2013). F7 fails any plan that
 skips the idea, and nothing else in the scorecard can see a well-built
@@ -62,72 +69,95 @@ shortcut.
 
 One fact, one method alternative, one component at a time. The scorecard
 runs many re-plans; if three things changed you will not know which one moved
-the number. Prefer the cheapest source of depth: a `reacts`/`blast`/`terrain`
-fact (chemistry) before a new method, a new method before a new operator, a
+the number. Prefer the cheapest source of depth: a fact (a location's tag, an
+enemy's weakness) before a new method, a new method before a new operator, a
 new operator before a new component.
 
-### 3. Certify, bottom-up
+### 3. Certify, bottom-up, then gate
 
 ```bash
-PYTHONPATH=src/Python python -m htn_components certify core/primitives/<name>
-PYTHONPATH=src/Python python -m htn_components certify core/strategies/<name>
-PYTHONPATH=src/Python python -m htn_components certify core/goals/<name>
+PYTHONPATH=src/Python python -m htn_components certify gamehack/primitives/<name>
+PYTHONPATH=src/Python python -m htn_components certify gamehack/strategies/<name>
+PYTHONPATH=src/Python python -m htn_components certify gamehack/goals/<name>
 PYTHONPATH=src/Python python -m htn_components certify levels/<level>
-PYTHONPATH=src/Python python -m htn_components verify <level>     # deps + tests + plan + scorecard
+PYTHONPATH=src/Python python -m htn_components gate <level>       # the hard checks, exit 1 on a fail
 ```
 
 The linter only knows a dependency's `provides` after that dependency is
-certified, so order matters. `verify` ends with the fun scorecard. The
-scorecard does not gate, with two exceptions, both of them the author's own
-declarations: a missed `funExpect` fails `verify`, and so does an F7 intent
-fail. A gate failure rejects the change; it is not traded against score.
+certified, so order matters.
 
-### 4. Play it as the player
+`gate` prints one row per hard check, with the evidence: it compiles and its
+tests pass; the plan set is the declared ways; no companion wins alone; every
+pair of ways rests on different things; causal depth is at least 3 in every
+way; no kit reaches every way, is forced or dominates; no forbidden shortcut;
+planning stays within budget (`docs/FUN_METRICS.md` section 4a). It also
+takes a standalone file: `gate Examples/Combos.htn`. A gate failure rejects
+the change; it is not traded against a score. The warnings printed under the
+table are the scorecard's and do not fail anything.
 
-Through the MCP server (`.mcp.json` starts it; `/mcp` shows `indhtn`):
+`verify <level>` remains for the dependency check (are the level's components
+certified?). It fails on a missed `funExpect`, an F7 intent fail, or a
+scorecard that cannot be computed.
+
+### 3b. The contract with the game
+
+A level whose rules promise timing (a synchronized step, a leap as a skill lands) is paired
+with a small model of the game, and the two are tested together (`docs/authoring/game-design.md`,
+"The rules and the game"). `levels/three_paths` is the example: `fsm.py` is the game, one
+simultaneous turn per step; `test.py` plays every plan in it and searches it for what the
+rules forbid (one companion winning alone, a win outside the kit's way); `design.md` section 7
+lists what the game guarantees for each rule. `python levels/three_paths/fsm.py` prints every
+way two companions can win with each kit.
+
+### 4. Blind playtest
+
+A plan shows what the strategies do. It does not show what a player can do with the verbs:
+on `Examples/Combos.htn` every plan uses two companions, yet random play won alone 74 times
+in 300 sessions (2026-11-10). So the level is played blind, by an agent that cannot read it.
+
+Run the `htn-playtester` agent (`.claude/agents/htn-playtester.md`) on the level, three
+sessions or more, each from a fresh context. Its only tools are the MCP level tools:
 
 ```
-indhtn_load_level("gamehack_mvp")        -> levelSessionId, observation, actions
-indhtn_observe(id)                      -> what the player sees, companions' intentions
-indhtn_actions(id)                      -> the player's own legal moves (+ "wait")
-indhtn_act(id, action)                  -> take one; companions auto-advance
-indhtn_act(id, action, force=true)      -> an off-plan move; re-plans from the result
+indhtn_load_level(level, blind=true, player="htn-playtester")
+indhtn_observe(id)                      -> the world: who is where, tags, skills, weaknesses
+indhtn_actions(id)                      -> every legal action of every companion
+indhtn_act(id, action)                  -> take one ("give_up" ends the session)
 indhtn_undo(id)
+indhtn_explain(id)                      -> refused until the session is finished
 ```
 
-Rules of the playtest:
+What blind mode changes (`docs/tools/mcp-server.md`, "Blind playtest"):
 
-- Do not call `indhtn_explain` or `indhtn_state` while playing. They are the
-  planner's view. Decide from `observe` and `actions` only, the way the
-  player would.
-- Try the obvious thing first. If the obvious thing is the only thing, the
-  level has no decision.
-- Make at least one mistake with `force=true` (waste a charge, move the
-  wrong companion) and see whether the level recovers or dead-ends. Both are
-  fine; silent is not.
-- Play every strategy class the scorecard lists. If you could not reach one
-  from the player's seat, it is not a real option.
+- The player controls every companion. The actions are the level's verbs (`funAction(...)`
+  facts, or the vocabulary's verbs), grounded on the current world: on-plan or not.
+- Nothing says whether the level can still be won. The log records it silently.
+- The win is the level's `funWin(...)` facts, or derived from the goal (`defeat`,
+  `clearLocation`, `everyoneReaches`). A custom goal needs `funWin`.
 
-Every session writes `.playthroughs/<level>/<timestamp>.json`: what was
-offered, what was chosen, what was forced. Keep them; they are the data the
-playthrough-derived metrics will be built on.
+Every session writes `.playthroughs/<level>/<timestamp>.json`. `gate` reads them into row i:
+it fails when no session won, or when a session won with one companion. A win by several
+companions that no plan produces, and a dead end, are printed as warnings: read the log
+before calling either a hole.
 
-### 5. Explain and score, afterwards
+The guided mode (`blind` left out) is still there for stepping through a plan: it offers
+only on-plan moves, so it measures nothing.
 
-```
-indhtn_explain(id)     -> class reached, classes missed, alternatives at each decision
-indhtn_fun("gamehack_mvp", ablate=true, loadouts=true)
-```
+### 5. Gate again, and read the playtest
 
-or from the shell:
+Each playtester report says what it tried, what confused it, and whether the win felt like a
+discovery or an accident. `indhtn_explain(id)` on a finished session gives the debrief: the
+way reached, the ways missed, and whether the win is one no plan produces. Then, from the
+shell:
 
 ```bash
-PYTHONPATH=src/Python python -m htn_components fun <level> --ablate --loadouts -v
-PYTHONPATH=src/Python python -m htn_components play <level> --class theSlipstream
+PYTHONPATH=src/Python python -m htn_components gate <level>                        # the check
+PYTHONPATH=src/Python python -m htn_components fun <level> --ablate --loadouts -v  # every number behind it
+PYTHONPATH=src/Python python -m htn_components play <level> --class <label>
 PYTHONPATH=src/Python python -m htn_components fun-compare <before> <after>
 ```
 
-Read the families, not the composite. The composite is a diagnostic and is
+The gate must pass. Then read the families, not the composite. The composite is a diagnostic and is
 never a target. Three readings guard against gaming:
 - **Plan count up, `plan_uniqueness` down:** the new plans are padding (a
   detour added to an existing plan).
@@ -135,8 +165,8 @@ never a target. Three readings guard against gaming:
   level, so there is nothing to find.
 - **`landmark_ratio` near 1:** every route shares most of its causal work.
 
-In F6, `single_actor_plans` is the pillar (one companion carried a plan
-alone: a fail). `soloable_plans`, `player_load` and the
+In F6, `single_actor_plans` and the solo probe are the pillar (one companion
+carried a plan alone, or can: gate c). `soloable_plans`, `player_load` and the
 decision points describe the seat you gave the human; they are warnings,
 and the numbers to move when that seat feels idle, never violations.
 
@@ -192,9 +222,9 @@ that cell is. Pick the next hypothesis to reach an empty cell.
 | Thing | Place |
 |-------|-------|
 | The loop's rules | this file |
-| Metric definitions, bands, blind spots | `docs/FUN_METRICS.md` |
+| The gate, metric definitions, bands, blind spots | `docs/FUN_METRICS.md` |
 | Bands and weights | `src/Python/htn_metrics/metrics.json` |
-| Core vocabulary and operator rules | `docs/reference/component-system.md` |
+| The owner's rules (fun, style, words) | `docs/authoring/game-design.md`, `rubric.md`, `vocabulary.md` |
 | MCP tools | `docs/tools/mcp-server.md`, `mcp-server/indhtn_mcp/level_tools.py` |
 | Playthrough records | `.playthroughs/` (gitignored) |
 | Human ratings (held out) | `levels/fun_ratings.jsonl` |

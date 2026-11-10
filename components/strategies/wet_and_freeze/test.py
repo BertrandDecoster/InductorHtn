@@ -56,9 +56,10 @@ class WetAndFreezeTest(HtnTestSuite):
         self.assert_no_plan("wetAndFreeze(gob).")
 
     def test_example_5_already_wet(self):
-        """Example 5: gob starts in the water, so it is wet: the caster alone chills it."""
+        """Example 5: gob starts in the water, so it is wet: the lurer's state is already true and the caster chills it."""
         self.set_state([f for f in WORLD if f != "at(gob, hut)"] + ["at(gob, corridor)", "hasTag(gob, wet)"])
         self.assert_plan_set("wetAndFreeze(gob).", [
+            "opTagAlreadyOnTarget(wet, gob), "
             "opMoveTo(frost, camp, corridor), opApplyTag(wet, frost), opUseSkill(frost, frostSkill, gob), "
             "opApplyTag(stunned, gob), opApplyTag(dead, gob)"])
 

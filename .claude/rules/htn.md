@@ -9,9 +9,13 @@ Before you write or change a ruleset, use the `htn-author` skill. It covers the 
 the rubric, the patterns and the checks.
 
 **The owner's quality rule** (`docs/authoring/rubric.md`):
-- **R1.** A strategy's `if()` states every property that makes it possible: the target, the
-  actors (distinct with `\==`), the skills chosen **by property**, and the immunities ruled out.
-  Its `do()` lists the **states to achieve**, with generic verbs that other strategies share.
+- **R1.** A strategy's `if()` binds what makes it possible and passes it on: the target's
+  weakness, the place, the skills chosen **by property**, the roles (distinct with `\==`). It
+  does not guard: no `not()` stack for what the verbs check, no `first()` existence check, no
+  "already" variant. Its `do()` lists the **states to achieve**, with generic verbs that other
+  strategies share.
+- The author chooses the plans: write the expected plan set first (R4b).
+- What makes a level fun (several different ways, no solo, no skill that kills): `docs/authoring/game-design.md`.
 - A script of one-off helpers ("scout, deploy trap, hide, finish") is slop.
 - An effect or reaction engine that the strategies go through is slop.
 - Invented jargon is slop. Use plain game words, and few of them.

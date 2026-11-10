@@ -1,12 +1,16 @@
 """Perturb the world, re-plan, see what survives.
 
-Two policies over one cache:
+Three policies over one cache:
 
   - **ablation** - remove one fact at a time. Which strategy classes die tells
     us each class's *critical facts*; a fact that kills every class is a
     shared linchpin, and three strategies that all die to one fact were never
-    three strategies (F2). Removing every player fact answers whether the
-    player is structurally required (F6).
+    three strategies (F2). Two ways rest on different things when each has a
+    fact that kills it and leaves the other alive. Removing every player fact
+    answers whether the player is structurally required (F6).
+
+  - **the solo probe** - remove every companion but one, once per companion.
+    A plan that remains is that companion winning alone (F6, the pillar).
 
   - **loadout enumeration** - the X-of-Y lattice the level declares as facts.
     Strip every choice's facts from the world, add back only the selected
@@ -30,24 +34,26 @@ import hashlib
 import itertools
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from .canonical import classify
+from .agency import companions_in
+from .canonical import NO_WAY, classify, fingerprint_label, ways_of
 from .config import Config
+from .structure import declared_args
 from .extract import (
     EXTRACTOR_VERSION,
     PROJECT_ROOT,
     ExtractError,
-    LevelPlanner,
     LevelSpec,
     extract_plan_space,
     normalize_fact,
 )
 
 CACHE_DIRNAME = ".htn_metrics_cache"
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 
 SOLVABLE, UNSOLVABLE, UNKNOWN = "solvable", "unsolvable", "unknown"
 
@@ -63,12 +69,17 @@ class ProbeResult:
     why. An unknown probe may still carry a positive `plan_count` - a plan
     was found before the cap - which is enough to call a loadout a winner but
     not enough to say which classes survived.
+
+    `casts` is the distinct sets of companions named by a plan's operators,
+    one entry per set: `[["player"], ["frost", "player"]]`. It is what the
+    solo probe reads.
     """
 
     plan_count: int
     fingerprints: List[List[str]] = field(default_factory=list)
     status: str = UNSOLVABLE
     error: str = ""
+    casts: List[List[str]] = field(default_factory=list)
 
     @property
     def solvable(self) -> bool:
@@ -92,6 +103,7 @@ class ProbeResult:
             "fingerprints": [list(fp) for fp in self.fingerprints],
             "status": self.status,
             "error": self.error,
+            "casts": [list(c) for c in self.casts],
         }
 
     @classmethod
@@ -101,6 +113,7 @@ class ProbeResult:
             fingerprints=[list(fp) for fp in data.get("fingerprints", [])],
             status=str(data.get("status", UNSOLVABLE)),
             error=str(data.get("error", "")),
+            casts=[list(c) for c in data.get("casts", [])],
         )
 
 
@@ -128,9 +141,9 @@ def dependency_sources(spec: LevelSpec, project_root: str = PROJECT_ROOT) -> Lis
 def world_hash(spec: LevelSpec, cfg: Config, project_root: str = PROJECT_ROOT) -> str:
     """Everything a cached probe's answer depends on, in one hash.
 
-    Level source, dependency sources, the fingerprint configuration (which
-    decides what class identities a probe records), the actor convention,
-    and the extractor/cache versions.
+    Level source (its `funWay` and `companion` facts included), dependency
+    sources, the fingerprint configuration (which decides what class
+    identities a probe records), and the extractor/cache versions.
     """
     payload = json.dumps(
         {
@@ -138,7 +151,6 @@ def world_hash(spec: LevelSpec, cfg: Config, project_root: str = PROJECT_ROOT) -
             "deps": dependency_sources(spec, project_root),
             "fingerprint_layers": list(cfg.fingerprint_layers),
             "fingerprint_max_depth": cfg.fingerprint_max_depth,
-            "actor_position": cfg.get("actor_position", 0),
             "extractor": EXTRACTOR_VERSION,
             "cache": CACHE_VERSION,
         },
@@ -167,6 +179,7 @@ class CounterfactualHarness:
         self._cache_hits = 0
         self._dirty = False
         self.identity = world_hash(spec, cfg, project_root)
+        self.companions = companions_in(spec.facts)
 
         self._cache_dir = cache_dir or os.path.join(project_root, CACHE_DIRNAME)
         self._cache_path = os.path.join(
@@ -219,9 +232,16 @@ class CounterfactualHarness:
                 status, error = SOLVABLE, ""
             else:
                 status, error = UNSOLVABLE, ""
+            casts = sorted({
+                tuple(sorted({
+                    arg for op in plan.operators for arg in op.args
+                    if arg in self.companions
+                }))
+                for plan in space.plans
+            })
             result = ProbeResult(
                 plan_count=space.plan_count, fingerprints=fingerprints,
-                status=status, error=error,
+                status=status, error=error, casts=[list(c) for c in casts],
             )
 
         self._cache[key] = result.to_dict()
@@ -324,7 +344,7 @@ def _declared_choice_facts(space) -> Set[str]:
         inner = fact[fact.find("(") + 1: fact.rfind(")")]
         args = _split_args(inner)
         if len(args) >= 2:
-            out.add(normalize_fact(args[1]))
+            out.add(normalize_fact(args[-1]))  # (choice, fact) or (choice, slot, fact)
     return out
 
 
@@ -366,12 +386,57 @@ def _split_gates(
     return gates, true_linchpins
 
 
+def _way_names(classes) -> Dict[str, str]:
+    """`way key -> display name` for a class list, in class order. A declared
+    way is its own name; a fallback class is one way, shown by its label."""
+    names: Dict[str, str] = {}
+    for cls in classes:
+        for way in ways_of(cls.fingerprint):
+            declared = bool(cls.fingerprint) and cls.fingerprint[0].startswith("way:")
+            names.setdefault(way, way if declared else cls.label)
+    return names
+
+
+def _atoms(fact: str) -> Set[str]:
+    """Every atom a fact mentions, at any depth."""
+    return set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", fact))
+
+
+def run_solo(harness: CounterfactualHarness, space, cfg: Config) -> Dict[str, Any]:
+    """Can one companion win alone? Re-plan once per companion with every
+    other companion removed: each fact that mentions another companion goes.
+
+    A plan found in that world is a solo win, unless it still names a removed
+    companion (a rule that writes a companion's name survives the removal of
+    its facts; such a plan is not one companion's work).
+    """
+    companions = companions_in(space.facts_used)
+    winners: List[str] = []
+    unknown: List[Tuple[str, str]] = []
+    for companion in companions:
+        others = set(companions) - {companion}
+        facts = [f for f in space.facts_used if not (_atoms(f) & others)]
+        result = harness.probe(facts)
+        if any(set(cast) <= {companion} for cast in result.casts):
+            winners.append(companion)
+        elif not result.conclusive:
+            unknown.append((companion, result.error))
+    return {
+        "companions": companions,
+        "solo_winners": winners,
+        "conclusive": not unknown,
+        "unknown_probes": len(unknown),
+        "unknown_reasons": unknown[:5],
+    }
+
+
 def run_ablation(harness: CounterfactualHarness, space, cfg: Config) -> Dict[str, Any]:
     """Remove each fact in turn; report which classes each fact keeps alive.
 
     A fact is *critical* for a class when the class disappears without it. Two
-    classes with disjoint critical sets are genuinely independent routes; a
-    fact critical for every class is a shared linchpin - or, when the classes
+    ways rest on different things when each has a critical fact the other
+    survives without (`way_pairs`); a fact critical for every class is a
+    shared linchpin - or, when the classes
     are independent elsewhere, a shared *gate* that every route passes through
     before diverging. Classes are matched by fingerprint, never by label:
     labels are reassigned when class sizes shift under perturbation.
@@ -412,6 +477,10 @@ def run_ablation(harness: CounterfactualHarness, space, cfg: Config) -> Dict[str
     dead_facts: List[str] = []
     unknown: List[Tuple[str, str]] = []
 
+    # The ways the gates judge: declared labels, or one way per class.
+    way_names = _way_names(baseline)
+    kills: Dict[str, Set[str]] = {way: set() for way in way_names}
+
     for fact in facts:
         remaining = [f for f in space.facts_used if f != fact]
         result = harness.probe(remaining)
@@ -419,6 +488,10 @@ def run_ablation(harness: CounterfactualHarness, space, cfg: Config) -> Dict[str
             unknown.append((fact, result.error))
             continue
         survivors = result.fingerprint_set()
+        alive = {way for fp in survivors for way in ways_of(fp)}
+        for way in way_names:
+            if way not in alive:
+                kills[way].add(fact)
         for fp in baseline_fps - survivors:
             critical.setdefault(label_of[fp], []).append(fact)
         if not result.solvable:
@@ -446,13 +519,22 @@ def run_ablation(harness: CounterfactualHarness, space, cfg: Config) -> Dict[str
         ]
         for label, items in critical.items()
     }
-    independent_pairs = 0
-    labels = sorted(distinguishing)
-    for i in range(len(labels)):
-        for j in range(i + 1, len(labels)):
-            set_a, set_b = set(distinguishing[labels[i]]), set(distinguishing[labels[j]])
-            if set_a and set_b and not (set_a & set_b):
-                independent_pairs += 1
+    # Two ways rest on different things when each has a fact of its own: one
+    # whose removal kills every plan of that way and leaves the other alive.
+    # A fact both need (the target, a gate) is in neither list by definition.
+    # Shown world first: a weakness or a place says more than a cast member.
+    cast = set(companions_in(space.facts_used))
+    by_telling = sorted(facts, key=lambda f: bool(_atoms(f) & cast))
+    way_pairs: List[Dict[str, Any]] = []
+    for way_a, way_b in itertools.combinations(list(way_names), 2):
+        only_a = [f for f in by_telling if f in kills[way_a] and f not in kills[way_b]]
+        only_b = [f for f in by_telling if f in kills[way_b] and f not in kills[way_a]]
+        way_pairs.append({
+            "a": way_names[way_a], "b": way_names[way_b],
+            "a_rests_on": only_a[:5], "b_rests_on": only_b[:5],
+            "different": bool(only_a and only_b),
+        })
+    independent_pairs = sum(1 for pair in way_pairs if pair["different"])
 
     player = cfg.player_atom
     player_facts = [f for f in space.facts_used if _fact_mentions(f, player)]
@@ -480,6 +562,7 @@ def run_ablation(harness: CounterfactualHarness, space, cfg: Config) -> Dict[str
         "goal_target_linchpins": goal_target_linchpins,
         "unsolvable_without": dead_facts,
         "independent_pairs": independent_pairs,
+        "way_pairs": way_pairs,
         "player_critical": player_critical,
         "player_facts_removed": len(player_facts),
         "probe_stats": harness.stats,
@@ -490,46 +573,17 @@ def run_ablation(harness: CounterfactualHarness, space, cfg: Config) -> Dict[str
 # The declared X-of-Y choice space (F4)
 # ==========================================================================
 
-def _query_all(planner, query: str, variables: Sequence[str]) -> List[Tuple[str, ...]]:
-    """Run a Prolog query and return bindings for `variables`, in that order.
-
-    Bindings must be looked up **by name**: the planner returns each solution
-    as a dict whose key order does not follow the order the variables appear
-    in the query, so reading `.values()` positionally silently transposes
-    arguments.
-
-    Returns [] when the predicate is undeclared, which is the normal case for
-    levels that do not opt into F4.
-    """
-    from .extract import _import_planner
-
-    _, term_to_string = _import_planner()
-    error, result = planner.PrologQuery(query)
-    if error or not result:
-        return []
-    try:
-        solutions = json.loads(result)
-    except json.JSONDecodeError:
-        return []
-    if not solutions or (isinstance(solutions[0], dict) and "false" in solutions[0]):
-        return []
-
-    out: List[Tuple[str, ...]] = []
-    for solution in solutions:
-        if not isinstance(solution, dict):
-            continue
-        if not all(name in solution for name in variables):
-            continue
-        out.append(
-            tuple(normalize_fact(term_to_string(solution[name])) for name in variables)
-        )
-    return out
-
-
 @dataclass
 class ChoiceSpace:
     """A level's declared X-of-Y lattice. Blockers keep their declared order,
-    which is the order the encounter meets them."""
+    which is the order the encounter meets them.
+
+    A pick is either a fixed bundle of facts (`funChoiceFact(choice, fact)`)
+    or goes into a slot (`funChoiceFact(choice, slot, fact)`: the fact that
+    holds when `slot`, usually a companion, holds the pick). With slots a kit
+    is an assignment, and `worlds` tries every one: who holds which skill is
+    part of the choice, so both orders of a pair are planned.
+    """
 
     name: str
     pick: int
@@ -537,18 +591,42 @@ class ChoiceSpace:
     choice_facts: Dict[str, List[str]]
     blockers: List[str]
     blocker_goals: Dict[str, str]
+    slots: List[str] = field(default_factory=list)
+    slot_facts: Dict[str, Dict[str, List[str]]] = field(default_factory=dict)
+
+    def all_facts(self) -> Set[str]:
+        out: Set[str] = set()
+        for facts in self.choice_facts.values():
+            out.update(facts)
+        for by_slot in self.slot_facts.values():
+            for facts in by_slot.values():
+                out.update(facts)
+        return out
+
+    def worlds(self, loadout: Sequence[str]) -> List[List[str]]:
+        """The fact sets a loadout can produce: one, or one per assignment of
+        its picks to distinct slots."""
+        fixed = [f for choice in loadout for f in self.choice_facts.get(choice, [])]
+        if not self.slots:
+            return [fixed]
+        out: List[List[str]] = []
+        for placement in itertools.permutations(self.slots, len(loadout)):
+            facts = list(fixed)
+            for choice, slot in zip(loadout, placement):
+                facts.extend(self.slot_facts.get(choice, {}).get(slot, []))
+            out.append(facts)
+        return out
 
 
 def read_choice_space(spec: LevelSpec, cfg: Config) -> Optional[ChoiceSpace]:
-    """Read `funChoiceSpace` / `funChoice` / `funChoiceFact` / `funBlocker`.
+    """Read `funChoiceSpace` / `funChoice` / `funChoiceFact` / `funBlocker`
+    from the level's facts.
 
     Returns None when the level declares nothing, so F4 can report "not
     declared" rather than a misleading zero.
     """
-    planner, _loader = LevelPlanner(spec).build()
-
-    spaces = _query_all(planner, "funChoiceSpace(?space, ?pick).", ["?space", "?pick"])
-    if not spaces:
+    spaces = declared_args(spec.facts, "funChoiceSpace")
+    if not spaces or len(spaces[0]) != 2:
         return None
 
     name, pick_text = spaces[0]
@@ -560,18 +638,24 @@ def read_choice_space(spec: LevelSpec, cfg: Config) -> Optional[ChoiceSpace]:
         )
 
     choices = [
-        c for s, c in _query_all(planner, "funChoice(?s, ?c).", ["?s", "?c"])
-        if s == name
+        args[1] for args in declared_args(spec.facts, "funChoice")
+        if len(args) == 2 and args[0] == name
     ]
     choice_facts: Dict[str, List[str]] = {c: [] for c in choices}
-    for choice, fact in _query_all(planner, "funChoiceFact(?c, ?f).", ["?c", "?f"]):
-        if choice in choice_facts:
-            choice_facts[choice].append(fact)
+    slots: List[str] = []
+    slot_facts: Dict[str, Dict[str, List[str]]] = {c: {} for c in choices}
+    for args in declared_args(spec.facts, "funChoiceFact"):
+        if len(args) == 2 and args[0] in choice_facts:
+            choice_facts[args[0]].append(args[1])
+        elif len(args) == 3 and args[0] in slot_facts:
+            slot_facts[args[0]].setdefault(args[1], []).append(args[2])
+            if args[1] not in slots:
+                slots.append(args[1])
 
-    blockers = [b for (b,) in _query_all(planner, "funBlocker(?b).", ["?b"])]
+    blockers = [args[0] for args in declared_args(spec.facts, "funBlocker") if len(args) == 1]
     blocker_goals = {
-        b: g for b, g in
-        _query_all(planner, "funBlockerGoal(?b, ?g).", ["?b", "?g"])
+        args[0]: args[1] for args in declared_args(spec.facts, "funBlockerGoal")
+        if len(args) == 2
     }
 
     # Fall back to the level's own goal shape: `planToDamage(gob)` for blocker
@@ -592,7 +676,7 @@ def read_choice_space(spec: LevelSpec, cfg: Config) -> Optional[ChoiceSpace]:
     return ChoiceSpace(
         name=name, pick=pick, choices=sorted(choices),
         choice_facts=choice_facts, blockers=blockers,
-        blocker_goals=blocker_goals,
+        blocker_goals=blocker_goals, slots=slots, slot_facts=slot_facts,
     )
 
 
@@ -623,9 +707,13 @@ def run_loadouts(harness: CounterfactualHarness, space, cfg: Config) -> Optional
             f"{len(choice_space.choices)} choices are declared"
         )}
 
-    all_choice_facts: Set[str] = set()
-    for facts in choice_space.choice_facts.values():
-        all_choice_facts.update(facts)
+    if choice_space.slots and choice_space.pick > len(choice_space.slots):
+        return {"error": (
+            f"funChoiceSpace picks {choice_space.pick} but only "
+            f"{len(choice_space.slots)} slots are declared"
+        )}
+
+    all_choice_facts = choice_space.all_facts()
     baseline = [f for f in space.facts_used if f not in all_choice_facts]
 
     pick = choice_space.pick
@@ -637,9 +725,10 @@ def run_loadouts(harness: CounterfactualHarness, space, cfg: Config) -> Optional
         smaller.extend(itertools.combinations(choices, size))
     total_exact, total_smaller = len(exact), len(smaller)
 
-    # One encounter probe plus one probe per blocker, per subset.
+    # One encounter probe plus one probe per blocker, per world of a subset.
     cap = cfg.cap("max_loadouts", 400)
-    budget = max(1, cap // (1 + len(blockers)))
+    worlds_per_kit = len(choice_space.worlds(exact[0])) if exact else 1
+    budget = max(1, cap // ((1 + len(blockers)) * max(1, worlds_per_kit)))
     if len(exact) + len(smaller) > budget:
         if budget > len(smaller):
             keep_exact = min(len(exact), max(1, budget - len(smaller)))
@@ -653,36 +742,65 @@ def run_loadouts(harness: CounterfactualHarness, space, cfg: Config) -> Optional
 
     encounter: Dict[Tuple[str, ...], str] = {}       # win | lose | unknown
     solved: Dict[Tuple[str, ...], Set[str]] = {}     # blockers won alone
+    all_alone: Set[Tuple[str, ...]] = set()          # every blocker, in one world
+    order_sensitive: List[Tuple[str, ...]] = []      # wins in one assignment only
+    kit_ways: Dict[Tuple[str, ...], Set[str]] = {}   # ways a winning kit reaches
+    way_labels: Dict[str, str] = {}
+    off_design: List[Tuple[str, ...]] = []           # kits with a plan outside every funWay
     ideas: Set[Fingerprint] = set()                   # classes across winning kits
     unknown_probes = 0
     for loadout in list(exact) + smaller:
-        facts = list(baseline)
-        for choice in loadout:
-            facts.extend(choice_space.choice_facts.get(choice, []))
-
-        whole = harness.probe(facts, goal=space.goal)
-        if whole.known_solvable:
-            encounter[loadout] = "win"
-            if len(loadout) == pick:
-                ideas |= whole.fingerprint_set()
-        elif whole.conclusive:
-            encounter[loadout] = "lose"
-        else:
-            encounter[loadout] = "unknown"
-            unknown_probes += 1
-
+        verdicts: List[str] = []
         wins: Set[str] = set()
-        for blocker in blockers:
-            result = harness.probe(facts, goal=choice_space.blocker_goals[blocker])
-            if result.known_solvable:
-                wins.add(blocker)
-            elif not result.conclusive:
+        ways: Set[str] = set()
+        ways_known = True
+        for chosen in choice_space.worlds(loadout):
+            facts = list(baseline) + chosen
+            whole = harness.probe(facts, goal=space.goal)
+            if whole.known_solvable:
+                verdicts.append("win")
+                ways_known = ways_known and whole.conclusive
+                for fp in whole.fingerprint_set():
+                    declared = bool(fp) and fp[0].startswith("way:")
+                    for way in ways_of(fp):
+                        ways.add(way)
+                        way_labels.setdefault(way, way if declared else fingerprint_label(fp))
+                if len(loadout) == pick:
+                    ideas |= whole.fingerprint_set()
+                    if (NO_WAY,) in whole.fingerprint_set() and loadout not in off_design:
+                        off_design.append(loadout)
+            elif whole.conclusive:
+                verdicts.append("lose")
+            else:
+                verdicts.append("unknown")
                 unknown_probes += 1
+
+            alone: Set[str] = set()
+            for blocker in blockers:
+                result = harness.probe(facts, goal=choice_space.blocker_goals[blocker])
+                if result.known_solvable:
+                    alone.add(blocker)
+                elif not result.conclusive:
+                    unknown_probes += 1
+            wins |= alone
+            if alone == set(blockers):
+                all_alone.add(loadout)
+
+        if "win" in verdicts:
+            encounter[loadout] = "win"
+            if ways_known and len(loadout) == pick:
+                kit_ways[loadout] = ways
+            if "lose" in verdicts and len(loadout) == pick:
+                order_sensitive.append(loadout)
+        elif "unknown" in verdicts:
+            encounter[loadout] = "unknown"
+        else:
+            encounter[loadout] = "lose"
         solved[loadout] = wins
 
     blocker_set = set(blockers)
     winners = [lo for lo in exact if encounter.get(lo) == "win"]
-    winners_independent = [lo for lo in exact if solved.get(lo, set()) == blocker_set]
+    winners_independent = [lo for lo in exact if lo in all_alone]
     shared_resource = [lo for lo in winners_independent if encounter.get(lo) == "lose"]
     near_misses = [
         lo for lo in exact if len(blocker_set - solved.get(lo, set())) == 1
@@ -720,6 +838,23 @@ def run_loadouts(harness: CounterfactualHarness, space, cfg: Config) -> Optional
     ]
     dead = [c for c in choices if c not in used_in_wins]
 
+    # Dominance: a kit that reaches every way the level has leaves nothing
+    # for another kit to find, and a kit whose ways are a proper superset of
+    # another kit's makes that other kit a worse copy of it.
+    all_ways: Set[str] = set()
+    for ways in kit_ways.values():
+        all_ways |= ways
+    kits_solving_all = [lo for lo, ways in kit_ways.items() if ways and ways == all_ways]
+    dominated = [
+        (a, b) for a, ways_a in kit_ways.items() for b, ways_b in kit_ways.items()
+        if a != b and ways_b and ways_a > ways_b
+    ]
+
+    # Choke points: a blocker that almost no kit gets past decides the kit.
+    blocker_solvers = {
+        b: sum(1 for lo in exact if b in solved.get(lo, set())) for b in blockers
+    }
+
     return {
         "space": choice_space.name,
         "pick": pick,
@@ -743,6 +878,17 @@ def run_loadouts(harness: CounterfactualHarness, space, cfg: Config) -> Optional
         "winning_loadouts_independent": [list(lo) for lo in winners_independent[:20]],
         "shared_resource_loadouts": [list(lo) for lo in shared_resource[:20]],
         "strategy_classes_across_loadouts": len(ideas),
+        "slots": list(choice_space.slots),
+        "order_sensitive_loadouts": [list(lo) for lo in order_sensitive[:20]],
+        "ways_across_loadouts": sorted(way_labels[w] for w in all_ways),
+        "kit_ways": {
+            "+".join(lo): sorted(way_labels[w] for w in ways)
+            for lo, ways in list(kit_ways.items())[:40]
+        },
+        "kits_with_undeclared_ways": [list(lo) for lo in off_design[:20]],
+        "kits_solving_all_ways": [list(lo) for lo in kits_solving_all[:20]],
+        "dominated_kits": [[list(a), list(b)] for a, b in dominated[:20]],
+        "blocker_solvers": blocker_solvers,
         "minimal_cover_count": len(minimal_covers),
         "minimal_covers": [list(lo) for lo in minimal_covers[:20]],
         "multi_use_factor": round(multi_use, 2),

@@ -1,0 +1,373 @@
+% Three paths: two companions, one skill each, and an ogre with three weaknesses, none of
+% which can be completed at the start. Each pair of skills opens one path, and what lies
+% behind it completes one combo. Every rule here is one the game always obeys (design.md,
+% "The contract with the game"; the game is fsm.py). Goals to try are at the bottom.
+
+% =============================================================================
+% Goal: a menu of strategies
+% =============================================================================
+
+defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(defeatWithCombo(?t)).
+
+% =============================================================================
+% Strategies: if() says what makes it possible, do() lists the states to reach
+% =============================================================================
+
+% The enemy's weakness is a location combo. The caster holds a skill that applies the skill
+% tag (first: fetching it may take both companions); the lurer gets the enemy into a pool of
+% the location tag; then the skill tag lands on that pool.
+defeatWithCombo(?t) :-
+    if(enemy(?t), vulnerableToLocationCombo(?t, ?locationTag, ?skillTag), skillAppliesTag(?s, ?skillTag),
+       companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
+    do(getSkill(?caster, ?s), applyTag(?lurer, ?locationTag, ?t), applyTag(?caster, ?skillTag, ?t)).
+
+% Rooted for good: one companion stuns ?t and, while the stun lasts, a second one's chill lands.
+stunAndChill(?t) :-
+    if(enemy(?t), not(immune(?t, stunned)), skillAppliesTag(?stun, stunned), skillAppliesTag(?chill, chilled),
+       companion(?a1), companion(?a2), \==(?a1, ?a2)),
+    do(prepareToUseSkill(?a1, ?stun, ?t), prepareToUseSkill(?a2, ?chill, ?t),
+       opSynchronize(?a1, ?a2), useSkillOnTarget(?a1, ?stun, ?t), useSkillOnTarget(?a2, ?chill, ?t)).
+
+% =============================================================================
+% Verbs: each method is one way to reach the state
+% =============================================================================
+
+% ?t has ?tag, by ?a's doing.
+% Already.
+applyTag(?a, ?tag, ?t) :- if(hasTag(?t, ?tag)), do(opTagAlreadyOnTarget(?tag, ?t)).
+% A location gives the tag: ?a lures ?t onto it.
+applyTag(?a, ?tag, ?t) :- if(not(hasTag(?t, ?tag)), locationCanApplyTag(?l, ?tag)),
+    do(bringEnemyTo(?a, ?t, ?l)).
+% Something that carries the tag: ?a lures it to where ?t stands.
+applyTag(?a, ?tag, ?t) :- if(not(hasTag(?t, ?tag)), carriesLocationTag(?c, ?tag), at(?t, ?l)),
+    do(bringEnemyTo(?a, ?c, ?l)).
+% ?t stands in a pool the tag combines with: ?a, beside the pool, uses its skill on it.
+applyTag(?a, ?tag, ?t) :- if(not(hasTag(?t, ?tag)), at(?t, ?l), pool(?l, ?base), locationCombo(?base, ?tag),
+       hasSkill(?a, ?s), skillAppliesTag(?s, ?tag)),
+    do(standBeside(?a, ?l), useSkillOnLocation(?a, ?s, ?l)).
+
+% ?a holds ?s: already, or from an object that grants it.
+getSkill(?a, ?s) :- if(hasSkill(?a, ?s)), do(opSkillAlreadyHeld(?a, ?s)).
+getSkill(?a, ?s) :- if(companion(?a), not(hasSkill(?a, ?s)), object(?o), canGetSkillFrom(?o, ?s), at(?o, ?l)),
+    do(reachLocation(?a, ?l), getSkillFrom(?a, ?o, ?s)).
+
+% ?a, standing with ?o, takes the skill it grants: in place of the one it holds, or its first.
+getSkillFrom(?a, ?o, ?s) :- if(object(?o), canGetSkillFrom(?o, ?s), at(?o, ?l), at(?a, ?l), hasSkill(?a, ?old), \==(?old, ?s)),
+    do(opSwapSkill(?a, ?old, ?s)).
+getSkillFrom(?a, ?o, ?s) :- if(object(?o), canGetSkillFrom(?o, ?s), at(?o, ?l), at(?a, ?l), not(hasSkill(?a, ?any))),
+    do(opGetSkill(?a, ?s)).
+
+% ?a holds ?s and stands with ?t.
+prepareToUseSkill(?a, ?s, ?t) :- if(at(?t, ?l)), do(getSkill(?a, ?s), reachLocation(?a, ?l)).
+
+% ?a, standing with ?t, uses ?s on it: each of the skill's tags lands on ?t. A slow skill
+% lands only on what cannot dodge: an object, or an agent that is stunned.
+useSkillOnTarget(?a, ?s, ?t) :-
+    if(hasSkill(?a, ?s), at(?a, ?l), at(?t, ?l), not(skillHasTag(?s, slow), agent(?t), not(hasTag(?t, stunned)))),
+    do(opUseSkill(?a, ?s, ?t), applySkillTags(?s, ?t)).
+
+applySkillTags(?s, ?t) :- allOf, if(skillAppliesTag(?s, ?tag)), do(landSkillTag(?tag, ?t)).
+applySkillTags(?s, ?t) :- if(not(skillAppliesTag(?s, ?tag))), do().
+
+% A skill's tag lands on ?t.
+% Chilled on a stunned target: it is rooted for good.
+landSkillTag(chilled, ?t) :- if(hasTag(?t, stunned)), do(landTag(rooted, ?t)).
+% Chilled on anything else, and every other tag: the tag itself.
+landSkillTag(chilled, ?t) :- if(not(hasTag(?t, stunned))), do(landTag(chilled, ?t)).
+landSkillTag(?tag, ?t) :- if(\==(?tag, chilled)), do(landTag(?tag, ?t)).
+
+% ?t has ?tag, unless it is immune.
+landTag(?tag, ?t) :- if(hasTag(?t, ?tag)), do(opTagAlreadyOnTarget(?tag, ?t)).
+landTag(?tag, ?t) :- if(not(hasTag(?t, ?tag)), not(immune(?t, ?tag))), do(opApplyTag(?tag, ?t)).
+landTag(?tag, ?t) :- if(not(hasTag(?t, ?tag)), immune(?t, ?tag)), do().
+
+% ?a stands next to ?l, not in it: already, or it walks toward ?l and stops one link short.
+standBeside(?a, ?l) :- if(at(?a, ?side), linked(?side, ?l)), do(opStayInLocation(?a)).
+standBeside(?a, ?l) :- if(at(?a, ?here), not(linked(?here, ?l)), pathNext(?here, ?l, ?next)),
+    do(crossLink(?a, ?here, ?next), standBeside(?a, ?l)).
+
+% ?a, beside ?l, uses ?s on the place: each of its tags lands on the location and on everyone there.
+% Nobody of ours stands there.
+useSkillOnLocation(?a, ?s, ?l) :- if(hasSkill(?a, ?s), at(?a, ?side), linked(?side, ?l), not(companion(?c), at(?c, ?l))),
+    do(opUseSkillOnLocation(?a, ?s, ?l), applySkillTagsAt(?s, ?l)).
+% A companion stands there: it leaps to the caster's side as the skill lands, in one turn (the
+% game plays the leap first). The enemies after it are still there; those left alive catch up.
+useSkillOnLocation(?a, ?s, ?l) :- if(hasSkill(?a, ?s), at(?a, ?side), linked(?side, ?l), companion(?b), at(?b, ?l)),
+    do(opSynchronize(?b, ?a), leapClear(?b, ?l, ?side), opUseSkillOnLocation(?a, ?s, ?l), applySkillTagsAt(?s, ?l),
+       enemiesFollow(?b, ?l, ?side)).
+
+% ?b is out of ?from in one turn, over an open link: a dash, or a teleport. A walk leaves it too close.
+leapClear(?b, ?from, ?to) :- if(openLink(?from, ?to), hasSkill(?b, ?s), skillHasTag(?s, dash)), do(opDashTo(?b, ?from, ?to)).
+leapClear(?b, ?from, ?to) :- if(openLink(?from, ?to), hasSkill(?b, ?s), skillHasTag(?s, teleport)), do(opTeleportTo(?b, ?from, ?to)).
+
+% Each of the skill's tags lands on location ?l.
+applySkillTagsAt(?s, ?l) :- allOf, if(skillAppliesTag(?s, ?tag)), do(landSkillTagAt(?tag, ?l)).
+applySkillTagsAt(?s, ?l) :- if(not(skillAppliesTag(?s, ?tag))), do().
+
+% A skill's tag lands on location ?l and combines with the location's own tag. The enemies
+% there that are vulnerable to the combo are defeated.
+% Electrified on water: everyone there is electrified; the water stays.
+landSkillTagAt(electrified, ?l) :- if(pool(?l, wet)),
+    do(tagEveryoneAt(electrified, ?l), defeatVulnerableAt(wet, electrified, ?l)).
+% Chilled on water: everyone there is stunned; the water stays.
+landSkillTagAt(chilled, ?l) :- if(pool(?l, wet)),
+    do(tagEveryoneAt(stunned, ?l), defeatVulnerableAt(wet, chilled, ?l)).
+% Burning on a location's own oil: the oil becomes burning, and so is everyone standing on it.
+landSkillTagAt(burning, ?l) :- if(locationCanApplyTag(?l, oil)),
+    do(opRemoveLocationTag(oil, ?l), opAddLocationTag(burning, ?l), defeatVulnerableAt(oil, burning, ?l)).
+% No combo there: nothing lasts.
+landSkillTagAt(?tag, ?l) :- if(not(pool(?l, ?base), locationCombo(?base, ?tag))), do().
+
+% Every agent at ?l has the tag.
+tagEveryoneAt(?tag, ?l) :- allOf, if(agent(?x), at(?x, ?l)), do(landTag(?tag, ?x)).
+tagEveryoneAt(?tag, ?l) :- if(not(agent(?x), at(?x, ?l))), do().
+
+% Every enemy at ?l that is vulnerable to the combo is defeated.
+defeatVulnerableAt(?base, ?tag, ?l) :- allOf, if(enemy(?e), at(?e, ?l)), do(defeatVulnerable(?e, ?base, ?tag)).
+defeatVulnerableAt(?base, ?tag, ?l) :- if(not(enemy(?e), at(?e, ?l))), do().
+
+% ?e is defeated if it is vulnerable to the combo.
+defeatVulnerable(?e, ?base, ?tag) :- if(vulnerableToLocationCombo(?e, ?base, ?tag), not(hasTag(?e, dead))), do(opApplyTag(dead, ?e)).
+defeatVulnerable(?e, ?base, ?tag) :- if(not(vulnerableToLocationCombo(?e, ?base, ?tag), not(hasTag(?e, dead)))), do().
+
+% Enemy ?e is at ?l: the lurer walks to it, takes its aggro, and walks to ?l.
+bringEnemyTo(?lurer, ?e, ?l) :- if(at(?e, ?l)), do(opEnemyAlreadyAtLocation(?e, ?l)).
+bringEnemyTo(?lurer, ?e, ?l) :- if(enemy(?e), not(static(?e)), not(at(?e, ?l))),
+    do(goToSameLocation(?lurer, ?e), getAggro(?e, ?lurer), reachLocation(?lurer, ?l)).
+
+% ?e is after ?a, who stands with it: already, instead of another target, or for the first
+% time. An enemy that never moves is after nobody.
+getAggro(?e, ?a) :- if(hasAggro(?e, ?a)), do(opTargetAlreadyAggroed(?e, ?a)).
+getAggro(?e, ?a) :- if(not(static(?e)), at(?e, ?l), at(?a, ?l), hasAggro(?e, ?old), \==(?old, ?a)), do(opRemoveAggro(?e, ?old), opAggro(?e, ?a)).
+getAggro(?e, ?a) :- if(not(static(?e)), at(?e, ?l), at(?a, ?l), not(hasAggro(?e, ?any))), do(opAggro(?e, ?a)).
+
+% ?a stands where ?t is.
+goToSameLocation(?a, ?t) :- if(at(?t, ?l)), do(reachLocation(?a, ?l)).
+
+% ?a is at ?l: already, or it follows the engine's path, link by link.
+reachLocation(?a, ?l) :- if(at(?a, ?l)), do(opStayInLocation(?a)).
+reachLocation(?a, ?l) :- if(location(?l), at(?a, ?from), \==(?from, ?l)), do(followPath(?a, ?l)).
+
+% One link at a time, until ?a is at ?l.
+followPath(?a, ?l) :- if(at(?a, ?l)), do().
+followPath(?a, ?l) :- if(at(?a, ?from), pathNext(?from, ?l, ?next)), do(crossLink(?a, ?from, ?next), followPath(?a, ?l)).
+
+% ?a gets past the link to ?to, or opens it (the path is then followed from wherever ?a stands).
+% Nothing in the way: walk. The enemies after ?a follow.
+crossLink(?a, ?from, ?to) :- if(openLink(?from, ?to)), do(opMoveTo(?a, ?from, ?to), enemiesFollow(?a, ?from, ?to)).
+% A locked door: unlock it.
+crossLink(?a, ?from, ?to) :- if(blockedLink(?from, ?to, door(?d)), locked(?d)), do(unlockDoor(?d)).
+% An enemy bars the way: root it.
+crossLink(?a, ?from, ?to) :- if(blockedLink(?from, ?to, bars(?e)), not(hasTag(?e, rooted))), do(stunAndChill(?e)).
+% A hole that only a dash clears. The enemies after ?a cannot follow.
+crossLink(?a, ?from, ?to) :- if(blockedLink(?from, ?to, hole), reachable(?from, ?to, dash), hasSkill(?a, ?s), skillHasTag(?s, dash)),
+    do(opDashTo(?a, ?from, ?to), enemiesGiveUp(?a)).
+% A hole that only a teleport clears.
+crossLink(?a, ?from, ?to) :- if(blockedLink(?from, ?to, hole), reachable(?from, ?to, teleport), hasSkill(?a, ?s), skillHasTag(?s, teleport)),
+    do(opTeleportTo(?a, ?from, ?to), enemiesGiveUp(?a)).
+
+% The living enemies after ?a, standing where ?a was, walk after it.
+enemiesFollow(?a, ?from, ?l) :- allOf, if(hasAggro(?e, ?a), at(?e, ?from), not(static(?e)), not(hasTag(?e, dead))),
+    do(opAggroMoveTo(?e, ?from, ?l)).
+enemiesFollow(?a, ?from, ?l) :- if(not(hasAggro(?e, ?a), at(?e, ?from), not(static(?e)), not(hasTag(?e, dead)))), do().
+
+% The living enemies after ?a can no longer reach it: each one forgets ?a and walks back home.
+enemiesGiveUp(?a) :- allOf, if(hasAggro(?e, ?a), not(hasTag(?e, dead))), do(opRemoveAggro(?e, ?a), returnHome(?e)).
+enemiesGiveUp(?a) :- if(not(hasAggro(?e, ?a), not(hasTag(?e, dead)))), do().
+
+% ?e is at its home.
+returnHome(?e) :- if(home(?e, ?h), at(?e, ?h)), do(opEnemyAlreadyAtLocation(?e, ?h)).
+returnHome(?e) :- if(home(?e, ?h), at(?e, ?from), \==(?from, ?h)), do(opMoveTo(?e, ?from, ?h)).
+
+% ?d is not locked.
+% Already.
+unlockDoor(?d) :- if(not(locked(?d))), do(opDoorAlreadyUnlocked(?d)).
+% Two plates: two companions stand on them together.
+unlockDoor(?d) :- if(locked(?d), first(plateOpens(?p1, ?d), plateOpens(?p2, ?d), \==(?p1, ?p2)), at(?p1, ?l1), at(?p2, ?l2),
+       companion(?a1), companion(?a2), \==(?a1, ?a2)),
+    do(reachLocation(?a1, ?l1), reachLocation(?a2, ?l2), opSynchronizeOnPlates(?a1, ?a2, ?p1, ?p2), opUnlock(?d)).
+% Two locks, each answering to a tag: two companions strike them together.
+unlockDoor(?d) :- if(locked(?d), first(tagOpens(?k1, ?tag1, ?d), tagOpens(?k2, ?tag2, ?d), \==(?k1, ?k2)),
+       skillAppliesTag(?s1, ?tag1), skillAppliesTag(?s2, ?tag2), companion(?a1), companion(?a2), \==(?a1, ?a2)),
+    do(prepareToUseSkill(?a1, ?s1, ?k1), prepareToUseSkill(?a2, ?s2, ?k2),
+       opSynchronize(?a1, ?a2), useSkillOnTarget(?a1, ?s1, ?k1), useSkillOnTarget(?a2, ?s2, ?k2), opUnlock(?d)).
+
+% =============================================================================
+% Operators: game actions
+% =============================================================================
+
+opMoveTo(?who, ?from, ?to) :- del(at(?who, ?from)), add(at(?who, ?to)).
+opDashTo(?who, ?from, ?to) :- del(at(?who, ?from)), add(at(?who, ?to)).
+opTeleportTo(?who, ?from, ?to) :- del(at(?who, ?from)), add(at(?who, ?to)).
+opAggroMoveTo(?e, ?from, ?to) :- del(at(?e, ?from)), add(at(?e, ?to)).
+opAggro(?e, ?a) :- del(), add(hasAggro(?e, ?a)).
+opRemoveAggro(?e, ?a) :- del(hasAggro(?e, ?a)), add().
+opUseSkill(?a, ?s, ?t) :- del(), add().
+opUseSkillOnLocation(?a, ?s, ?l) :- del(), add().
+opSynchronize(?a1, ?a2) :- del(), add().
+opSynchronizeOnPlates(?a1, ?a2, ?p1, ?p2) :- del(), add().
+opApplyTag(?tag, ?t) :- del(), add(hasTag(?t, ?tag)).
+opAddLocationTag(?tag, ?l) :- del(), add(locationCanApplyTag(?l, ?tag)).
+opRemoveLocationTag(?tag, ?l) :- del(locationCanApplyTag(?l, ?tag)), add().
+opGetSkill(?a, ?s) :- del(), add(hasSkill(?a, ?s)).
+opSwapSkill(?a, ?old, ?s) :- del(hasSkill(?a, ?old)), add(hasSkill(?a, ?s)).
+opUnlock(?d) :- del(locked(?d)), add().
+
+% Already true: no state change, the plan shows it.
+opStayInLocation(?a) :- del(), add().
+opTagAlreadyOnTarget(?tag, ?t) :- del(), add().
+opTargetAlreadyAggroed(?e, ?a) :- del(), add().
+opEnemyAlreadyAtLocation(?e, ?l) :- del(), add().
+opDoorAlreadyUnlocked(?d) :- del(), add().
+opSkillAlreadyHeld(?a, ?s) :- del(), add().
+
+% =============================================================================
+% The physics
+% =============================================================================
+
+agent(?x) :- companion(?x).
+agent(?x) :- enemy(?x).
+
+% Which location tag combines with which skill tag.
+locationCombo(wet, electrified).
+locationCombo(wet, chilled).
+locationCombo(oil, burning).
+
+% A pool of a tag: a location that gives it, or one where something that carries it stands.
+pool(?l, ?tag) :- locationCanApplyTag(?l, ?tag).
+pool(?l, ?tag) :- carriesLocationTag(?c, ?tag), at(?c, ?l).
+% Whoever stands in a pool has its tag, and loses it on leaving.
+hasTag(?x, ?tag) :- at(?x, ?l), pool(?l, ?tag).
+
+% A link with nothing in the way: no blocker, a door that is unlocked, or an enemy that bars
+% it and is rooted.
+openLink(?from, ?to) :- linked(?from, ?to), not(blockedLink(?from, ?to, ?any)).
+openLink(?from, ?to) :- blockedLink(?from, ?to, door(?d)), not(locked(?d)).
+openLink(?from, ?to) :- blockedLink(?from, ?to, bars(?e)), hasTag(?e, rooted).
+
+% =============================================================================
+% World
+% =============================================================================
+%
+%                  lake (wet)
+%                    |
+%                causeway         the golem never moves and bars the way to the lake
+%                    |
+%  oilPit (oil) -- arena -- camp -- gallery --[cage]-- grotto
+%                 (ogre)   (start)   |  \             (water spirit)
+%                            |     ledgeDash, ledgeBlink: one plate each, behind a hole
+%                         lockHall --[forgeDoor]-- forge
+%                      (two locks)               (brazier)
+
+companion(player). companion(partner).
+enemy(ogre). enemy(golem). enemy(spirit).
+object(brazier). object(frostLock). object(sparkLock).
+
+location(camp). location(arena). location(causeway). location(lake). location(oilPit).
+location(gallery). location(ledgeDash). location(ledgeBlink). location(grotto).
+location(lockHall). location(forge).
+
+linked(arena, camp). linked(camp, arena).
+linked(arena, causeway). linked(causeway, arena).
+linked(causeway, lake). linked(lake, causeway).
+linked(arena, oilPit). linked(oilPit, arena).
+linked(camp, gallery). linked(gallery, camp).
+linked(gallery, ledgeDash). linked(ledgeDash, gallery).
+linked(gallery, ledgeBlink). linked(ledgeBlink, gallery).
+linked(gallery, grotto). linked(grotto, gallery).
+linked(camp, lockHall). linked(lockHall, camp).
+linked(lockHall, forge). linked(forge, lockHall).
+
+% The golem bars the way to the lake. It never moves, and nothing kills it.
+blockedLink(causeway, lake, bars(golem)). blockedLink(lake, causeway, bars(golem)).
+static(golem).
+% One ledge is reached only by a dash, the other only by a teleport.
+blockedLink(gallery, ledgeDash, hole). blockedLink(ledgeDash, gallery, hole).
+reachable(gallery, ledgeDash, dash). reachable(ledgeDash, gallery, dash).
+blockedLink(gallery, ledgeBlink, hole). blockedLink(ledgeBlink, gallery, hole).
+reachable(gallery, ledgeBlink, teleport). reachable(ledgeBlink, gallery, teleport).
+% The cage opens when both ledge plates are pressed together.
+blockedLink(gallery, grotto, door(cage)). blockedLink(grotto, gallery, door(cage)).
+locked(cage).
+plateOpens(dashPlate, cage). plateOpens(blinkPlate, cage).
+at(dashPlate, ledgeDash). at(blinkPlate, ledgeBlink).
+% The forge door opens when both locks are struck together.
+blockedLink(lockHall, forge, door(forgeDoor)). blockedLink(forge, lockHall, door(forgeDoor)).
+locked(forgeDoor).
+tagOpens(frostLock, chilled, forgeDoor). tagOpens(sparkLock, electrified, forgeDoor).
+at(frostLock, lockHall). at(sparkLock, lockHall).
+
+locationCanApplyTag(lake, wet).
+locationCanApplyTag(oilPit, oil).
+% The water spirit makes the location it stands in wet.
+carriesLocationTag(spirit, wet).
+
+at(player, camp). at(partner, camp).
+at(ogre, arena). at(golem, causeway). at(spirit, grotto).
+at(brazier, forge).
+
+% Where an enemy walks back to when it gives up.
+home(ogre, arena). home(spirit, grotto). home(golem, causeway).
+
+% Only the golem can be stunned: the ogre is too big, the spirit is water.
+immune(ogre, stunned). immune(spirit, stunned).
+
+% The ogre falls to chilling or electricity in water, and to burning on oil.
+vulnerableToLocationCombo(ogre, wet, chilled).
+vulnerableToLocationCombo(ogre, wet, electrified).
+vulnerableToLocationCombo(ogre, oil, burning).
+
+% Skills. Each has a cast and a second effect.
+skillAppliesTag(frostSkill, chilled). skillHasTag(frostSkill, slow).
+skillAppliesTag(ramSkill, stunned). skillHasTag(ramSkill, dash).
+skillAppliesTag(sparkSkill, electrified). skillHasTag(sparkSkill, teleport).
+skillAppliesTag(fireballSkill, burning). skillHasTag(fireballSkill, slow).
+canGetSkillFrom(brazier, fireballSkill).
+
+% The kit in this file: frost and ram. The two other kits are the choices below.
+hasSkill(player, ramSkill).
+hasSkill(partner, frostSkill).
+
+% =============================================================================
+% The design, as facts the checks read (design.md)
+% =============================================================================
+
+% The three ways, each named by something only its plans use.
+funWay(golem, stunAndChill).
+funWay(ledges, opSynchronizeOnPlates).
+funWay(locks, getSkillFrom).
+
+% A kit is two of the three skills, one per companion.
+funChoiceSpace(kit, 2).
+funChoice(kit, frostSkill). funChoice(kit, ramSkill). funChoice(kit, sparkSkill).
+funChoiceFact(frostSkill, player, hasSkill(player, frostSkill)).
+funChoiceFact(frostSkill, partner, hasSkill(partner, frostSkill)).
+funChoiceFact(ramSkill, player, hasSkill(player, ramSkill)).
+funChoiceFact(ramSkill, partner, hasSkill(partner, ramSkill)).
+funChoiceFact(sparkSkill, player, hasSkill(player, sparkSkill)).
+funChoiceFact(sparkSkill, partner, hasSkill(partner, sparkSkill)).
+funBlocker(ogre).
+funBlockerGoal(ogre, defeat(ogre)).
+
+% Every plan ends with a companion leaping clear as the other casts.
+funIntended(leap, opDashTo). funIntended(leap, opTeleportTo).
+funExpect(plan_count, equals, 1).
+
+% The blind playtest: the win, and what the player can do.
+funWin(hasTag(ogre, dead)).
+funAction(reachLocation(companion, location)).
+funAction(getAggro(enemy, companion)).
+funAction(getSkillFrom(companion, object, skill)).
+funAction(stunAndChill(enemy)).
+funAction(unlockDoor(door)).
+funAction(standBeside(companion, location)).
+funAction(useSkillOnLocation(companion, skill, location)).
+
+goals(defeat(ogre)).
+% Goals to try:
+%   defeat(ogre).                         frost + ram: root the golem, then the lake
+%   stunAndChill(golem).                  the ram holder stuns, the frost lands: rooted
+%   stunAndChill(ogre).                   no plan: the ogre cannot be stunned, so the frost misses
+%   unlockDoor(cage).                     no plan with this kit: the frost holder can't reach a ledge
+%   unlockDoor(forgeDoor).                no plan with this kit: nothing electrifies
+%   reachLocation(player, lake).          roots the golem on the way

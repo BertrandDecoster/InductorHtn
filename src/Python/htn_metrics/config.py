@@ -68,8 +68,9 @@ class Config:
 
     @property
     def fingerprint_max_depth(self) -> int:
-        """How deep a method choice can sit and still count as a *strategy*."""
-        return int(self.get("fingerprint_max_depth", 2))
+        """Depth below which `levels`-layer method choices stop counting in the
+        fallback fingerprint. 0, the default, is no cap."""
+        return int(self.get("fingerprint_max_depth", 0))
 
     @property
     def player_atom(self) -> str:

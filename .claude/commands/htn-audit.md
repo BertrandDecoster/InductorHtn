@@ -1,96 +1,25 @@
 ---
-description: Audit an HTN ruleset against the quality gates - lint vs POL-7, causal-depth DAG, loadout-sweep harness - and report a gate table with evidence.
-argument-hint: <target file or keyword>
-allowed-tools: Read, Glob, Grep, Bash, mcp__indhtn__indhtn_create_session, mcp__indhtn__indhtn_load_files, mcp__indhtn__indhtn_introspect, mcp__indhtn__indhtn_lint, mcp__indhtn__indhtn_find_plans, mcp__indhtn__indhtn_get_decomposition_tree, mcp__indhtn__indhtn_method_failures, mcp__indhtn__indhtn_list_goals, mcp__indhtn__indhtn_query, mcp__indhtn__indhtn_end_session
+description: Audit a ruleset or a level against the owner's rules - style (rubric), fun (game-design), and the checks - and report a table with the tool output behind each row.
+argument-hint: <path to a .htn file or a level directory>
 ---
 
-You are auditing an InductorHTN ruleset for quality — not editing it. Work
-through the phases **in order** and end with the gate table. An audit that
-skips a gate must say so and why.
+Audit: $ARGUMENTS
 
-## 1. Authority
+Change nothing. Report only.
 
-The gates, targets, and rulings are included below. Follow them over
-anything you recall:
-
-@docs/reference/ruleset-creating.md
-@docs/reference/ruleset-policies.md
-
-## 2. Resolve the target
-
-The request is:
-
-> $ARGUMENTS
-
-Resolve a keyword to a file with `Glob` (try `**/*<keyword>*/*.htn`, then
-`Examples/*<keyword>*.htn`, preferring `prototypes/`, `levels/`, `Examples/`).
-If several match, pick the most specific and **state which file you chose**;
-if none match, stop and ask. `Read` the file in full — note declared latents
-(POL-1 comment blocks), `challengeAtom`/`atomMethod` metadata, and the
-`goals(...)` directive.
-
-## 3. Lint, classified against POL-7
-
-`indhtn_lint` the source. Classify EVERY diagnostic into one of:
-- **real** — needs fixing (includes any `TYP010`, `VAR003` unless a probe
-  variable, undeclared `SEM004/005`);
-- **benign per POL-7** — cite the table row;
-- **declared latent per POL-1** — cite the declaring comment (file:line).
-
-An `SEM004/005` with no POL-1 declaration is a finding, not noise.
-
-## 4. DAG gate (causal depth + structure)
-
-For each challenge goal (from metadata or `indhtn_list_goals`), pick a
-loadout/facts set that solves it (use `indhtn_query` on the pool + a quick
-`indhtn_find_plans` if unsure), then run via Bash:
-
-```
-source .venv/bin/activate && PYTHONPATH=mcp-server python -m indhtn_quality.dag \
-    <level.htn> --goal "<challenge>()." --facts "<fact>" "<fact>" \
-    --format summary --assert-depth 3:5 --verify-replay 1
-```
-
-Record per challenge: causalDepth (and min over plans), plan-length range,
-cluster count, bottleneck facts, and any verify-replay warnings. For the
-report's appendix, also render `--format mermaid` for the deepest challenge.
-
-## 5. Harness sweep
-
-If a `quality.json` exists next to the level, run:
-
-```
-source .venv/bin/activate && PYTHONPATH=mcp-server python -m indhtn_quality.harness <dir>/quality.json
-```
-
-If none exists, **generate a starter one** (say so in the report): copy the
-shape of `prototypes/fortress-loadout/quality.json`, filling the pool query,
-challenge goals, full/playRoot goals, and metadata queries from what you read
-in phase 2; leave thresholds at their defaults (P1 min 6 for a 21-loadout
-pool — scale to `ceil(loadouts/3)` for smaller pools). Write it next to the
-level so the audit is reproducible.
-
-Read the matrix like a designer: FULL-column spread, who dies where, the
-generativity ranking.
-
-## 6. Report — the gate table
-
-End with exactly this table, one row per gate, each row backed by tool output
-you actually showed (never a bare verdict):
-
-| Gate | Value | Target | Status | Evidence |
-|------|-------|--------|--------|----------|
-| lint | ... | 0 unclassified | PASS/FAIL | phase 3 |
-| causal depth per challenge | ... | 3-5 | PASS/WARN | phase 4 summary |
-| diversity (clusters) | ... | >= 2 | PASS/WARN | harness |
-| decision matters (P2) | ... | some-not-all | PASS/FAIL | harness |
-| choke points (P1) | ... | >= threshold | PASS/FAIL | harness |
-| dead content (P3/P4/P5) | ... | none undeclared | PASS/FAIL | harness |
-| gating real (P6) | ... | no leaks | PASS/FAIL | harness |
-| dominance | ... | no dominant pair | PASS/WARN | harness |
-| generativity | ... | no zero-score skill | PASS/WARN | harness |
-| cross-check | ... | playRoot = sum(FULL) | PASS/FAIL | harness |
-
-Then: the top 3 concrete improvements ranked by leverage (facts-first fix
-moves per `ruleset-creating.md` step 6), and every accepted WARN with its
-reason. **Never claim a verdict without showing the tool output.**
+1. **Read** `docs/authoring/rubric.md`, `docs/authoring/game-design.md`,
+   `docs/authoring/vocabulary.md` and `docs/reference/ruleset-policies.md`.
+2. **Compile and lint:** `python -m htn_components check <file>` (on Windows, activate the venv
+   with `source .venv/Scripts/activate`). Classify each warning by `ruleset-policies.md` POL-7.
+3. **Plans:** `check <file> --goal "<goal>."` for each goal. For a level, compare the plans
+   with the expected plans in its `design.md`.
+4. **Style:** have the `htn-reviewer` agent score the files.
+5. **Fun** (levels only): `python -m htn_components gate <level>` (the `htn-level` skill)
+   and its table, with any blind playthroughs it found. It answers the questions of
+   `game-design.md`: at least two ways resting on different
+   things (G4), no companion wins alone (G5), nothing reaches `dead` without a combo the enemy
+   is weak to (G2).
+6. **Report** one table: check, result, and the evidence (a command and its output line). Then
+   the findings, most serious first. End by saying that an audit is not a rating: only the
+   owner's rating says the file is good. Don't read `levels/fun_ratings.jsonl`; the ratings
+   are held out from agents.

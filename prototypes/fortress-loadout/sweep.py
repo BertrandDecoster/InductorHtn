@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""fortress-loadout sweep — thin wrapper over the shared quality harness.
+"""fortress-loadout sweep — RETIRED 2026-11-10. This script no longer runs.
+
+The quality harness it wraps (``mcp-server/indhtn_quality/``) was removed. Its
+sweep ideas (dominance, choke points, both orders of a pair) are now in
+``src/Python/htn_metrics`` behind ``python -m htn_components gate <level>``,
+driven by ``funChoice*`` facts instead of ``quality.json``. Kept as history:
+
+fortress-loadout sweep — thin wrapper over the shared quality harness.
 
 The original bespoke driver (P1-P6 + playLevel cross-check) was generalized
 into ``mcp-server/indhtn_quality/`` (2026-07-02); the checks now live in

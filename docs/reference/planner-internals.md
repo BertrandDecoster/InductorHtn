@@ -282,8 +282,8 @@ search (not just successful plans):
 - **`ChoiceRecord`** (original): per task tree-node, the *sets* `unifyingMethods`
   and `viableMethods`. Exposed via `HtnGetChoiceData` → `GetChoiceData()`.
 - **`MethodClauseStats` / `AtomStats`** (cross-search counts): exposed via
-  `HtnGetChoiceStats` → `GetChoiceStats()` as `{byAtom, byMethod}` and rendered
-  by `htn_components evaluate`.
+  `HtnGetChoiceStats` → `GetChoiceStats()` as `{byAtom, byMethod}` and shown
+  by the MCP tool `indhtn_method_failures` (views in `src/Python/htn_choice_stats.py`).
 
 ### Counting model — unit is **groundings**, completion is **local**
 

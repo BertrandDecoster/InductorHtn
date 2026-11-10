@@ -3,6 +3,7 @@ HTN Linter - Syntax and Semantic Checks
 Analyzes parsed HTN rules for common errors and warnings.
 """
 
+import os
 import re
 from typing import List, Dict, Set, Optional, Tuple
 from dataclasses import dataclass, field
@@ -347,10 +348,70 @@ class TypeInference:
             self.pos_types = new_pos
 
 
+
+# ---------------------------------------------------------------------------
+# The owner's vocabulary (docs/authoring/vocabulary.md), read once. The style
+# checks (STY0xx) cite the rubric; they only run on game rulesets.
+# ---------------------------------------------------------------------------
+_VOCABULARY_PATH = os.path.abspath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "authoring", "vocabulary.md"))
+_VOCABULARY_CACHE: Optional[Dict[str, Dict[str, str]]] = None
+_IDENT = re.compile(r"`([A-Za-z_]\w*)")
+
+
+def load_vocabulary(path: str = _VOCABULARY_PATH) -> Dict[str, Dict[str, str]]:
+    """{'words': {forbidden word: the word to use}, 'tags': {forbidden tag: ''},
+    'agents': {the words, allowed or not, for the three kinds of agent: ''},
+    'allowed': {every fact, verb and operator the vocabulary lists: ''}}. Empty when the file
+    is missing. A ruleset that uses one of the 'agents' words is a game ruleset."""
+    global _VOCABULARY_CACHE
+    if path == _VOCABULARY_PATH and _VOCABULARY_CACHE is not None:
+        return _VOCABULARY_CACHE
+    words: Dict[str, str] = {}
+    tags: Dict[str, str] = {}
+    agents: Dict[str, str] = {}
+    allowed: Set[str] = set()
+    try:
+        lines = open(path, encoding="utf-8").read().split("\n")
+    except OSError:
+        lines = []
+    section = ""
+    for line in lines:
+        if line.startswith("## "):
+            section = line[3:].strip()
+        if line.startswith("Not `"):
+            for tag in _IDENT.findall(line):
+                tags[tag] = ""
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if len(cells) < 2 or set(cells[0]) <= set("-: ") or cells[0] in ("Fact", "Verb", "Operator", "Tag"):
+            continue
+        good = _IDENT.findall(cells[0])
+        allowed.update(good)
+        kind_row = section == "Agents" and bool(set(good) & {"companion", "enemy", "neutral"})
+        if kind_row:
+            for w in good:
+                agents[w] = ""
+        if len(cells) >= 3 and good:
+            # a parenthesis in the cell explains the right spelling: its words are not forbidden
+            for bad in _IDENT.findall(re.sub(r"\([^()]*`[^()]*\)", "", cells[2])):
+                words.setdefault(bad, good[0])
+                if kind_row:
+                    agents[bad] = ""
+    agents.pop("agent", None)
+    for w in allowed | {"player", "if", "do", "del", "add", "not", "first"}:
+        words.pop(w, None)
+    vocab = {"words": words, "tags": tags, "agents": agents, "allowed": {w: "" for w in allowed}}
+    if path == _VOCABULARY_PATH:
+        _VOCABULARY_CACHE = vocab
+    return vocab
+
+
 class HtnLinter:
     """Linter for HTN/Prolog files"""
 
-    def __init__(self, source: str, external_signatures: Optional[Set[str]] = None):
+    def __init__(self, source: str, external_signatures: Optional[Set[str]] = None,
+                 game: Optional[bool] = None):
         """
         Args:
             source: HTN source text.
@@ -361,6 +422,8 @@ class HtnLinter:
                 undefined.
         """
         self.source = source
+        # True: a game ruleset (the vocabulary applies). None: decide from the words it uses.
+        self.game = game
         self.external_signatures: Set[str] = set(external_signatures or ())
         self.rules: List[Rule] = []
         self.diagnostics: List[Diagnostic] = []
@@ -399,6 +462,7 @@ class HtnLinter:
         self._check_empty_clauses()
         self._check_singleton_variables()
         self._check_type_inference()
+        self._check_style()
 
         return self.diagnostics
 
@@ -888,6 +952,181 @@ class HtnLinter:
                         f"performs it (opSynchronize), otherwise it is bookkeeping - remove it (rubric R6)",
                         'HTN006'
                     ))
+
+    # ------------------------------------------------------------------
+    # Style: the owner's rubric, for game rulesets (docs/authoring/rubric.md)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _walk(term: Term):
+        yield term
+        for arg in term.args:
+            yield from HtnLinter._walk(arg)
+
+    def _style_warn(self, line: int, code: str, message: str):
+        self.diagnostics.append(Diagnostic(line, 1, 10, 'warning', message, code))
+
+    def _check_style(self):
+        """STY001-STY007. A strategy is a method whose if() binds two companions."""
+        vocab = load_vocabulary()
+        used = {t.name for rule in self.rules for part in [rule.head] + list(rule.body)
+                for t in self._walk(part) if not t.is_variable}
+        if self.game is False or not vocab["allowed"]:
+            return
+        if self.game is None and not (used & set(vocab["agents"])):
+            return      # not a game ruleset (Taxi, blocks...): the vocabulary doesn't apply
+
+        def conjuncts(rule):
+            return list(rule.if_clause.args) if rule.if_clause else []
+
+        def is_strategy(rule):
+            return rule.is_method and sum(1 for c in conjuncts(rule)
+                                          if c.name == "companion" and len(c.args) == 1
+                                          and c.args[0].is_variable) >= 2
+
+        def vars_outside(rule, conjunct):
+            found = set(rule.head.get_variables())
+            for c in conjuncts(rule):
+                if c is not conjunct:
+                    found |= c.get_variables()
+            if rule.do_clause:
+                found |= rule.do_clause.get_variables()
+            return found
+
+        noop = re.compile(r'Already|^opStay|Not[A-Z]')
+
+        def only_noop(rule):
+            tasks = list(rule.do_clause.args) if rule.do_clause else []
+            return all(noop.search(t.name) for t in tasks)
+
+        def calls_itself(rule):
+            return rule.do_clause is not None and any(
+                t.name == rule.head.name for t in self._walk(rule.do_clause))
+
+        by_task: Dict[str, List[Rule]] = defaultdict(list)
+        for rule in self.rules:
+            if rule.is_method:
+                by_task[f"{rule.head.name}/{len(rule.head.args)}"].append(rule)
+
+        for rule in self.rules:
+            if is_strategy(rule):
+                nots = [c for c in conjuncts(rule) if c.name == "not"]
+                if len(nots) >= 2:
+                    self._style_warn(rule.line, 'STY001',
+                        f"Strategy '{rule.head.name}' guards with {len(nots)} not(): if() binds what makes it "
+                        f"possible (weakness, place, roles); what the verbs check (already tagged, immune, "
+                        f"static) stays in the verbs (rubric R1)")
+                # an existence check: first() finds something the method then never uses
+                if any(c.name == "first" and (c.get_variables() - vars_outside(rule, c))
+                       for c in conjuncts(rule)):
+                    self._style_warn(rule.line, 'STY002',
+                        f"Strategy '{rule.head.name}' uses first() as an existence check: it hides a choice. "
+                        f"Bind the thing and pass it to the verb (rubric R1)")
+
+        # STY003: an "already" variant of a strategy: one method has L, its twin has not(L).
+        for key, rules in by_task.items():
+            if len(rules) < 2 or not any(is_strategy(r) for r in rules):
+                continue
+            for i, rule in enumerate(rules):
+                if only_noop(rule):
+                    continue
+                positives = {str(c) for c in conjuncts(rule) if c.name != "not"}
+                for other in rules[:i]:
+                    if only_noop(other):
+                        continue
+                    negated = {str(c.args[0]) for c in conjuncts(other) if c.name == "not" and len(c.args) == 1}
+                    if positives & negated:
+                        self._style_warn(rule.line, 'STY003',
+                            f"'{rule.head.name}' has an \"already\" variant ({sorted(positives & negated)[0]}): "
+                            f"a strategy is one method; the verb's already case covers it (rubric R1)")
+                        break
+
+        for rule in self.rules:
+            terms = [rule.head] if rule.is_fact else [rule.head] + list(rule.body)
+            seen: Set[str] = set()
+            for part in terms:
+                for t in self._walk(part):
+                    if t.is_variable or t.is_list:
+                        continue
+                    if t.args and t.name in vocab["words"] and t.name not in seen:
+                        seen.add(t.name)
+                        self._style_warn(rule.line, 'STY004',
+                            f"'{t.name}' is not in the vocabulary: write '{vocab['words'][t.name]}' "
+                            f"(docs/authoring/vocabulary.md, rubric R3)")
+                    if not t.args and t.name in vocab["tags"] and t.name not in seen:
+                        seen.add(t.name)
+                        self._style_warn(rule.line, 'STY004',
+                            f"'{t.name}' is not a tag of the vocabulary (docs/authoring/vocabulary.md, "
+                            f"\"The tags\")")
+                    if rule.is_fact or t.args:
+                        continue
+                    if t.name.endswith("Skill") and t.name != "Skill" and "skill" not in seen:
+                        seen.add("skill")
+                        self._style_warn(rule.line, 'STY005',
+                            f"'{rule.head.name}' names the skill '{t.name}': choose skills by property, "
+                            f"skillAppliesTag(?s, tag) (rubric R8)")
+                    if t.name == "player" and "player" not in seen:
+                        seen.add("player")
+                        self._style_warn(rule.line, 'STY006',
+                            f"'{rule.head.name}' names 'player': companions are interchangeable; bind "
+                            f"companion(?c) (docs/authoring/vocabulary.md)")
+
+        # STY008: a state word (a fact, a condition, an effect) the vocabulary doesn't have.
+        exempt = re.compile(r'^(fun[A-Z]|goals$|signature$|type$)')
+        reported: Set[str] = set()
+
+        def is_control(t):
+            return (f"{t.name}/{len(t.args)}" in BUILTIN_PREDICATES or t.name in _VARIADIC
+                    or t.name in SWI_ONLY_PREDICATES)
+
+        def goals_in(term):
+            """The goals of a condition: through not(), first(), count()..., but not into a
+            fact's own arguments (door(?d) in blockedLink(?a, ?b, door(?d)) is data)."""
+            if term.is_variable or term.is_list or not term.args:
+                return
+            if is_control(term):
+                for arg in term.args:
+                    yield from goals_in(arg)
+            else:
+                yield term
+
+        def state_terms(rule):
+            plain = not (rule.is_method or rule.is_operator)
+            if plain:
+                yield rule.head                      # a fact, or a Prolog rule's head
+            for clause in (rule.if_clause, rule.del_clause, rule.add_clause):
+                for c in (clause.args if clause is not None else []):
+                    yield from goals_in(c)
+            if plain and not rule.is_fact:
+                for b in rule.body:
+                    yield from goals_in(b)
+
+        for rule in self.rules:
+            for t in state_terms(rule):
+                name = t.name
+                if (name in reported or name in vocab["allowed"] or name in vocab["words"]
+                        or exempt.search(name) or not re.match(r'[A-Za-z_]\w*$', name) or not t.args):
+                    continue
+                reported.add(name)
+                self._style_warn(rule.line, 'STY008',
+                    f"'{name}' is not in the vocabulary: use its words, or ask the owner before adding "
+                    f"one (docs/authoring/vocabulary.md, rubric R3)")
+
+        # STY007: an "already true" case with an empty do() (it needs its no-op operator).
+        for key, rules in by_task.items():
+            if any(calls_itself(r) for r in rules):
+                continue        # the base case of a recursion ends it; nothing to show
+            for rule in rules:
+                cs = conjuncts(rule)
+                if rule.do_clause is None or rule.do_clause.args or not cs or rule.has_else:
+                    continue
+                if all(f"{c.name}/{len(c.args)}" in BUILTIN_PREDICATES for c in cs):
+                    continue
+                if any(c.name in ("not", "first") or not c.args for c in cs):
+                    continue
+                self._style_warn(rule.line, 'STY007',
+                    f"'{rule.head.name}': the state is already true and do() is empty: do the no-op "
+                    f"operator named after the state, so the plan shows it (docs/authoring/vocabulary.md)")
 
     def _check_singleton_variables(self):
         """Check for variables that appear only once (typo warning)"""

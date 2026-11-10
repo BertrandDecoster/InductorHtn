@@ -1,6 +1,6 @@
 # Method Failure Analysis — finding where a method's decomposition fails
 
-> Reference doc (not auto-loaded). Reached from `src/Python/htn_evaluator.py`.
+> Reference doc (not auto-loaded). Reached from `src/Python/htn_choice_stats.py`.
 > Built on the planner's in-flight instrumentation (`INDHTN_CHOICE_TRACKING` /
 > `GetChoiceStats` — "choice" there refers to the method *choice points* the
 > planner branches on). The *mechanism* (how the histogram is computed) lives in
@@ -17,10 +17,11 @@ to add.
 - Build with `cmake -DINDHTN_CHOICE_TRACKING=ON -DINDHTN_TREE_SIBLING_TRACKING=ON`
   (both default-on except CHOICE_TRACKING). It compiles to nothing otherwise.
 - Python: `planner.GetChoiceStats()` → `{"byAtom": [...], "byMethod": [...]}`
-  (raises `RuntimeError` if not compiled in). `evaluate_level()` adds a
-  `"choice_stats"` key.
-- CLI: `PYTHONPATH=src/Python python -m htn_components evaluate <level>` prints the
-  **By atom** and **By method** sections.
+  (raises `RuntimeError` if not compiled in). `htn_choice_stats.by_atom_view` and
+  `by_method_view` sort it into the two views below.
+- MCP: `indhtn_method_failures(sessionId, goal)` returns the **By atom** and
+  **By method** views. (The `evaluate` CLI command that printed them was removed
+  on 2026-11-10.)
 
 ## What it produces
 
@@ -63,7 +64,7 @@ cleared — e.g. `TravelTo: Walk 3, Taxi 7`).
 
 ## Iteration workflow
 
-1. Run `evaluate` / `GetChoiceStats` on the goal.
+1. Run `indhtn_method_failures` / `GetChoiceStats` on the goal.
 2. Walk methods top-down. Find the **first** with a failure: `gateFailCount > 0`,
    or `furthestCompleted` mass at index `< N`.
 3. That index names the blocking gate or subtask. Add the facts (or fix the

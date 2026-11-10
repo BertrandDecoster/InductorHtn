@@ -75,10 +75,12 @@ class WetAndFreezeTest(HtnTestSuite):
         self.assert_no_plan("wetAndFreeze(gob).")
 
     def test_example_5_already_wet(self):
-        """Example 5: gob starts in the lake, so it is wet: no lurer, frost alone chills it."""
+        """Example 5: gob starts in the lake, so it is wet: the lurer's state is already true and
+        frost chills it. One identical plan per idle lurer (player, pyro)."""
         self.set_state([f for f in WORLD if f != "at(gob, hut)"]
                        + ["at(gob, lake)", "hasTag(gob, wet)", "vulnerableToLocationCombo(gob, wet, chilled)"])
-        self.assert_plan_set("wetAndFreeze(gob).", ["opMoveTo(frost, camp, lake), opApplyTag(wet, frost), " + FREEZE])
+        self.assert_plan_set("wetAndFreeze(gob).", ["opTagAlreadyOnTarget(wet, gob), "
+                                                    "opMoveTo(frost, camp, lake), opApplyTag(wet, frost), " + FREEZE] * 2)
 
     # =========================================================================
     # Property Tests

@@ -19,7 +19,7 @@ strategy
 
 | Method | Description |
 |--------|-------------|
-| `oilAndBurn(?t)` | `applyTag(?lurer, oil, ?t), applyTag(?caster, burning, ?t)`; if `?t` already has oil, `applyTag(?caster, burning, ?t)` alone |
+| `oilAndBurn(?t)` | `applyTag(?lurer, oil, ?t), applyTag(?caster, burning, ?t)`; if `?t` already has oil, the lurer's `applyTag` is its already case (`opTagAlreadyOnTarget`) |
 
 ## Required Facts
 
@@ -57,7 +57,7 @@ Same world as wet_and_freeze: player, frost and pyro at camp; gob at the hut; th
 
 **Given:** gob starts in the kitchen, so it has oil
 **When:** `oilAndBurn(gob)`
-**Then:** no lurer: the only plan is pyro walking to the kitchen and setting gob burning (the oil becomes burning, pyro and gob burn, gob is dead)
+**Then:** the lurer has nothing to do (`opTagAlreadyOnTarget(oil, gob)`): pyro walks to the kitchen and sets gob burning (the oil becomes burning, pyro and gob burn, gob is dead). The same plan appears once per idle lurer (player, frost)
 
 ## Properties
 

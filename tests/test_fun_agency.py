@@ -5,10 +5,10 @@ it"; how much the controlled companion does is a seat diagnostic beside it.
 A metric that counts every operator whose arguments mention the player would
 read the seat off a no-op. These tests pin down the stronger reading:
 
-  - an operator is the player's when the player is its *actor* (first
-    argument by convention, or the argument a `funActor/2` fact names), and
-    it is *consequential* when it changes the world and is not declared a
-    `funNoop/1`;
+  - an operator is the player's when the player is one of its *actors* (an
+    argument that is a companion, or the one argument a `funActor/2` fact
+    names), and it is *consequential* unless it is an "already true"
+    operator or is declared a `funNoop/1`;
   - a plan is soloable when it has no consequential player-actor operator
     (a seat finding, a warning), and single-actor when one companion's
     operators are all of it (the pillar, a fail);

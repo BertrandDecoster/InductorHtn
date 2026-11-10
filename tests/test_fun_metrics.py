@@ -132,23 +132,24 @@ def test_single_path_trips_f1_one_idea():
     assert_single_actor_only(profile)
 
 
-def test_fake_multiplicity_trips_f1_redundancy_and_f2_distance():
+def test_fake_multiplicity_trips_f1_one_idea_under_two_names():
     """Two named strategies, one idea, many bindings.
 
-    F1 must see the redundancy and F2 must see that the two classes are the
-    same plan. F6 must not blame the controlled companion - the fixture is
-    not about the player - which is what distinguishes this from a level that
-    is merely bad; its single-companion plans do trip the cooperation pillar.
+    The two "strategies" run the same operators, so their plans are the same
+    plans: F1 counts each operator multiset once and puts them in one class.
+    (Before plans were compared as multisets this read as two classes at
+    distance 0, an F2 fail.) F6 must not blame the controlled companion - the
+    fixture is not about the player - which is what distinguishes this from a
+    level that is merely bad; its single-companion plans do trip the
+    cooperation pillar.
     """
     profile = profile_for("fake_multiplicity")
-    f1 = assert_not_pass(profile, "f1_multiplicity")
+    f1 = assert_fails(profile, "f1_multiplicity")
+    assert f1.metrics["plan_count"] == 24
+    assert f1.metrics["distinct_plans"] == 12, "each plan is found once per name"
+    assert f1.metrics["strategy_classes"] == 1
     assert f1.metrics["redundancy"] > 10, "redundancy should exceed the band"
-    assert f1.metrics["plan_count"] >= 20
-
-    f2 = assert_fails(profile, "f2_distinctness")
-    assert f2.metrics["min_pairwise_distance"] == 0.0, (
-        "the two 'strategies' run identical operators"
-    )
+    assert family(profile, "f2_distinctness").metrics["class_pairs"] == 0
     assert_single_actor_only(profile)
 
 
@@ -181,7 +182,10 @@ def test_shared_linchpin_trips_f2_under_ablation():
         f"expected generatorOnline as the linchpin, got "
         f"{f2.metrics['shared_linchpin']}"
     )
-    assert f2.metrics["independent_class_pairs"] == 0
+    # Each route also has a rig of its own, so every pair "rests on different
+    # things" by the pairwise test. The linchpin is what fails the family.
+    assert f2.metrics["independent_class_pairs"] == 3
+    assert f2.metrics["ways_resting_on_the_same_things"] == []
 
 
 # ==========================================================================
@@ -287,7 +291,7 @@ def test_shortcut_trips_f7_and_nothing_else_sees_it():
 
 
 def test_f7_is_skipped_when_undeclared_and_carries_no_weight():
-    profile = profile_for("reference_good")
+    profile = profile_for("companions_solo")
     f7 = family(profile, "f7_intent")
     assert f7.verdict == "skip"
     assert f7.metrics["declared"] is False
@@ -415,14 +419,20 @@ def test_spearman_and_rating_records():
 
 
 # ==========================================================================
-# The positive exemplar
+# The calibration case (not a model level: the owner rated it 1 star)
 # ==========================================================================
 
-def test_reference_good_passes_every_family():
-    """The documented target pattern must satisfy all six families.
+def test_reference_good_fails_no_family_and_warns_where_it_should():
+    """`reference_good` was built to pass every family, and no family fails
+    it. Two checks added since read it for what it is, as warnings:
 
-    If this breaks, either the bands drifted or the exemplar did - and the
-    failing family's numbers say which.
+      - F4: every winning kit opens both routes, so the kit choice does not
+        choose a way;
+      - F5: its "alternatives" were methods whose if() never holds in this
+        world, which no longer count as alternatives.
+
+    If another family starts flagging it, either the bands drifted or the
+    fixture did, and the failing family's numbers say which.
     """
     profile = profile_for("reference_good", ablate=True, loadouts=True)
     failures = [
@@ -430,15 +440,19 @@ def test_reference_good_passes_every_family():
         for f in profile.families
         if f.verdict == "fail"
     ]
-    assert not failures, "reference_good should pass everything: " + "; ".join(failures)
-    assert profile.overall == "pass", (
-        "reference_good should be clean, not merely non-failing: "
-        + "; ".join(
-            f"{f.key}: {'; '.join(f.findings)}"
-            for f in profile.families if f.verdict == "warn"
-        )
-    )
-    assert profile.fun_score == pytest.approx(1.0, abs=0.001)
+    assert not failures, "reference_good should fail nothing: " + "; ".join(failures)
+    verdicts = {f.key: f.verdict for f in profile.families}
+    assert verdicts == {
+        "f1_multiplicity": "pass", "f2_distinctness": "pass", "f3_depth": "pass",
+        "f4_choice": "warn", "f5_discovery": "warn", "f6_player": "pass",
+        "f7_intent": "pass",
+    }, verdicts
+    f4 = family(profile, "f4_choice")
+    assert f4.metrics["kits_solving_all_ways"], "every winning kit opens both routes"
+    assert all("reach every way" in f for f in f4.findings), f4.findings
+    f5 = family(profile, "f5_discovery")
+    assert f5.metrics["decision_breadth"] < 2.0
+    assert family(profile, "f7_intent").metrics["plans_per_way"] == {"loud": 16, "quiet": 3}
 
 
 def test_reference_good_choice_lattice_has_the_target_shape():

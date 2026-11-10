@@ -12,9 +12,13 @@ Always enter the Python venv first. On Windows: `source .venv/Scripts/activate`.
 - **The language:** `docs/reference/language.md`. It is test-backed (`python scripts/htn_doctest.py
   docs/reference/language.md`). This is not SWI-Prolog: `\+`, `\=` and `member` are silently
   false; `del`/`add` must be guarded; `else` is not a cut.
-- **Quality:** `docs/authoring/rubric.md`, the owner's rules. A strategy's `if()` states what
-  makes it possible, and its `do()` lists the states to achieve with generic verbs. Imperative
-  scripts, effect engines and invented jargon are slop.
+- **Quality:** `docs/authoring/rubric.md`, the owner's rules. A strategy's `if()` binds what
+  makes it possible (weakness, place, roles), and its `do()` lists the states to achieve with
+  generic verbs. Imperative scripts, effect engines, guard stacks and invented jargon are slop.
+- **Fun:** `docs/authoring/game-design.md`: several different ways, no companion wins alone,
+  no skill kills. A level starts as a design brief the owner approves, before any HTN.
+- **Only the owner's rating says a ruleset is good.** Checks, metrics and the reviewer catch
+  known failures; they are not the verdict.
 - **Vocabulary for game rulesets:** `docs/authoring/vocabulary.md`, one word per concept. Never
   coin a synonym.
 - **Examples, by pattern:** `docs/authoring/patterns.md`. Reference game ruleset:
@@ -35,9 +39,11 @@ See `BUILD.md` for full commands.
 cmake --build ./build --config Release        # build
 ./build/Release/runtests.exe                  # C++ tests
 ./build/Release/indhtn.exe Examples/Taxi.htn  # interactive REPL
-python -m pytest tests                        # Python: metrics, parity, built-ins sync
+python -m pytest                              # every Python suite (tests, src/Python/tests, mcp-server/tests, gui/tests)
+python -m pytest tests                        # Python: metrics, gate, parity, built-ins sync
 python -m pytest src/Python/tests             # Python: bindings, linter, components CLI
 PYTHONPATH=src/Python python -m htn_components test-all   # every component and level
+PYTHONPATH=src/Python python -m htn_components gate <level>   # the hard checks for a level
 ```
 
 ## Directory Structure
@@ -58,20 +64,15 @@ docs/                    # All documentation; start at docs/README.md
 
 ## Documentation Map
 
-- **Language** → `docs/reference/language.md`; **quality** → `docs/authoring/rubric.md`,
-  `docs/authoring/patterns.md`
-- **Ruleset guides** (from the doc trio) → `docs/reference/ruleset-writing.md` (heuristics,
-  examples, validated optimizations), `docs/reference/ruleset-htn-syntax.md` (keyword reference),
-  `docs/reference/ruleset-iterating.md` (debug / analyze / improve); Prolog →
-  `docs/reference/prolog-reference.md`. Where they disagree with `language.md`, the test-backed
-  `language.md` wins.
-- **Creating levels + quality gates** → `docs/reference/ruleset-creating.md` (brief-to-verified
-  workflow: causal-depth 3-5 DAG gate via `python -m indhtn_quality.dag`, loadout-sweep harness
-  via `python -m indhtn_quality.harness`; commands `/htn-create`, `/htn-audit`). Design rulings
-  and the canonical benign-lint list: `docs/reference/ruleset-policies.md`.
-- **Exemplars to copy** → `docs/reference/exemplars/` (Blocks World, Logistics, Barman, Rover in
-  InductorHTN syntax, one per design pattern). Improving a ruleset from an instruction: the
-  `/htn-improve` command (`.claude/commands/htn-improve.md`).
+- **Language** → `docs/reference/language.md` (test-backed; it wins over any other doc);
+  **quality** → `docs/authoring/rubric.md`, `docs/authoring/patterns.md`; **fun** →
+  `docs/authoring/game-design.md`
+- **Debugging and performance** → `docs/reference/ruleset-debugging.md` (why a strategy gave no
+  plan, measured optimizations, run-time traps); Prolog → `docs/reference/prolog-reference.md`
+- **Recorded rulings and acceptable lint codes** → `docs/reference/ruleset-policies.md`
+- **Commands** → `/htn-create` (a level from a brief), `/htn-audit` (check a level),
+  `/htn-improve` (change a ruleset). All three go through the `htn-author` and `htn-level`
+  skills.
 - **Planner internals** → `docs/reference/planner-internals.md`
 - **Component system** (layers, manifests, CLI) → `docs/reference/component-system.md`
 - **Level design loop** → `docs/reference/level-design-loop.md`; **fun metrics** → `docs/FUN_METRICS.md`
@@ -82,7 +83,8 @@ docs/                    # All documentation; start at docs/README.md
 
 Layers: Primitives → Strategies → Goals → Levels. `PYTHONPATH=src/Python python -m
 htn_components <command>`: `check`, `status`, `test <path>`, `test-all`, `certify <path>`,
-`trace <level>`, `play <level>`, `verify <level>`, plus the `fun*` commands (`htn-level` skill).
+`trace <level>`, `play <level>`, `verify <level>`, `gate <level | file.htn>` (the hard checks
+for a level, one exit code), plus the `fun*` commands (`htn-level` skill).
 
 Two component trees, both in the words of `docs/authoring/vocabulary.md` (the originals are in
 `archive/pre-vocabulary/` and `archive/pre-tag-system/`): the original tree (primitives

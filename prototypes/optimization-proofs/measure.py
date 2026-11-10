@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Proof harness for the optimization patterns in docs/reference/ruleset-writing.md.
+"""Proof harness for the optimization patterns in docs/reference/ruleset-debugging.md.
 
 Each pattern is a (slow, fast) pair of Prolog rulesets that compute the SAME
 answer; we run the same query against both and compare Prolog resolution steps
@@ -48,7 +48,7 @@ PATTERNS = [
     ("Cut for deterministic choice", "cut.slow.pl",           "cut.fast.pl",           "classify(5, ?c)."),
     # First-argument indexing is intentionally NOT here: measured identical
     # steps AND wall-clock (slow==fast at 8000 facts), so this engine shows no
-    # gain from it. See ruleset-writing.md. Don't claim unproven optimizations.
+    # gain from it. See ruleset-debugging.md. Don't claim unproven optimizations.
 ]
 
 

@@ -4,13 +4,8 @@
 % === Signatures (for TYP001 linter) ===
 signature(oilAndBurn, [agent]).
 
-% Oil (a lurer's doing), then burning (a second companion's).
+% Weak to oil with burning: it has oil (a lurer's doing), then burning (a second companion's).
 oilAndBurn(?t) :-
-    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning), not(hasTag(?t, oil)), not(hasTag(?t, burning)),
+    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning),
        companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
     do(applyTag(?lurer, oil, ?t), applyTag(?caster, burning, ?t)).
-% Already has oil: the caster alone sets it burning (fine: winning a level takes more than one combo).
-oilAndBurn(?t) :-
-    if(enemy(?t), vulnerableToLocationCombo(?t, oil, burning), hasTag(?t, oil), not(hasTag(?t, burning)),
-       companion(?caster)),
-    do(applyTag(?caster, burning, ?t)).

@@ -8,12 +8,11 @@ Commands:
     status                   List all components with status
     assemble <level_path>    Assemble level into single HTN file
     coverage <component_path> Check design-to-test coverage
-    evaluate <level_path>    Evaluate plan-space richness of a level
-    library-coverage         Aggregate plan-space metrics across all levels
+    gate <level>             The hard gates for a level (docs/FUN_METRICS.md)
+    fun <level>              The fun scorecard behind the gate
 """
 
 import argparse
-import math
 import os
 import shutil
 import sys
@@ -27,7 +26,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from .manifest import (
     Manifest, CertificationStatus, ManifestValidationError,
-    ChallengeBlock,
     find_component_root, resolve_component_path,
     get_component_manifest, list_all_components
 )
@@ -1942,12 +1940,13 @@ def cmd_verify(args) -> int:
     else:
         print("  Plan: SKIP - no goals() found")
 
-    # Step 4: the fun scorecard. A diagnostic, never a gate: verify says
-    # whether the level works, the scorecard says what its solution space
-    # looks like, and only a designer can say whether that shape is right.
+    # Step 4: the fun scorecard. A diagnostic, apart from the author's own
+    # declarations: verify says whether the level works, the scorecard says
+    # what its solution space looks like (`gate` holds the hard checks).
+    # A scorecard that cannot be computed fails verify: a level whose
+    # declarations were never checked is not verified.
     print("\n[4/4] Fun scorecard (diagnostic; only funExpect and F7 intent gate)...")
     try:
-        from htn_metrics.extract import ExtractError
         from htn_metrics.profile import profile_level
         from htn_metrics.report import render_terminal
         profile = profile_level(full_path)
@@ -1968,10 +1967,11 @@ def cmd_verify(args) -> int:
             print("  Intent (F7): FAIL - a plan avoids the intended idea "
                   "or uses a forbidden one")
             all_passed = False
-    except ExtractError as exc:
-        print(f"  scorecard unavailable: {exc}")
-    except Exception as exc:  # the scorecard must never break verify
-        print(f"  scorecard unavailable: {exc}")
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"  Scorecard: FAIL - it could not be computed ({type(exc).__name__}: {exc})")
+        all_passed = False
 
     # Summary
     print("\n" + "=" * 60)
@@ -2322,257 +2322,6 @@ def verify_design_coverage(design_path: str, test_path: str, verbose: bool = Fal
 
 
 # =============================================================================
-# Evaluate / Library-Coverage Commands
-# =============================================================================
-
-def _load_level_for_evaluate(level_path: str):
-    """Load a level into a fresh HtnPlanner via ComponentLoader.
-
-    Returns (planner, level_name) or raises SystemExit on error.
-    """
-    if os.path.isabs(level_path):
-        full_path = level_path
-    else:
-        full_path = os.path.join(PROJECT_ROOT, "levels", level_path)
-
-    if not os.path.isdir(full_path):
-        print(f"Error: Level not found at {full_path}")
-        sys.exit(1)
-
-    manifest_path = os.path.join(full_path, "manifest.json")
-    if not os.path.exists(manifest_path):
-        print(f"Error: No manifest.json in level directory {full_path}")
-        sys.exit(1)
-
-    with open(manifest_path, "r") as f:
-        level_manifest = json.load(f)
-
-    level_name = level_manifest.get("name", os.path.basename(full_path.rstrip("/\\")))
-
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
-    from indhtnpy import HtnPlanner  # type: ignore
-    from htn_components.loader import ComponentLoader, LoadError  # type: ignore
-
-    planner = HtnPlanner(False)
-    loader = ComponentLoader(planner, PROJECT_ROOT)
-    try:
-        loader.load_level_htn(full_path)
-    except LoadError as exc:
-        print(f"Load error: {exc}")
-        sys.exit(1)
-
-    return planner, level_name, level_manifest
-
-
-def cmd_evaluate(args) -> int:
-    """Evaluate the plan-space richness of a level."""
-    planner, level_name, level_manifest = _load_level_for_evaluate(args.level)
-
-    # Import evaluator
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
-    from htn_evaluator import (  # type: ignore
-        evaluate_level,
-        _build_by_atom_view,
-        _build_by_method_view,
-    )
-
-    # Get goal from planner's compiled goals() directive
-    err, compiled_goals = planner.GetGoals()
-    if err or not compiled_goals:
-        print(f"Error: No goals() directive found in level (err={err!r})")
-        return 1
-    goal = compiled_goals[0]
-
-    report = evaluate_level(planner, goal)
-
-    # ---- Print report -------------------------------------------------------
-    print(f"\n=== {level_name} evaluation ===")
-    print(f"solvable:         {report['solvable']}")
-    print(f"plan_count:       {report['plan_count']}")
-    print(f"difficulty:       {report['difficulty_estimate']}")
-
-    lengths = report["plan_lengths"]
-    if lengths:
-        mean_len = sum(lengths) / len(lengths)
-        print(f"plan_lengths:     {lengths}  (mean: {mean_len:.1f})")
-    else:
-        print(f"plan_lengths:     []")
-
-    csc = report["context_switch_cost"]
-    print(f"context_switches: {csc:.1f} mean per plan")
-
-    variety = report["operator_variety"]
-    print(f"operator_variety: {variety}  ({len(variety)} distinct)")
-
-    if report["choice_data"] is None:
-        print(
-            "\nchoice nodes:     "
-            "(not available — rebuild with -DINDHTN_CHOICE_TRACKING=ON)"
-        )
-    else:
-        ad = report.get("activation_distribution") or {}
-        if ad:
-            print("\nchoice nodes (activation distribution by depth):")
-            # Group by depth, sort by depth then functor name
-            by_depth: dict = {}
-            for functor, entry in ad.items():
-                d = entry.get("depth", 0)
-                by_depth.setdefault(d, []).append((functor, entry))
-            for depth in sorted(by_depth):
-                print(f"  depth {depth}:")
-                for functor, entry in sorted(by_depth[depth]):
-                    print(
-                        f"    {functor:<30}  "
-                        f"activations={entry['activation_count']}  "
-                        f"viable={entry['viable_count']}"
-                    )
-
-    # ---- Cross-search choice-count stats (by atom / by method) --------------
-    choice_stats = report.get("choice_stats")
-    if choice_stats:
-        def _label(method_sig: str) -> str:
-            # The clear's method signature is the full clause ToString; show the
-            # head ("travelTo(?d)") rather than the whole "=> if(...), do(...)".
-            return method_sig.split(" =>")[0].strip()
-
-        by_atom = _build_by_atom_view(choice_stats) or []
-        if by_atom:
-            print("\nBy atom (tested / fail / per-resolving-method clears):")
-            for a in by_atom:
-                clears = "  ".join(
-                    f"{_label(c['method'])}:{c['count']}" for c in a.get("clears", [])
-                )
-                op = " (op)" if a.get("isOperator") else ""
-                line = f"  {a['atomFunctor']}{op}  tested={a['tested']} fail={a['fail']}"
-                if clears:
-                    line += f"  | {clears}"
-                print(line)
-
-        by_method = _build_by_method_view(choice_stats) or []
-        if by_method:
-            print("\nBy method (furthest LOCAL completion: which own subtask blocks):")
-            for m in by_method:
-                mt = m.get("methodType", "normal")
-                if mt == "normal":
-                    part = f"passes(N)={m['groundingsN']} fullSuccess={m['successS']} gateFail={m['gateFailCount']}"
-                elif mt == "goal":
-                    part = "goal entry"
-                else:
-                    part = f"[{mt}] histogram=N/A gateFail={m['gateFailCount']}"
-                print(f"  {m['clauseSignature']}")
-                print(f"      {part}")
-                # Furthest-completed histogram with subtask labels (normal methods).
-                hist = m.get("furthestCompleted") or []
-                positions = m.get("positions", [])
-                if mt == "normal" and hist:
-                    labels = {p["positionIndex"]: p["atomFunctor"] for p in positions}
-                    n = m.get("subtaskCount", len(hist) - 1)
-                    parts = []
-                    for k, count in enumerate(hist):
-                        if k == n:
-                            parts.append(f"done={count}")
-                        else:
-                            parts.append(f"failAt[{k}]{labels.get(k, '?')}={count}")
-                    print(f"      furthest: {'  '.join(parts)}")
-                for p in positions:
-                    clears = "  ".join(
-                        f"{_label(c['method'])}:{c['count']}" for c in p.get("clears", [])
-                    )
-                    line = (f"      [{p['positionIndex']}] {p['atomFunctor']}  "
-                            f"tested={p['tested']}")
-                    if clears:
-                        line += f"  {clears}"
-                    print(line)
-
-    # ---- Exit-code logic ----------------------------------------------------
-    if not report["solvable"]:
-        print("\nResult: UNSOLVABLE")
-        return 1
-
-    # Check challenge.expected block in manifest if present.
-    # Use ChallengeBlock / ChallengeExpected so all constraints (including
-    # min_distinct_methods) are enforced consistently with cmd_certify.
-    raw_challenge = level_manifest.get("challenge")
-    if raw_challenge is not None:
-        try:
-            challenge_block = ChallengeBlock.from_dict(raw_challenge)
-            violations = challenge_block.expected.check_report(report)
-            if violations:
-                print("\nResult: CONSTRAINT VIOLATION")
-                for v in violations:
-                    print(f"  {v}")
-                return 1
-            if challenge_block.expected.to_dict():
-                print("\nResult: OK (within expected bounds)")
-            else:
-                print("\nResult: OK")
-        except ManifestValidationError as exc:
-            print(f"\nWarning: invalid challenge block — {exc}")
-            print("\nResult: OK")
-    else:
-        print("\nResult: OK")
-
-    return 0
-
-
-def cmd_library_coverage(args) -> int:
-    """Aggregate plan-space metrics across all levels."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
-    from htn_evaluator import library_coverage  # type: ignore
-
-    levels_dir = os.path.join(PROJECT_ROOT, "levels")
-    layer_filter = getattr(args, "layer", None)
-
-    report = library_coverage(levels_dir, layer_filter=layer_filter)
-
-    total = report["total_levels"]
-    unsolvable = report.get("unsolvable_levels", 0)
-    counts = report["method_activation_counts"]
-    dead = report["dead_methods"]
-    unsolvable_ops = report.get("unsolvable_only_operators", [])
-    over_concentrated = report["over_concentrated"]
-    entropy = report["uniformity_entropy"]
-
-    # Compute max possible entropy (log2 of number of distinct methods)
-    num_methods = len(counts)
-    max_entropy = math.log2(num_methods) if num_methods > 1 else 1.0
-
-    print(f"\n=== Library Coverage ===")
-    print(f"Levels evaluated: {total}" + (f"  ({unsolvable} unsolvable)" if unsolvable else ""))
-
-    if not counts:
-        print("\n(No method activations recorded — no solvable levels found)")
-        return 0
-
-    print(f"\nMethod activation (level count / total levels):")
-
-    # Sort by activation count descending, then alphabetically
-    sorted_methods = sorted(counts.items(), key=lambda x: (-x[1], x[0]))
-
-    bar_width = 20
-    for method, cnt in sorted_methods:
-        if total > 0:
-            pct = cnt / total
-        else:
-            pct = 0.0
-        bar_filled = int(pct * bar_width)
-        bar = "█" * bar_filled + " " * (bar_width - bar_filled)
-        dead_marker = "   <- DEAD" if cnt == 0 else ""
-        print(f"  {method:<30}  {cnt}/{total}  {bar}  ({pct*100:.0f}%){dead_marker}")
-
-    print(f"\nUniformity entropy: {entropy:.2f} (max: {max_entropy:.2f})")
-
-    if dead:
-        print(f"\nDead methods (0 activations):   {dead}")
-    if unsolvable_ops:
-        print(f"Operators only in unsolvable levels (not dead): {unsolvable_ops}")
-    if over_concentrated:
-        print(f"Over-concentrated (>50%):        {over_concentrated}")
-
-    return 0
-
-
-# =============================================================================
 # Main Entry Point
 # =============================================================================
 
@@ -2623,6 +2372,81 @@ def cmd_fun(args) -> int:
         for f in profile.families
     )
     return 2 if blocking else 0
+
+
+def _gate_source_row(source: str, test_path: Optional[str]):
+    """Gate a: the file compiles and lints without errors, and the level's
+    tests pass when it has any."""
+    import contextlib
+    from htn_metrics.gate import FAILED, PASS, GateRow
+    from .check import run_check
+
+    diagnostics: List[str] = []
+    errors = run_check(source, fast=True, out=diagnostics.append)
+    warnings = sum(1 for line in diagnostics if ": warning " in line)
+    problems: List[str] = []
+    if errors:
+        first = next((line for line in diagnostics if ": error " in line), "")
+        problems.append(f"{errors} compile/lint error(s): {first}")
+    tests = "no tests"
+    if test_path and os.path.exists(test_path):
+        with contextlib.redirect_stdout(sys.stderr):
+            passed = run_tests(test_path, verbose=False)
+        tests = "tests pass"
+        if not passed:
+            problems.append(f"{os.path.relpath(test_path, PROJECT_ROOT)} fails")
+    return GateRow(
+        "a", "compiles, lints, tests pass", FAILED if problems else PASS,
+        "; ".join(problems) if problems
+        else f"compiles; lint 0 errors, {warnings} warning(s); {tests}",
+    )
+
+
+def cmd_gate(args) -> int:
+    """The hard gates for one level: one table, one exit code."""
+    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    from htn_metrics.extract import ExtractError, _resolve_ruleset_file, load_level_spec
+    from htn_metrics.gate import DEFAULT_BUDGET_MS, evaluate, render, unchecked
+    from htn_metrics.playthroughs import summarize
+    from htn_metrics.profile import profile_level
+
+    try:
+        spec = load_level_spec(args.level)
+    except ExtractError as exc:
+        print(f"Error: {exc}")
+        return 1
+
+    # A level directory has a manifest (dependencies, budget) and maybe a
+    # test.py; a standalone ruleset file has neither.
+    ruleset = _resolve_ruleset_file(args.level)
+    source = ruleset or os.path.join(spec.path, "level.htn")
+    budget_ms = DEFAULT_BUDGET_MS
+    test_path = None
+    if not ruleset:
+        test_path = os.path.join(spec.path, "test.py")
+        manifest_path = os.path.join(spec.path, "manifest.json")
+        if os.path.exists(manifest_path):
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                budget_ms = (json.load(f).get("budget") or {}).get("plan_ms", budget_ms)
+
+    source_row = _gate_source_row(source, test_path)
+    as_json = getattr(args, "json", False)
+    try:
+        progress = None if as_json else (lambda msg: print(f"  {msg}", file=sys.stderr))
+        profile = profile_level(args.level, ablate=True, loadouts=True, progress=progress)
+        # Blind playthroughs, if any were logged: the playtester's sessions only,
+        # or every blind log when none carries that label.
+        root = os.path.join(PROJECT_ROOT, ".playthroughs")
+        play = summarize(spec.level_id, root=root, player=getattr(args, "player", None))
+        report = evaluate(profile, source_row, budget_ms=budget_ms, play=play)
+    except ExtractError as exc:
+        report = unchecked(spec.level_id, source_row, str(exc))
+
+    if as_json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        print(render(report))
+    return 0 if report.passed else 1
 
 
 def _discover_levels() -> List[str]:
@@ -2694,6 +2518,24 @@ def cmd_fun_compare(args) -> int:
     return 0
 
 
+def _gate_for_rating(profile) -> dict:
+    """The gate rows (b-i) and the blind-play numbers, to store next to a rating so
+    `fun-calibrate` can hold them to the owner's judgement too."""
+    from htn_metrics.gate import FAILED, PASS, GateRow, evaluate
+    from htn_metrics.playthroughs import summarize
+
+    play = summarize(profile.level_id, root=os.path.join(PROJECT_ROOT, ".playthroughs"))
+    report = evaluate(profile, GateRow("a", "source", PASS, "not checked by fun-rate"), play=play)
+    rows = {row.key: row.status for row in report.rows if row.key != "a"}
+    metrics = {"gate.failed_rows": sum(1 for status in rows.values() if status == FAILED)}
+    for name in ("win_rate", "median_moves_to_first_win", "mean_legal_actions",
+                 "dead_end_rate", "solo_wins", "unintended_wins"):
+        value = play.get(name)
+        if isinstance(value, (int, float)) and play.get("sessions"):
+            metrics[f"play.{name}"] = value
+    return {"gate": rows, "gate_metrics": metrics}
+
+
 def cmd_fun_rate(args) -> int:
     """Record a human rating of a level next to its scorecard."""
     sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
@@ -2704,13 +2546,18 @@ def cmd_fun_rate(args) -> int:
         print("Error: --rating must be 1..5")
         return 1
     try:
-        profile = _fun_profile(args.level, False, False)
+        # With the ablation and the kit sweep (both cached): the gate's numbers are
+        # what the ratings must be compared with.
+        profile = _fun_profile(args.level, True, True)
         source_hash = load_level_spec(args.level).source_hash()
     except ExtractError as exc:
         print(f"Error: {exc}")
         return 1
     record = rating_record(profile, args.rating, rater=args.rater or "",
                            note=args.note or "", source_hash=source_hash)
+    extra = _gate_for_rating(profile)
+    record["gate"] = extra["gate"]
+    record["metrics"].update(extra["gate_metrics"])
     path = args.log or default_log_path(PROJECT_ROOT)
     append_rating(path, record)
     print(f"Rated {profile.level_id} {args.rating}/5 "
@@ -2761,8 +2608,7 @@ Commands:
   status            List all components with certification status
   assemble          Assemble a level into a single HTN file
   coverage          Check design-to-test coverage
-  evaluate          Evaluate plan-space richness of a level
-  library-coverage  Aggregate plan-space metrics across all levels
+  gate              The hard gates for a level: one table, one exit code
   fun               Score a level's solution-space shape (docs/FUN_METRICS.md)
   fun-all           Fun comparison table across levels
   fun-compare       Side-by-side fun profile diff
@@ -2775,9 +2621,8 @@ Examples:
   python -m htn_components certify primitives/tags
   python -m htn_components status
   python -m htn_components assemble puzzle1 --output level1.htn
-  python -m htn_components evaluate puzzle1
-  python -m htn_components library-coverage
-  python -m htn_components library-coverage --layer puzzle
+  python -m htn_components gate puzzle1
+  python -m htn_components gate Examples/Combos.htn --json
 """
     )
 
@@ -2874,6 +2719,15 @@ Examples:
                             help="Show per-class detail and full metric lists")
     fun_parser.set_defaults(func=cmd_fun)
 
+    # gate command
+    gate_parser = subparsers.add_parser(
+        "gate", help="The hard gates for a level: one table, exit 1 if any fails")
+    gate_parser.add_argument(
+        "level", help="Level name under levels/, or a .htn file with goals(...)")
+    gate_parser.add_argument("--json", action="store_true", help="Emit JSON")
+    gate_parser.add_argument("--player", help="Count only the blind playthroughs with this player label")
+    gate_parser.set_defaults(func=cmd_gate)
+
     # fun-all command
     fun_all_parser = subparsers.add_parser(
         "fun-all", help="Fun comparison table across levels")
@@ -2915,14 +2769,6 @@ Examples:
     fun_cal_parser.add_argument("--top", type=int, default=25, help="Rows to show")
     fun_cal_parser.set_defaults(func=cmd_fun_calibrate)
 
-    # evaluate command
-    evaluate_parser = subparsers.add_parser(
-        "evaluate",
-        help="Evaluate plan-space richness of a level (solvability, difficulty, operator variety)",
-    )
-    evaluate_parser.add_argument("level", help="Level path (e.g., puzzle1 or levels/puzzle1)")
-    evaluate_parser.set_defaults(func=cmd_evaluate)
-
     check_parser = subparsers.add_parser(
         "check", help="Compile + lint a .htn file (with its manifest's dependencies); --goal plans it")
     check_parser.add_argument("files", nargs="+", help=".htn files")
@@ -2930,18 +2776,6 @@ Examples:
     check_parser.add_argument("--plans", type=int, default=5, help="Plans to print")
     check_parser.add_argument("--fast", action="store_true", help="Compile and lint only")
     check_parser.set_defaults(func=_cmd_check)
-
-    # library-coverage command
-    lib_cov_parser = subparsers.add_parser(
-        "library-coverage",
-        help="Aggregate plan-space metrics across all levels",
-    )
-    lib_cov_parser.add_argument(
-        "--layer", "-l",
-        help="Filter levels by path substring (e.g., puzzle or gamehack)",
-        default=None,
-    )
-    lib_cov_parser.set_defaults(func=cmd_library_coverage)
 
     args = parser.parse_args()
 

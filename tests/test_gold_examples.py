@@ -48,13 +48,14 @@ OIL_AND_BURN = [
     _lure("frost", "kitchen") + _learn_fireball("player", "iceBlastSkill", "kitchen") + _ignite("player", ["player", "frost", "gob"]),
     _lure("frost", "kitchen") + _arrive("pyro", "camp", "kitchen") + _ignite("pyro", ["pyro", "frost", "gob"]),
 ]
+# a setup, not a win: gob ends stunned (and burning, the slow skill's own tag), never dead
 STUN_AND_SLOW = [
     "opMoveTo(player, camp, hut), opMoveTo(pyro, camp, hut), opSynchronize(player, pyro), "
     "opUseSkill(player, iceBlastSkill, gob), opApplyTag(stunned, gob), "
-    "opUseSkill(pyro, fireballSkill, gob), opApplyTag(burning, gob), " + KILL,
+    "opUseSkill(pyro, fireballSkill, gob), opApplyTag(burning, gob)",
     "opMoveTo(player, camp, hut), " + _learn_fireball("frost", "frostSkill", "hut") + "opSynchronize(player, frost), "
     "opUseSkill(player, iceBlastSkill, gob), opApplyTag(stunned, gob), "
-    "opUseSkill(frost, fireballSkill, gob), opApplyTag(burning, gob), " + KILL,
+    "opUseSkill(frost, fireballSkill, gob), opApplyTag(burning, gob)",
 ]
 
 
@@ -76,8 +77,8 @@ def _suite(extra_facts="", drop=(), tmp_path=None):
 
 def test_combos_plans_for_the_sample_world():
     suite = _suite()
-    assert suite.assert_plan_set("defeat(gob).", WET_AND_FREEZE + OIL_AND_BURN + STUN_AND_SLOW), \
-        suite.results[-1].details
+    assert suite.assert_plan_set("defeat(gob).", WET_AND_FREEZE + OIL_AND_BURN), suite.results[-1].details
+    assert suite.assert_plan_set("stunAndSlow(gob).", STUN_AND_SLOW), suite.results[-1].details
 
 
 def test_combos_every_plan_needs_two_companions():
@@ -87,10 +88,12 @@ def test_combos_every_plan_needs_two_companions():
 
 
 def test_combos_a_location_combo_defeats_only_the_vulnerable(tmp_path):
-    # without its vulnerabilities, gob is only defeated by the synchronized stun and slow
+    # without its vulnerabilities, nothing defeats gob: no skill grants dead, and a stun is not a win
     suite = _suite(drop=("vulnerableToLocationCombo(gob, wet, chilled).",
                          "vulnerableToLocationCombo(gob, oil, burning)."), tmp_path=tmp_path)
-    assert suite.assert_plan_set("defeat(gob).", STUN_AND_SLOW), suite.results[-1].details
+    assert suite.assert_no_plan("defeat(gob).")
+    assert suite.assert_state_after("stunAndSlow(gob).", has=["hasTag(gob,stunned)"],
+                                    not_has=["hasTag(gob,dead)"]), suite.results[-1].details
 
 
 def test_combos_electrified_water_hits_everyone_there():
@@ -112,7 +115,7 @@ def test_combos_arriving_lands_the_location_tag():
 
 
 def test_combos_an_oiled_enemy_needs_only_the_caster():
-    # gob already has oil and stands on it: oilAndBurn is one companion's burning skill
+    # gob already has oil: the lurer's state is already true, so only the caster moves
     suite = _suite("hasTag(gob, oil).")
     assert suite.assert_plan("oilAndBurn(gob).", contains=["opMoveTo(pyro, camp, hut), opUseSkill(pyro, fireballSkill, gob), "
                                                            "opApplyTag(burning, gob), " + KILL],

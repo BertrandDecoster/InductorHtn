@@ -16,6 +16,7 @@ questions the flat plan list cannot:
 The trie is built once per plan space and is cheap to walk.
 """
 
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -36,6 +37,7 @@ class Choice:
     plan_indices: List[int] = field(default_factory=list)
     actor: Optional[str] = None
     consequential: bool = False
+    player_action: bool = False
 
     @property
     def finished(self) -> bool:
@@ -102,6 +104,7 @@ class PlanTrie:
                 text=text, op=op, plan_indices=list(child.plans),
                 actor=self.convention.actor_of(op) if op else None,
                 consequential=self.convention.is_consequential(op) if op else False,
+                player_action=self.convention.is_player_action(op) if op else False,
             )
         if node.finished:
             out[FINISHED] = Choice(text=FINISHED, op=None, plan_indices=list(node.finished))
@@ -110,8 +113,7 @@ class PlanTrie:
     def player_options(self, prefix: Sequence[str]) -> List[Choice]:
         return [
             c for c in self.children(prefix).values()
-            if not c.finished and c.consequential
-            and c.actor == self.convention.player
+            if not c.finished and c.player_action
         ]
 
     def auto_advance_companions(self, prefix: Sequence[str]) -> Prefix:
@@ -124,10 +126,7 @@ class PlanTrie:
                 return current
             if any(c.finished for c in options.values()):
                 return current
-            if any(
-                c.consequential and c.actor == self.convention.player
-                for c in options.values()
-            ):
+            if any(c.player_action for c in options.values()):
                 return current
             best = min(options.values(), key=lambda c: c.preference)
             current = current + (best.text,)
@@ -142,13 +141,22 @@ class PlanTrie:
                 stack.append((prefix + (text,), child))
 
     def player_decision_points(self) -> int:
-        """Nodes where the player has a choice: at least two distinct next
-        steps, at least one of which is the player's own action. Choosing to
-        act, or to let a companion open instead, is a decision; a fork among
-        companion operators alone is the planner's."""
+        """Nodes where the player has a choice: at least two next steps that
+        lead to different plans, at least one of which is the player's own
+        action. Choosing to act, or to let a companion open instead, is a
+        decision; a fork among companion operators alone is the planner's.
+
+        Two next steps that only reorder the same plans are not a choice: a
+        fork counts when its branches reach different sets of plans, a plan
+        being its operators whatever their order."""
+        outcome = {
+            plan.index: frozenset(Counter(op.text for op in plan.operators).items())
+            for plan in self.space.plans
+        }
         count = 0
         for prefix in self.nodes():
             options = [c for c in self.children(prefix).values() if not c.finished]
-            if len({c.text for c in options}) >= 2 and self.player_options(prefix):
+            reached = {frozenset(outcome[i] for i in c.plan_indices) for c in options}
+            if len(reached) >= 2 and self.player_options(prefix):
                 count += 1
         return count

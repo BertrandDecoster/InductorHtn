@@ -130,7 +130,7 @@ All take `levelSessionId` except `indhtn_load_level` and `indhtn_fun`.
 
 | Tool | What it returns |
 |------|-----------------|
-| `indhtn_load_level(level)` | `levelSessionId`, first observation, first actions. Plans the whole level once. |
+| `indhtn_load_level(level, blind=false)` | `levelSessionId`, first observation, first actions. Plans the whole level once. `level` is a level directory or a standalone `.htn` ruleset. `blind=true`: see Blind playtest below. |
 | `indhtn_observe` | The player's view: location, skills, charges, companions with **intentions** ("Warden: I'll drag bearer from exit into corridor"), enemies, region features. No strategy names. |
 | `indhtn_actions` | The player's own legal moves with narration and consequences. Companion-only steps are auto-advanced by planner preference first. `wait` is offered when a companion could act instead. |
 | `indhtn_act(action, force=false)` | Takes the move. Off-plan moves are refused with the legal list, unless `force=true`: then the operator's grounded del/add is applied and the level is **re-planned from the new world**. `plans_remaining` may drop to 0. |
@@ -141,6 +141,73 @@ All take `levelSessionId` except `indhtn_load_level` and `indhtn_fun`.
 
 Every session writes `.playthroughs/<level>/<timestamp>.json`. See
 `docs/reference/level-design-loop.md` for how to play honestly.
+
+### Blind playtest
+
+The guided mode above offers only moves that lie on a winning plan, and plays the other
+companions along one. Its action list is the solution, so playing it measures nothing the
+planner does not already give. `indhtn_load_level(level, blind=true)` is the other mode. It
+measures **discoverability**: a player who cannot see the plans has to find a win.
+
+| | Guided (default) | Blind |
+|---|---|---|
+| Who you play | `player`; companions follow a plan | every companion |
+| `indhtn_actions` | operators on a winning plan | every legal verb call, winning or not |
+| `indhtn_observe` | your view, with companions' intentions | the state only: who is where, tags, skills, aggro, the map, the objective |
+| `indhtn_act` | an offered operator, `wait`, or `force=true` | an offered verb call, or `give_up` |
+| `indhtn_explain`, `indhtn_state` | any time | refused (`code: "blind_mode"`) until the session is finished |
+
+**What the level declares** (facts, in `level.htn`):
+
+- `funAction(verb).` names a verb the player does: `funAction(goToLocation).
+  funAction(useSkillOnTarget). funAction(getAggro).` Operators are effect-only and a verb
+  checks only its own state, so the tool decides what each argument may be: for the
+  vocabulary's verbs it knows (the actor is a companion, the target an agent, and so on); for
+  another verb, say it: `funAction(taunt(companion, enemy)).` The kinds are `companion`,
+  `enemy`, `agent`, `object`, `movable`, `location`, `skill`, `plate`, `entity`, or any unary
+  predicate of the ruleset.
+- `funWin(query).` is a state condition; every `funWin` must hold: `funWin(hasTag(gob, dead)).`
+- With no `funAction`, the vocabulary's verbs that the ruleset defines are used (`goToLocation`,
+  `reachLocation`, `useSkillOnTarget`, `getAggro`, `getSkillFrom`, `forceMove`, `pressPlate`,
+  `leavePlate`), and the load result says which. With no `funWin`, the win is derived from the
+  goal for `defeat(X)`, `clearLocation(L)` and `everyoneReaches(L)`; any other goal is refused
+  with the fact to declare. `win=[...]` and `verbs=[...]` on the call override both, for a
+  ruleset that declares nothing yet.
+
+**How an action is found and taken.** For each verb the planner is asked for the plans of
+every candidate call; a call with a plan that changes the state is a legal action, and taking
+it applies that plan, so enemies follow and location tags land as the ruleset says. A call
+with several plans is several actions (`reachLocation(spark,ledge)#1`, `#2`), each with the
+operators that tell them apart.
+
+**Dead ends** are checked after every action and never told. The level goal is planned from
+the new state; where the strategies have no plan, the legal actions are searched for a win
+(the strategies plan from the start of a level and often cannot plan from the middle of
+one). The log keeps `plan_after`, `winnable_after` (`true`, `false` for a proven dead end,
+`null` for a suspected one: no plan, and the search hit its cap) and `dead_end_entered`.
+
+**The log** (`.playthroughs/<level>/<timestamp>.json`, `"mode": "blind"`): every action with
+the number of legal actions offered, undos, dead ends, `moves_to_first_win`, who acted, and
+the win's `classification`. The win is reduced to the actions it needed (`essential_path`),
+and their state-changing operators are compared with each plan's. A match gives the `way`
+(the level's `funWay` label, or the strategy); no match is `unintended_win: true`, with the
+companions that were needed (`actor_count`, `solo`) and the nearest way.
+`htn_metrics.playthroughs.summarize("<level>")` reads the logs: sessions, wins, median moves
+to the first win, mean legal actions per decision, dead-end rate, ways found, unintended and
+solo wins. `level_tools.random_walk(level, sessions, max_moves)` gives the same numbers for a
+player that picks at random, to compare with.
+
+**Caps** (in the load result): 200 legal actions per state; the goal planning is switched off
+for the session once one takes over 2 s; the dead-end search stops at 2000 states or 3 s;
+reducing a win stops after 5 s and is skipped above 120 moves. The planner cannot be
+interrupted, so the caps bound what is asked of it. On the rulesets in `Examples/` and
+`levels/` a move answers in 0.05 to 0.2 s, and in about 3 s when it enters a dead end.
+
+**Rules of a blind playtest:** MCP level tools only. No reading the ruleset, the level, the
+docs of the level or an earlier log; no `indhtn_fun`, no session tools on the same file. Play
+to win: try the obvious thing first, undo when stuck, give up with `indhtn_act(id,
+"give_up")`, and only then call `indhtn_explain`. The `htn-playtester` agent
+(`.claude/agents/htn-playtester.md`) has exactly these tools and nothing else.
 
 ## Response shape: `ok`, partial failures, and `errors[]`
 

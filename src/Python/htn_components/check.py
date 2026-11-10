@@ -116,7 +116,10 @@ def _lint(path, source, component_dir):
     if component_dir:
         from htn_components.cli import _collect_external_signatures
         external = _collect_external_signatures(component_dir)
-    return HtnLinter(source, external_signatures=external).lint()
+    norm = os.path.abspath(path).replace("\\", "/")
+    root = PROJECT_ROOT.replace("\\", "/").rstrip("/")
+    game = True if (norm.startswith(root + "/components/") or norm.startswith(root + "/levels/")) else None
+    return HtnLinter(source, external_signatures=external, game=game).lint()
 
 
 def run_check(path, goal=None, max_plans=5, fast=False, out=print):

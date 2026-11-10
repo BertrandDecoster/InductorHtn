@@ -59,9 +59,10 @@ class OilAndBurnTest(HtnTestSuite):
         self.assert_state_after("oilAndBurn(gob).", has=["hasTag(gob,dead)", "hasTag(imp,dead)"])
 
     def test_example_6_already_has_oil(self):
-        """Example 6: gob starts on the oil, so it has oil: the caster alone sets it burning."""
+        """Example 6: gob starts on the oil, so it has oil: the lurer's state is already true and the caster sets it burning."""
         self.set_state([f for f in WORLD if f != "at(gob, hut)"] + ["at(gob, storage)", "hasTag(gob, oil)"])
         self.assert_plan_set("oilAndBurn(gob).", [
+            "opTagAlreadyOnTarget(oil, gob), "
             "opMoveTo(pyro, camp, storage), opApplyTag(oil, pyro), opUseSkill(pyro, fireballSkill, gob), "
             "opRemoveLocationTag(oil, storage), opAddLocationTag(burning, storage), "
             "opApplyTag(burning, pyro), opApplyTag(burning, gob), opApplyTag(dead, gob)"])

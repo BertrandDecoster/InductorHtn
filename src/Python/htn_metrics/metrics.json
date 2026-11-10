@@ -1,13 +1,12 @@
 {
   "_comment": "Bands, weights and caps for the fun metrics. This file is the iteration surface - tune here, not in code. See docs/FUN_METRICS.md for what each number means.",
 
-  "_fingerprint_layers_note": "Layers whose method alternatives count as a different *idea*. Adding 'actions' splits classes by dispatcher path (e.g. which of the three applyTagNotPresent routes was taken); that is finer than most authors mean by 'a way to solve it', so it is off by default.",
+  "_fingerprint_layers_note": "Used only when a level declares no funWay facts. Layers whose method choices count as a different way. A primitives component is re-binding and is left out; a self-contained ruleset defines everything in the levels layer, so its verb choices count.",
   "fingerprint_layers": ["goals", "strategies", "levels"],
-  "_fingerprint_max_depth_note": "A strategy is a choice made near the top of a plan. Method alternatives deeper than this are implementation detail, not a different idea. Depth 0 is the goal, 1 is the strategy it picks.",
-  "fingerprint_max_depth": 2,
+  "_fingerprint_max_depth_note": "0 is no cap: every levels-layer method choice with a consequential operator beneath it counts, because the ways of a puzzle can live in its verbs (crossLink). N > 0 ignores levels-layer choices at depth N or deeper.",
+  "fingerprint_max_depth": 0,
   "player_atom": "player",
-  "_actor_position_note": "Which operator argument names the actor, by convention. A level overrides per operator with funActor(opName, index) and excludes bookkeeping operators with funNoop(opName).",
-  "actor_position": 0,
+  "_actors_note": "An operator's actors are its arguments that are a companion/1 of the level. A level narrows one operator to a single argument with funActor(opName, index) and excludes bookkeeping operators with funNoop(opName); 'already true' operators (Already, opStay..., Not...) never count.",
 
   "caps": {
     "max_plans": 5000,
@@ -34,6 +33,7 @@
     "f3_depth": {
       "plan_length_min": 3,
       "plan_length_max": 12,
+      "_causal_depth_note": "Judged on the shallowest class: every way must be deep. Hard in `gate`.",
       "causal_depth_min": 3,
       "interlock_min": 0.5
     },
@@ -45,6 +45,8 @@
       "feasibility_unsatisfiable_below": 0.001,
       "multi_use_factor_min": 1.5,
       "dead_choice_ratio_max": 0.4,
+      "_blocker_solvers_note": "A blocker that fewer kits than this clear on its own is a choke point.",
+      "blocker_solvers_min": 2,
       "near_miss_count_min": 1
     },
     "f5_discovery": {
@@ -56,7 +58,7 @@
       "red_herring_ratio_max": 0.6
     },
     "f6_player": {
-      "_roles_note": "The player character and the AI companions are interchangeable in ability. single_actor_plans: one companion does everything (GDD 2 + 3.6) - the pillar, the family's only hard fail. soloable_plans: the controlled companion does nothing - a seat diagnostic reported as a WARN above soloable_plans_max; two companions cooperating without the human is acceptable by design. player_load and player_decision_points describe the same seat.",
+      "_roles_note": "The player character and the AI companions are interchangeable in ability. single_actor_plans, and a solo probe winner: one companion does everything (GDD 2 + 3.6) - the pillar, the family's only hard fails. soloable_plans: the controlled companion does nothing - a seat diagnostic reported as a WARN above soloable_plans_max; two companions cooperating without the human is acceptable by design. player_load and player_decision_points describe the same seat.",
       "single_actor_plans_max": 0,
       "soloable_plans_max": 0,
       "player_load_min": 0.2,

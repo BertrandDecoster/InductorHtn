@@ -1,6 +1,7 @@
 % FIXTURE: reference_good - "The Vault Run"
-% The positive exemplar. Must PASS every family, and doubles as the documented
-% target pattern for future levels.
+% A calibration case for the metric families: it must PASS every family. It is
+% NOT a model level. The owner rated it 1 star: its rules are a script of
+% one-off helpers, and every winning kit opens both routes. `gate` fails it.
 %
 % One coherent encounter: the crew picks two tools, breaches three layers of
 % security with them, then runs the vault one of two ways. The choice lattice
@@ -212,11 +213,15 @@ funBlockerGoal(alarm, clear(alarm)).
 % The design hypothesis, kept as a regression test (verify checks these)
 % ==========================================================================
 
+% The two ways, declared: a plan's class is the set of ways it uses.
+funWay(quiet, theQuietRun).
+funWay(loud, theLoudRun).
+
 funExpect(strategy_classes, atLeast, 2).
 funExpect(f6_player, player_decision_points, atLeast, 1).
 funExpect(solution_information_bits, atLeast, 1).
 funExpect(plan_length_median, atMost, 12).
 funExpect(f2_distinctness, verdict, pass).
-funExpect(f7_intent, verdict, equals, skip).
+funExpect(f7_intent, verdict, pass).
 
 goals(runHeist(vault)).

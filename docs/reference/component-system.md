@@ -167,7 +167,7 @@ disableEnemy(?e) :- if(...), do(...).
 
 This documents intent, binds the named head variables, and makes the position
 authoritative even when inference alone couldn't determine it. See
-`docs/reference/ruleset-htn-syntax.md`.
+`docs/reference/language.md`.
 
 **Legacy:** the old `type/2` and `signature/2` facts are no longer read by the
 linter (the engine never queried them either). Convert `type(skill, frostNova).`

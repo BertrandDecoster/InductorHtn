@@ -29,4 +29,4 @@ Quick interactive exploration of a ruleset.
 
 For the full crafting/understanding workflow see
 [`../reference/language.md`](../reference/language.md) and [`../authoring/patterns.md`](../authoring/patterns.md),
-and the writing heuristics in [`../reference/ruleset-writing.md`](../reference/ruleset-writing.md).
+and the writing heuristics in [`../reference/ruleset-debugging.md`](../reference/ruleset-debugging.md).

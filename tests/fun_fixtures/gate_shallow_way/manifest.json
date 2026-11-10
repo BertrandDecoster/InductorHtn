@@ -1,0 +1,10 @@
+{
+  "name": "fixture_gate_shallow_way",
+  "version": "1.0.0",
+  "layer": "level",
+  "description": "Calibration fixture for `htn_components gate`. See docs/FUN_METRICS.md section 7.",
+  "dependencies": [],
+  "certified": false,
+  "provides": [],
+  "requires": []
+}

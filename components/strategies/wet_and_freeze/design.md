@@ -20,7 +20,7 @@ strategy
 
 | Method | Description |
 |--------|-------------|
-| `wetAndFreeze(?t)` | two methods: `applyTag(?lurer, ?base, ?t), applyTag(?caster, chilled, ?t)`, or, when `?t` already has `?base`, `applyTag(?caster, chilled, ?t)` alone |
+| `wetAndFreeze(?t)` | `applyTag(?lurer, ?base, ?t), applyTag(?caster, chilled, ?t)`; when `?t` already has `?base`, the lurer's `applyTag` is its already case (`opTagAlreadyOnTarget`) |
 
 ## What makes it possible (`if()`)
 
@@ -44,7 +44,7 @@ is stunned and dead
 ### Example 4: One companion is not enough, no plan
 
 ### Example 5: Already wet
-**Given:** gob in the corridor, wet **Then:** one plan: frost walks there and chills it
+**Given:** gob in the corridor, wet **Then:** one plan: `opTagAlreadyOnTarget(wet, gob)` (the lurer has nothing to do), then frost walks there and chills it
 
 ## Properties
 

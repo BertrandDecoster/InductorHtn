@@ -542,13 +542,37 @@ class IndHTNMCPServer:
                     "Start a playtest of a level directory (e.g. 'puzzle1', 'levels/puzzle1', "
                     "or an absolute path). Plans the whole level once, then lets you play it from the "
                     "player's point of view. Returns a levelSessionId, the first observation and the "
-                    "player's first legal actions. Companion-only steps are advanced automatically."
+                    "player's first legal actions. Companion-only steps are advanced automatically. "
+                    "With blind=true it is a blind playtest instead: you control every companion, the "
+                    "actions are every legal verb call (winning or not), observe gives the state and "
+                    "nothing of the plans, and explain/state are refused until you win or give up "
+                    "(indhtn_act with action 'give_up'). The level declares its player verbs with "
+                    "funAction(verb) facts and its win with funWin(query) facts; without them the "
+                    "vocabulary's verbs are used and the win is derived from the goal."
                 ),
                 inputSchema=obj({
-                    "level": {"type": "string", "description": "Level name or directory"},
+                    "level": {"type": "string", "description": "Level name, directory, or a standalone .htn ruleset"},
                     "playthroughDir": {
                         "type": "string",
                         "description": "Where to record the playthrough JSON (default: .playthroughs/)",
+                    },
+                    "blind": {
+                        "type": "boolean", "default": False,
+                        "description": "Blind playtest: no plans shown, every legal action offered",
+                    },
+                    "win": {
+                        "type": "array", "items": {"type": "string"},
+                        "description": "Blind only: win conditions (queries that must all hold), "
+                                       "overriding the level's funWin facts, e.g. ['hasTag(gob, dead)']",
+                    },
+                    "verbs": {
+                        "type": "array", "items": {"type": "string"},
+                        "description": "Blind only: the player's verbs, overriding the level's funAction "
+                                       "facts, e.g. ['goToLocation', 'taunt(companion, enemy)']",
+                    },
+                    "player": {
+                        "type": "string",
+                        "description": "Blind only: a label for who is playing, kept in the log",
                     },
                 }, required=["level"]),
             ),
@@ -557,7 +581,9 @@ class IndHTNMCPServer:
                 description=(
                     "What the player sees now: their region, skills and charges, where companions and "
                     "enemies are, region features, and each companion's stated intention "
-                    "('Warden: I'll drag bearer from exit into corridor'). No strategy names, no plan counts."
+                    "('Warden: I'll drag bearer from exit into corridor'). No strategy names, no plan counts. "
+                    "In a blind session: the state only (who is where, tags, skills, aggro, the map, the "
+                    "objective), no intentions."
                 ),
                 inputSchema=obj({"levelSessionId": {"type": "string"}}, required=["levelSessionId"]),
             ),
@@ -566,7 +592,8 @@ class IndHTNMCPServer:
                 description=(
                     "The player's own legal moves here, each with a narration and its consequences. "
                     "'wait' is offered when a companion could act instead. An empty list with done=false "
-                    "means no plan survives."
+                    "means no plan survives. In a blind session: every legal verb call of every "
+                    "companion, winning or not."
                 ),
                 inputSchema=obj({"levelSessionId": {"type": "string"}}, required=["levelSessionId"]),
             ),
@@ -576,11 +603,13 @@ class IndHTNMCPServer:
                     "Take a move: one of the actions offered, or 'wait'. An off-plan move is refused "
                     "unless force=true, in which case the operator's grounded effects are applied and the "
                     "level is re-planned from the resulting world (so a mistake becomes observable: "
-                    "plans_remaining may drop to 0). Returns the new observation."
+                    "plans_remaining may drop to 0). Returns the new observation. In a blind session: one "
+                    "of the listed verb calls, e.g. 'goToLocation(player,hut)', or 'give_up' to end the "
+                    "session; force does nothing there."
                 ),
                 inputSchema=obj({
                     "levelSessionId": {"type": "string"},
-                    "action": {"type": "string", "description": "Operator text, e.g. 'opPush(player, swarm, gallery, corridor)', or 'wait'"},
+                    "action": {"type": "string", "description": "Operator text, e.g. 'opPush(player, swarm, gallery, corridor)', or 'wait'; in a blind session a verb call from indhtn_actions, or 'give_up'"},
                     "force": {"type": "boolean", "default": False},
                 }, required=["levelSessionId", "action"]),
             ),
@@ -594,19 +623,21 @@ class IndHTNMCPServer:
                 description=(
                     "After playing: the strategy class reached, the classes missed, and at every decision "
                     "the alternatives the planner had and where each led. This is the planner's view - "
-                    "call it after the walk, not during."
+                    "call it after the walk, not during. In a blind session it is refused (code "
+                    "'blind_mode') until the session is finished, then returns the debrief: the win's "
+                    "classification, the ways the level has, and the log of every move."
                 ),
                 inputSchema=obj({"levelSessionId": {"type": "string"}}, required=["levelSessionId"]),
             ),
             Tool(
                 name="indhtn_state",
-                description="The full fact set of the play session's current world, the operators taken so far, and plans_remaining.",
+                description="The full fact set of the play session's current world, the operators taken so far, and plans_remaining. Refused in a blind session until it is finished.",
                 inputSchema=obj({"levelSessionId": {"type": "string"}}, required=["levelSessionId"]),
             ),
             Tool(
                 name="indhtn_fun",
                 description=(
-                    "The fun scorecard for a level (see docs/FUN_METRICS.md): six families, verdicts, "
+                    "The fun scorecard for a level (see docs/FUN_METRICS.md): seven families, verdicts, "
                     "strategy classes. ablate and loadouts re-plan many times and can take minutes on a "
                     "large level; results are disk-cached under .htn_metrics_cache/."
                 ),
@@ -1005,15 +1036,40 @@ def _level_session(srv: IndHTNMCPServer, args: dict):
 
 
 async def _h_load_level(srv: IndHTNMCPServer, args: dict) -> List[TextContent]:
-    from .level_tools import LevelSession
+    from .level_tools import BlindLevelSession, LevelSession
 
     level = _require_str(args, "level")
     playthrough_dir = args.get("playthroughDir")
+    blind = bool(args.get("blind", False))
+    for key in ("win", "verbs"):
+        value = args.get(key)
+        if value is not None and not (
+            isinstance(value, list) and all(isinstance(v, str) for v in value)
+        ):
+            raise ValueError(f"{key} must be an array of strings")
     # Planning can take a while on a large level; keep the event loop free.
-    session = await asyncio.to_thread(LevelSession, level, None, playthrough_dir)
+    if blind:
+        session = await asyncio.to_thread(
+            lambda: BlindLevelSession(
+                level, playthrough_dir=playthrough_dir, win=args.get("win"),
+                verbs=args.get("verbs"), player=str(args.get("player") or ""),
+            )
+        )
+    else:
+        session = await asyncio.to_thread(LevelSession, level, None, playthrough_dir)
     sid = f"level-{srv._next_level_session}"
     srv._next_level_session += 1
     srv.level_sessions[sid] = session
+    if blind:
+        # A blind player is told the objective, not the planner's goal or its plan count.
+        return _text(_ok_dict(
+            levelSessionId=sid,
+            level=session.level_id,
+            playthrough=session.playthrough_path,
+            **session.load_summary(),
+            observation=session.observe(),
+            actions=session.actions(),
+        ))
     return _text(_ok_dict(
         levelSessionId=sid,
         level=session.level_id,
@@ -1046,17 +1102,28 @@ async def _h_act(srv: IndHTNMCPServer, args: dict) -> List[TextContent]:
 
 async def _h_undo(srv: IndHTNMCPServer, args: dict) -> List[TextContent]:
     session = _level_session(srv, args)
-    result = session.undo()
+    result = await asyncio.to_thread(session.undo)
     result["actions"] = session.actions()
     return _text(_ok_dict(**result))
 
 
 async def _h_explain(srv: IndHTNMCPServer, args: dict) -> List[TextContent]:
-    return _text(_ok_dict(**_level_session(srv, args).explain()))
+    from .level_tools import BlindModeRefusal
+
+    session = _level_session(srv, args)
+    try:
+        return _text(_ok_dict(**session.explain()))
+    except BlindModeRefusal as e:
+        return _text(_err_dict(str(e), code="blind_mode"))
 
 
 async def _h_level_state(srv: IndHTNMCPServer, args: dict) -> List[TextContent]:
-    return _text(_ok_dict(**_level_session(srv, args).state()))
+    from .level_tools import BlindModeRefusal
+
+    try:
+        return _text(_ok_dict(**_level_session(srv, args).state()))
+    except BlindModeRefusal as e:
+        return _text(_err_dict(str(e), code="blind_mode"))
 
 
 async def _h_fun(srv: IndHTNMCPServer, args: dict) -> List[TextContent]:

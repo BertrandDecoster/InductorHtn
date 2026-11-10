@@ -63,5 +63,5 @@ argument's type is provably disjoint from its position — including variables.
 An optional `%:: pred(?v: type, ...)` comment directive above a rule pins a
 contract the engine ignores. The old `type/2`/`signature/2` facts are no longer
 read. See [`../reference/component-system.md`](../reference/component-system.md)
-and [`../reference/ruleset-htn-syntax.md`](../reference/ruleset-htn-syntax.md)
+and [`../reference/language.md`](../reference/language.md)
 ("Types") for the full rules.

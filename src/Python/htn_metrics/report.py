@@ -43,6 +43,11 @@ def render_terminal(profile: FunProfile, verbose: bool = False) -> str:
     lines.append("=" * len(title))
     lines.append(f"goal      : {profile.goal}")
     lines.append(f"plans     : {profile.plan_count}")
+    if profile.budget:
+        lines.append(
+            f"budget    : {profile.budget.get('plan_ms', -1):g} ms, "
+            f"{profile.budget.get('tree_nodes', 0)} tree nodes"
+        )
 
     if profile.truncated:
         lines.append("")
@@ -76,7 +81,9 @@ def render_terminal(profile: FunProfile, verbose: bool = False) -> str:
             if not verbose and key in ("class_sizes", "per_class", "red_herrings",
                                        "insight_depth_per_class", "critical_facts",
                                        "soloable_plan_indices",
-                                       "single_actor_plan_indices"):
+                                       "single_actor_plan_indices",
+                                       "way_pairs", "kit_ways",
+                                       "plans_outside_ways_indices"):
                 continue
             lines.append(f"        {key:<26} {_fmt(value)}")
         for finding in family.findings:

@@ -18,7 +18,7 @@
     "linter": true,
     "tests_pass": true,
     "design_match": true,
-    "last_checked": "2026-09-25T21:49:36.048786"
+    "last_checked": "2026-11-10T10:36:35.231367"
   },
   "provides": [
     "at/2",
@@ -26,12 +26,14 @@
     "companion/1",
     "enemy/1",
     "hasSkill/2",
+    "hasTag/2",
     "location/1",
     "locationCanApplyTag/2",
     "object/1",
     "skillAppliesTag/2",
     "skillHasTag/2",
     "static/1",
+    "type/2",
     "vulnerableToLocationCombo/3"
   ],
   "requires": []

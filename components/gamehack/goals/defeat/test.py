@@ -51,22 +51,19 @@ class DefeatTest(HtnTestSuite):
     # Example Tests (from design.md)
     # =========================================================================
 
-    def test_example_1_all_three_strategies(self):
-        """Example 1: 5 plans: wetAndFreeze (2 lurers), oilAndBurn (2 lurers), stunAndSlow (1)."""
+    def test_example_1_both_strategies(self):
+        """Example 1: 4 plans: wetAndFreeze (2 lurers), oilAndBurn (2 lurers). stunAndSlow is a setup, not a win."""
         self.set_state(WORLD + VULNERABLE)
         plans = self._plans("defeat(gob).")
-        assert len(plans) == 5, f"expected 5 plans, got {len(plans)}"
+        assert len(plans) == 4, f"expected 4 plans, got {len(plans)}"
         assert sum("opUseSkill(frost, frostSkill, gob)" in p for p in plans) == 2
         assert sum("opAddLocationTag(burning, kitchen)" in p for p in plans) == 2
-        assert sum("opSynchronize(player, pyro)" in p for p in plans) == 1
+        assert not any("opSynchronize(" in p for p in plans)
 
-    def test_example_2_only_stun_and_slow(self):
-        """Example 2: gob vulnerable to nothing: only stunAndSlow, which adds dead itself."""
+    def test_example_2_vulnerable_to_nothing(self):
+        """Example 2: gob vulnerable to nothing: no plan. No skill grants dead, and a stun is not a win."""
         self.set_state(WORLD)
-        self.assert_plan_set("defeat(gob).", [
-            "opMoveTo(player, camp, hut), opMoveTo(pyro, camp, hut), opSynchronize(player, pyro), "
-            "opUseSkill(player, iceBlastSkill, gob), opApplyTag(stunned, gob), "
-            "opUseSkill(pyro, fireballSkill, gob), opApplyTag(burning, gob), opApplyTag(dead, gob)"])
+        self.assert_no_plan("defeat(gob).")
 
     def test_example_3_non_enemy_fails(self):
         """Example 3: the target must be an enemy."""

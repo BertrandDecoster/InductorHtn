@@ -18,6 +18,7 @@ class GamehackGh7Test(HtnTestSuite):
     def setup(self):
         """Load the defeat goal (and every component it depends on), then the level."""
         self.load_component("gamehack/goals/defeat")
+        self.load_component("gamehack/strategies/stun_and_slow", reset_first=False)   # a setup; not part of defeat
         self.load_level("levels/gamehack_gh7")
 
     def load_level(self, level_path):
@@ -62,8 +63,8 @@ class GamehackGh7Test(HtnTestSuite):
     # =========================================================================
 
     def test_example_1_defeat_plans(self):
-        """Example 1: defeat(gob) has 18 plans: 6 per strategy."""
-        self._assert_count("defeat(gob).", 18)
+        """Example 1: defeat(gob) has 12 plans: 6 wetAndFreeze, 6 oilAndBurn (stunAndSlow is a setup)."""
+        self._assert_count("defeat(gob).", 12)
 
     def test_example_2_wet_and_freeze_through_the_sea_shrine(self):
         """Example 2: nobody holds a chilled skill; the caster gets frostSkill at the sea shrine
@@ -96,7 +97,7 @@ class GamehackGh7Test(HtnTestSuite):
     # =========================================================================
 
     def test_property_p1_every_strategy(self):
-        """P1: All three strategies produce plans."""
+        """P1: both defeat strategies and the stunAndSlow setup produce plans."""
         for goal in ("wetAndFreeze(gob).", "oilAndBurn(gob).", "stunAndSlow(gob)."):
             assert self._plans(goal), f"P1 violated: no plan for {goal}"
 
