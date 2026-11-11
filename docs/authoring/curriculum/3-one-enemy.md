@@ -11,8 +11,8 @@ Play it from the `companions-loop` folder:
 ```
 
 The companion has two actions, as the owner decided: **the attack** (a bump: walking into the
-enemy) and **one skill** (`f` then a direction). In nine of the ten envs the skill slot is
-empty, so the enemy is beaten with the attack alone.
+enemy) and **one skill** (`f` then a direction). In eleven of the twelve envs the skill slot
+is empty: the enemy is beaten with the attack alone, or (envs 11 and 12) not beaten at all.
 
 ## Research note
 
@@ -108,6 +108,21 @@ that wins **without the companion being hit**.
 |---|---|---|
 | Does it step every turn or every other turn? | env 4 (walker) and env 5 (runner): the same corridor | its cadence |
 | Does it step into your cell, or stop next to you and strike? | env 5 (runner) and env 6 (striker): the same corridor | a bump, or a marked strike |
+| Does it give up and go home, or never? | env 11 and env 12: the same room, a guard in the doorway to the exit | how far away you may be before it gives up (never, or 4 cells) |
+
+Envs 11 and 12 are the luring question of `three_paths`, alone. The guard cannot be beaten (9
+hearts, the companion has 1), so the goal is the exit behind it. It notices within 3 cells and
+steps every other turn.
+
+| # | Env | What the player has to find | Wins in | What must not work | Rating |
+|---|---|---|---|---|---|
+| 11 | `cur3_11_guard_chases` | the guard leaves its doorway to come at you: draw it out two steps, go round it by the other row | 16 | fighting it; running away: it follows across the whole room and walks you down | not rated |
+| 12 | `cur3_12_guard_leash` | the same, and now running away is safe: beyond 4 cells it turns back and stands in its doorway again | 16 | fighting it; drawing it far (it goes home before you are past) | not rated |
+
+**A weakness of this pair, stated plainly:** the same sixteen keys win both. The two guards
+differ only when the player retreats. So env 12 is easier than env 11, not a different puzzle.
+A pair where the leash is what blocks the win (the guard must be drawn further than its leash
+allows, so another way is needed) would need a longer way round; it was not built.
 
 Map sketches (`1` the companion, `e` the enemy, `a` `b` `c` `d` the cells of a patrol):
 
@@ -125,6 +140,13 @@ Map sketches (`1` the companion, `e` the enemy, `a` `b` `c` `d` the cells of a p
                                    #.......#
                                    #.......#
                                    #########
+
+11, 12 the guard (X the exit)
+################
+#...........####
+#1..........eX##
+#...........####
+################
 ```
 
 ## Not built
@@ -152,10 +174,6 @@ From the plan's list of conditions:
 
 From the plan's pairs:
 
-- **Gives up after N turns and goes home, or never.** The data exists (`give_up_after`). A
-  pair that makes the player feel it needs an exit to reach past a guard, which is the luring
-  question of `three_paths`. Not built for lack of time, and it is the most important one
-  left.
 - **Keeps its first target or takes the closest.** It needs two companions: stage 4.
 
 No exam env was built for this stage.
@@ -177,20 +195,22 @@ The owner's ratings and notes answer these. Nothing here is decided.
 6. The shield bearer's facing is not drawn. The player infers it from its last step. Should
    the frame show it?
 7. An enemy that chases picks at random between equal paths when its target is not on its row
-   or column. Every env here keeps the fight on one line so that it cannot happen. Should a
-   chase be predictable everywhere?
+   or column. Envs 1 to 10 keep the fight on one line so that it cannot happen. Envs 11 and
+   12 do not; their winning keys give the same result with eight different seeds, which is a
+   sample and not a proof. Should a chase be predictable everywhere?
+8. **Is a guard you cannot beat fun to get past?** (Envs 11, 12.) And which is right for the
+   game: an enemy that follows for ever, or one that goes home?
 
 ## What was checked, and what was not
 
 - Each env was played in the real game from key scripts, and the scripts are tests
-  (`Curriculum3Test`, 11 tests, all pass). The env's new rules have their own tests
-  (`tests/test_slides.cc`: 5 tests; its 32 suites pass). "Hurt only while it rests" has no
-  test of its own in the env: env 9's test is the one that covers it. The game's suite has the same 12
-  known failures as before the curriculum (911 tests).
+  (`Curriculum3Test`, 12 tests, all pass). The whole pack is also played through the pack
+  player, each env won and rated in turn (`CurriculumPackTest.Stage3PlaysThrough`). The env's
+  new rules have their own tests (`tests/test_slides.cc`: 6 tests; its 32 suites pass). The
+  game's suite has the same 12 known failures as before the curriculum (915 tests).
 - **Not checked: whether any env is fun.** Only the owner's rating says that.
-- One wording is wrong: in env 10 the log says "armoured is stunned, to no effect." The stun
-  does take effect (the next two hits count). The game says "to no effect" for a tag that
-  starts no combo.
+- One wording was wrong and is fixed: in env 10 the log said "armoured is stunned, to no
+  effect." A tag that gives a status now says so: "armoured is stunned for 2 ticks."
 - The game's library changed its exported layout (Pure 1.17: one more list in the turn's
   reports). The build copied its headers and libraries to the Unreal project folder as it
   always does. **Nothing was built or run on the Unreal side.**

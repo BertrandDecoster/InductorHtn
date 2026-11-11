@@ -36,7 +36,7 @@ answers to the open questions (kiting, luring, ledges) come from playing them.
 | 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | built |
 | 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs built, **not rated** |
 | 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs built, **not rated** |
-| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 10 envs built, **not rated** |
+| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 12 envs built, **not rated** |
 
 No stage is done: a stage is done when the owner has rated its envs. Each stage's file lists
 what was not built and the questions its ratings are meant to answer.
