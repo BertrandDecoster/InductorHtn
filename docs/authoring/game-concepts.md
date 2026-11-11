@@ -54,7 +54,7 @@ does today; it is updated as each milestone lands.
 | 8 | Both take down | `takeDown(?a1, ?a2, ?t)` = both `goToSameLocation`, then `opTakeDown` | next to a downed enemy a companion's skill is the take-down; two different companions using it before the enemy gets up make it `dead`; one companion twice counts once | 2 users | **done**: the context rule `adjacent_downed_enemy`, the skill's `takedown_needs` (level `concept_take_down`: the plan wins, one companion alone does not) |
 | 9 | Bodies always block | `blockedLink(?from, ?to, bars(?e))`, `openLink`: open only when `?e` is rooted away from its `home` post. `crossLink`: `bringEnemyTo` out, then `stunAndChill` | two bodies never share a cell; a rooted enemy never moves | none | exists |
 | 10 | Stunned + chilled = rooted | `locationCombo(stunned, chilled, rooted)`, read by `landSkillTag`; `static(?x) :- hasTag(?x, rooted).` | the chill landing while the stun lasts roots the target for good | `tagStatus(stunned, stunned, 3)`, `tagStatus(rooted, rooted, 1000000)` | exists as data |
-| 11 | A carried location tag | `carriesLocationTag(?c, ?tag)`, `pool(?l, ?tag)` | the cells around the carrier count as the location tag for landing, reach and weakness; walls and void win | a radius (proposed 1) | missing |
+| 11 | A carried location tag | `carriesLocationTag(?c, ?tag)`, `pool(?l, ?tag)` | the cells around the carrier count as the location tag for landing, reach and weakness; walls and void win | a radius (proposed 1) | **done**: read from `carriesLocationTag` (the enemy's `carries_zone`, a square of radius 1); a combo spreads over it and leaves it there (level `concept_carried_zone`) |
 | 12 | Doors with plates | `plateOpens(?p, ?d)`, `unlockDoor`: `opSynchronizeOnPlates` | a door opens in a turn where each of its plates has a body on it, and stays open | none | one door per level |
 | 13 | Doors with locks | `tagOpens(?lock, ?tag, ?d)`, `unlockDoor`: `opSynchronize`, each `useSkillOnTarget` | a lock is lit while it carries its tag; a door opens in a turn where all its locks are lit, and stays open | the skill tag's turns (proposed 2) | missing |
 | 14 | The goal | `goals(defeat(ogre))`, `funWin(hasTag(ogre, dead))` | victory when the named targets are dead | none | **done**: the intent's `combo.objective` (level `concept_objective`) |
@@ -88,6 +88,15 @@ No model of the game is written on this side. The Python model that the first ve
 - Turns in which the enemy is rooted, stunned or downed do not count toward giving up.
 - A carried location tag lies where its carrier stood as the turn began and follows one turn
   late, like every change to a location in the env.
+- A carried location tag is a square: the cells within 1 of its carrier, diagonals included.
+  A rule says "where the carrier stands is a pool" of a whole location; the game says it of
+  that square. The two agree only in a location no bigger than the square, which is how
+  `concept_carried_zone` is built. In a bigger location the plan step is "stay next to it".
+- A combo on a carried location tag does not use it up, whatever the combo does to a
+  location's own tag.
+- In the game the enemies on patrol notice a companion as it arrives, before the enemies
+  after it catch up. `crossLink` says the reverse (`enemiesFollow`, then `enemiesNotice`);
+  `concept_carried_zone` uses the game's order.
 - A lock is an inert, heavy, named agent. The turn its tag lands counts as the first of its turns.
 
 ## Lenses
