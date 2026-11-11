@@ -116,8 +116,8 @@ steps every other turn.
 
 | # | Env | What the player has to find | Wins in | What must not work | Rating |
 |---|---|---|---|---|---|
-| 11 | `cur3_11_guard_chases` | the guard leaves its doorway to come at you: draw it out two steps, go round it by the other row | 16 | fighting it; running away: it follows across the whole room and walks you down | not rated |
-| 12 | `cur3_12_guard_leash` | the same, and now running away is safe: beyond 4 cells it turns back and stands in its doorway again | 16 | fighting it; drawing it far (it goes home before you are past) | not rated |
+| 11 | `cur3_11_guard_chases` | the guard leaves its doorway to come at you: draw it out two steps, go round it by the other row | 16 | running away: it follows across the whole room and walks you down (tested). Fighting it (played, not a test) | not rated |
+| 12 | `cur3_12_guard_leash` | the same, and now running away is safe: beyond 4 cells it turns back and stands in its doorway again | 16 | nothing new: run away and it is back on its post, and you are not hit (tested) | not rated |
 
 **A weakness of this pair, stated plainly:** the same sixteen keys win both. The two guards
 differ only when the player retreats. So env 12 is easier than env 11, not a different puzzle.
