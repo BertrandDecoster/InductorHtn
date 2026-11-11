@@ -293,9 +293,12 @@ arena's neck (so that a dash lands clear of the water), and a forge door three c
 (with one cell the spark blinked into the forge without lighting a lock).
 
 Not done: the rest of section 5 as scripts (the boss first, casting or taking down late,
-rooting the golem on its post, hiding across a hole, aggro by standing closer), and the random
-search for wins the rules do not describe. Points 1 and 2 were found by reasoning about the
-map, not by a search.
+rooting the golem on its post, hiding across a hole, aggro by standing closer).
+
+A seeded random search in the real game (random play for 14 ticks from the state after each
+operator of each plan, 22,000 plays) won only by the plan's own last step. It reaches a few
+ticks from the plan and no further: points 1 and 2 were found by reading the map, and the
+search found neither.
 
 ## Questions for the owner
 
