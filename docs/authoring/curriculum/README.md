@@ -16,6 +16,10 @@ answers to the open questions (kiting, luring, ledges) come from playing them.
 
 - **Stage by stage.** For each stage: a brief, the owner approves it, the envs are built, the
   owner plays and rates them, then the next stage starts.
+  **Set aside once, the same day:** the owner then said to build all the stages in one go
+  while away. So the three briefs below were **not approved before their build**, and stages
+  2 and 3 were written without the ratings of the stage before. Each stage's file says so.
+  The rule stands for whatever comes next.
 - **HTN: a concept table only.** Each env names the one HTN fact or rule it makes true. Its
   `.htn` file is the smallest that loads. Rulesets come after the ratings.
 - **The attack: hearts, as Crypt of the NecroDancer.** A bump deals 1 heart. Most enemies have
@@ -29,10 +33,13 @@ answers to the open questions (kiting, luring, ledges) come from playing them.
 
 | Stage | What it is about | File | State |
 |---|---|---|---|
-| 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | being built |
-| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | not started |
-| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | not started |
-| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | not started |
+| 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | built |
+| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs built, **not rated** |
+| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs built, **not rated** |
+| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 10 envs built, **not rated** |
+
+No stage is done: a stage is done when the owner has rated its envs. Each stage's file lists
+what was not built and the questions its ratings are meant to answer.
 
 Out of scope for now: two companions against enemies (a later stage 4), any change to
 `three_paths`, lenses, blind playtests, new HTN strategies.
@@ -73,12 +80,15 @@ pushed.
 From the `companions-loop` folder:
 
 ```bash
-./build/Release/companions_loop.exe --pack curriculum1     # a stage's envs, in order
-./build/Release/companions_loop.exe --level cur0_01_walk   # one env
+./build/Release/companions_loop.exe --pack curriculum1     # stage 1; curriculum2, curriculum3
+./build/Release/companions_loop.exe --level cur1_02_dash_holes   # one env
 ```
 
-In a pack: `N` next env, `B` the one before, `R` restart, `P` quit. After a win the game asks
-for a rating: a key from `1` to `5`, then an optional note and Enter. Each rating is one line
+A pack opens on its list, each env with its last rating. `Enter` or space plays the env under
+the cursor. In an env: `wasd` moves, `f` then a direction uses the skill, `.` waits; with two
+companions each turn takes Ann's order, then Bob's. `N` next env, `B` the one before, `R`
+restart, `P` back to the list. The exit is drawn `<>`. After a win, or when leaving an env
+with `N`, the game asks for a rating: a key from `1` to `5`, then an optional note and Enter. Each rating is one line
 appended to `assets/packs/<pack>.ratings.jsonl` (the env, the rating, the note, the number of
 turns, the date). The rating column of each stage's file is filled from that file.
 
@@ -95,3 +105,20 @@ The game could not play an env without an enemy. What changed, all in companions
 | No way to record what the owner thinks | the rating prompt after a win, saved to `<pack>.ratings.jsonl` |
 
 The HTN word for the reach objective is the goal `everyoneReaches(?l)` of `../vocabulary.md`.
+
+## What the stages added to the rules
+
+Each is data whose default is the old behaviour, and each has a test. The stage files give
+the detail.
+
+| Stage | Rule | Where |
+|---|---|---|
+| 1 | A teleport that lands exactly N cells away, or not at all | env (a skill motion) |
+| 2 | Walking into a crate pushes it; a heavy crate needs two walkers in a line in the same turn | env (agent params) |
+| 2 | A door open only while its plate is held; a door that needs any one of its plates | game (gate data) |
+| 3 | The bump: a walk into an enemy hits it; an enemy's walk into a companion hits it; a companion walking into the cell an enemy steps into hits it there | env (agent param, one rule of the walk) |
+| 3 | A guarded front; hurt only while stunned; hurt only while resting after a strike | env (agent params) |
+
+The env's snapshot format went from version 10 to 11 for stage 2 (the agent params; older
+files still load). The rules of stage 3 are new params and changed no format. The game's
+library went to Pure 1.17 for the bump's report.
