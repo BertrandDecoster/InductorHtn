@@ -3,8 +3,9 @@
 Status: **version 2, written 2026-11-11 to the owner's decisions of 2026-11-10
 (`docs/authoring/game-concepts.md`). It waits for the owner's approval. The first version
 (approved 2026-11-10) was checked against a Python model of the game that I wrote; the model
-contradicted the real game and is deleted. The rules here are not yet true in the real game:
-section 7 says which are. Not yet played blind, not yet rated.**
+contradicted the real game and is deleted. The level is in the real game since 2026-11-11
+(section "In the real game"): each kit's plan wins there, and two things the brief says cannot
+work do work. Not yet rated.**
 
 Rules it is designed against: `docs/authoring/game-design.md` (G1-G7, "The shape of the first
 level", "The rules and the game").
@@ -112,7 +113,7 @@ it twice counts once.
 ## 5. What must not work
 
 Each line is a rule in `level.htn` or a fact of the world. Each becomes a script played in the
-real game (milestone M5); none is checked there yet.
+real game; the section "In the real game" says which are played, and which turned out false.
 
 - **The boss first.** No pool the ogre can be lured into completes a combo with the skills
   in hand.
@@ -182,8 +183,9 @@ The concepts, their rules and what the game owes each are in
 | `unlockDoor` with locks | the forge door opens when both locks are lit, and stays open | lit 2 turns | missing |
 | `goals(defeat(ogre))` | the level is won when the ogre is dead; the golem and the spirit stay | none | victory = no enemy left |
 
-How each line gets checked: `game-concepts.md`, "How a rule is checked". Nothing in this
-section is checked yet. `test.py` checks the plans only.
+The last column is the game of 2026-11-10, before the work. Since 2026-11-11 every row exists
+in the game as data a level turns on (`game-concepts.md` says how each was done and played);
+the section "In the real game" below says where the game still differs from the rule.
 
 ## 8. Words this level adds (waiting for the owner)
 
@@ -231,12 +233,76 @@ Not applied, and why (each is a question for the owner below):
 - `python levels/three_paths/test.py`: 22 tests, the plans of every kit, the take-down, the
   aggro rules, the golem, the skills.
 - `htn_components gate levels/three_paths`: rows a to h pass (2026-11-11). Row i (blind
-  play) is skipped until a blind playthrough is logged.
-- In the real game: milestones M2 to M5 of the rules-first plan (the design note of
-  2026-11-10 in companions-loop's plans folder).
+  play) is still skipped: **no blind playthrough exists.** Three `htn-playtester` sessions
+  were run on 2026-11-11, but the MCP server that was connected is the one from before the
+  blind mode (its `indhtn_load_level` has no `blind` option; reconnect with `/mcp`). Each
+  session was offered one action per step and followed the plan to a win in 18 moves, so
+  they say nothing about how findable the level is, and the gate does not count them.
+  What the three players could not tell from the screen, all three the same: what an enemy is
+  weak to, why the golem had to be dealt with (they had just walked onto its causeway), why
+  the lake made the ogre fall (no `wet` shown on anyone), what the walk to the lake and back
+  was for (question 10), where `opDashTo` and `opTakeDown` come from (neither is a skill
+  shown), and what the partner did (its steps are played without a word).
+- The random baseline (`random_walk`, blind, 20 sessions of 60 moves, seed 1): no win, 29
+  legal actions per step on average. Too few sessions to say anything about unintended wins.
+- In the real game: the section below.
 - The owner's rating: `fun-rate three_paths --rating N --note "..."`.
 
+## In the real game (2026-11-11)
+
+The level is built in companions-loop, one level per kit (`three_paths_frost_ram`,
+`three_paths_ram_spark`, `three_paths_frost_spark`; its `docs/THREE_PATHS.md` has the map, the
+skills and the commands). The rules file there is this `level.htn` with the kit's two
+`hasSkill` facts. Enemies do not strike in these levels.
+
+**What holds.** Each kit's one plan, played operator by operator, wins (ticks 67, 64, 69).
+Played and refused by the game: walking past the golem, a stun alone on the golem, the lurer
+that does not leap (stunned for the ogre's whole window), one companion using the take-down
+twice, one plate, one lock, the two locks three ticks apart, the ram to the teleport's ledge,
+the spark through the forge door.
+
+**What the brief says and the game does not do.**
+
+1. **The boss step is not synchronized.** "The lurer cannot walk out and cast: by the time the
+   tag is gone the ogre has followed it out" is false. An enemy stops next to its target, so
+   when the lurer steps from the water onto the shore the ogre stops in the water beside it.
+   The lurer waits two ticks and casts: the ogre is downed by one companion, no leap, no
+   partner. Played with the frost holder in the lake; the same holds for the oil. The
+   take-down still needs both.
+2. **Kiting works** (question 2). The golem follows the companion it noticed and stands
+   beside it, off its post; the other brings the ogre through. So the lake is open without a
+   root, and "a kit on another kit's path" is false for the lake. Played with frost + spark.
+3. **The ram passes a body.** Built as a dash of 2, it crosses the golem when the cell behind
+   is free. Only companions pass; the ogre does not.
+4. **A cast must land on the ogre**, not on the pool beside it: a cast on the water stuns the
+   lake and the ogre "cannot be stunned". Enemies move every other tick, so the cast is timed
+   on a tick the ogre rests.
+5. **The spark cannot be used into water**: its own cast stuns it. It leaps out of the lake
+   and cannot blink back.
+6. **The spark carries its user** into the location it casts on.
+7. **Back into the burning oil**: the lurer still carries `oil` the tick after leaving and
+   would be stunned by the fire; it waits one tick, and the take-downs land on the last tick
+   of the window.
+8. **With enemies that strike** (tried once): the lurer is struck every 4 ticks while it holds
+   an enemy. Frost + ram and ram + spark lose, frost + spark wins with 1 HP left.
+9. **The spirit's water is a 3x3 square**, not a room: the plan works because the ogre stands
+   in the square and the partner lands just outside it.
+
+**The map had to help** in three places: a hole under the lake's corner and a hole beside the
+arena's neck (so that a dash lands clear of the water), and a forge door three cells thick
+(with one cell the spark blinked into the forge without lighting a lock).
+
+Not done: the rest of section 5 as scripts (the boss first, casting or taking down late,
+rooting the golem on its post, hiding across a hole, aggro by standing closer), and the random
+search for wins the rules do not describe. Points 1 and 2 were found by reasoning about the
+map, not by a search.
+
 ## Questions for the owner
+
+0. **The two findings above (points 1 and 2).** Rule or game? If the boss step must need two,
+   the game needs something that makes the ogre leave the pool with the lurer (it could step
+   onto the lurer's last cell), or the pool's shore must be out of the frost's range. If the
+   golem must be rooted, it needs to go home when its target is too far.
 
 1. **Every combo's result is `stunned`** (wet + chilled, wet + electrified, oil + burning),
    my choice, so that being caught costs the same in each way: 3 turns, the ogre's whole

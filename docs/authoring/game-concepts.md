@@ -103,6 +103,33 @@ No model of the game is written on this side. The Python model that the first ve
 
 ## Lenses
 
-To be filled in at milestone M6: for each non-trivial operator, the lens that plays it, its
-success condition in the env's terms, and its parameters. Walking, waiting and the "already"
-operators are not lenses.
+A lens plays one non-trivial operator. The table is written from playing the plans of
+`levels/three_paths` by hand in the real game (2026-11-11). **Only the table exists**: the two
+lenses marked "registered" are the ones the game had before (`LevelLoader.cpp`); no new lens
+kind is in the env yet, and none is trained.
+
+| Operator | Lens | Success, in the env's terms | Parameters | State |
+|---|---|---|---|---|
+| `opAggro(?e, ?c)` | take aggro | `?e` is in its aggro state with `?c` as target | the enemy, the companion | kind `Aggro` exists (it lures to a cell); not registered |
+| `opAggroMoveTo(?e, ?from, ?to)` | lure to a place | `?e` stands on one of the given cells, still after `?c`, on a tick it does not move | the enemy, the cells (not the room: the cast needs the enemy on the pool and in the caster's line) | kind `Aggro`; not registered |
+| `opDashTo`, `opTeleportTo(?c, ?from, ?to)` | leap | `?c` stands in `?to` at the end of the tick the leap is asked for | the companion, the landing cell | new kind |
+| `opSynchronizeOnPlates(?c1, ?c2, ?p1, ?p2)` | stand together | a body on each plate in the same tick | the plates' cells | `Synchro`, registered |
+| `opUseSkill(?c, ?s, ?t)` then `opApplyTag(?tag, ?t)` | apply a tag | `?t` carries `?tag` | the tag, the target | `TagApply`, registered on `opApplyTag` |
+| the two `opUseSkill` on the locks, then `opUnlock(?door)` | light together | each lock carries its tag in the same tick | the locks and their tags | new kind (`TagApply` takes one target) |
+| `opSynchronize`, `opUseSkill` x2, `opApplyTag(rooted, ?e)` | root | `?e` carries `rooted` | the enemy | `TagApply` with two companions; not registered |
+| `opSynchronize`, the leap, `opUseSkillOnLocation(?c, ?s, ?l)`, `opApplyTag(downed, ?e)` | down | `?e` is down (health 0, not dead) and no companion is stunned | the enemy, the pool's cells | new kind |
+| `opTakeDown(?c1, ?c2, ?e)` | take down | `?e` is dead by a take-down | the enemy | new kind |
+
+Not lenses: `opMoveTo`, `opStayInLocation`, `opSwapSkill` (walk onto the brazier and one key),
+the "already" operators, and the operators that only record an effect (`opUnlock`,
+`opRemoveLocationTag`, `opAddLocationTag`, `opSynchronize` itself).
+
+What playing by hand says a lens will have to learn:
+
+- An enemy moves every other tick and stops next to its target. "Lure to a place" is about
+  the cell the enemy ends on, so the lurer chooses where it stands and from which side it
+  came.
+- A cast must land on the enemy itself, on a tick it rests.
+- "Down" is one lens for two companions: the leap and the cast are in the same tick.
+- The lurer keeps a pool's tag for 2 ticks after leaving: it cannot come back into a pool
+  that now reacts with that tag (burning oil) before the tag is gone.
