@@ -24,6 +24,9 @@ Always enter the Python venv first. On Windows: `source .venv/Scripts/activate`.
 - **Concepts first:** `docs/authoring/game-concepts.md`. The owner decides a concept, it is
   written as an HTN rule, then the real game (`companions-loop`, the PufferLib env) is changed
   until the rule is true. No model of the game is written here.
+- **The basis first (2026-11-11):** `docs/authoring/curriculum/README.md`. Small envs in rising
+  complexity (locomotion, two companions without enemies, one enemy), played and rated by the
+  owner stage by stage. `levels/three_paths` is parked until then.
 - **Examples, by pattern:** `docs/authoring/patterns.md`. Reference game ruleset:
   `Examples/Combos.htn`. Gold: `Examples/Taxi.htn`, `Examples/Game.htn`,
   `Examples/TrunkThumper.htn`. Good architecture but WIP (see their headers and

@@ -9,6 +9,9 @@ the rule that states it, what the game owes the rule, and the number the game ne
   (PL). What each must change is in CL's design note of 2026-11-10, "rules-first design",
   in its plans folder.
 - The words are in `vocabulary.md`. The ones marked *proposed* there wait for the owner.
+- **Since 2026-11-11 the basis comes first.** `levels/three_paths` is parked. The game's
+  low-level mechanics are worked out in a curriculum of small envs that the owner plays and
+  rates (`curriculum/README.md`). The rules the owner keeps from it are added to this file.
 
 Status: **the concepts are the owner's decisions. The rules, the spellings and the numbers
 below are mine and wait for the owner's approval.** The column "In the game" is what the game
@@ -20,6 +23,11 @@ does today; it is updated as each milestone lands.
    Taking it from another companion needs a skill with that effect.
 2. **Skills.** One slot, one use, several effects at once (a shield bash dashes to the target,
    pushes it back and takes its aggro). No "cast or leap" choice, no second action.
+   **Changed on 2026-11-11:** every companion has two actions, its attack and one skill. The
+   attack is a bump that deals 1 heart, as in Crypt of the NecroDancer; enemies and companions
+   have hearts. The skill is still one use with several effects. Stage 3 of the curriculum
+   (`curriculum/README.md`) builds it; until then the game has one slot, and a skill in it
+   replaces the attack.
 3. **Give up and go home.** An enemy that cannot reach its target gives up and walks home.
 4. **A location's tag wears off.** A pool gives `wet`; after leaving, the tag lasts 2 turns.
 5. **Combo reach.** A combo on a location hits everyone standing there, and anyone next to it

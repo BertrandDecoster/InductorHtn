@@ -17,14 +17,24 @@ places and the enemies to find combos. The player is asked to find a plan.
 
 ## G2. No skill kills, and nothing wins by repetition
 
+- **The attack: hearts, as Crypt of the NecroDancer** (2026-11-11). Every companion has two
+  actions: its attack and one skill. The attack is a bump (walking into the enemy) and deals 1
+  heart. Most enemies have 1 heart, a few have 2 or 3. Companions have hearts too. **This
+  reverses, for basic enemies, the two rules marked below** ("nothing grants `dead`", "no
+  damage"). A skill still does not kill. How the attack sits next to the combo rules (an enemy
+  with a weakness, downed then taken down by both) is not decided: stage 3 of the curriculum
+  is built to answer it (`curriculum/README.md`).
 - **Nothing grants `dead`.** `dead` comes only from a combo the enemy is weak to. A generic
-  lethal combo would be spammed (2026-09-24).
+  lethal combo would be spammed (2026-09-24). *Reversed for basic enemies on 2026-11-11: the
+  attack kills them.*
 - **A combo downs; both companions take down** (2026-11-10). The combo an enemy is weak to
   downs it for a few turns, then it gets back up. Both companions come next to it and each
   uses the take-down in that window: then it is `dead`. A companion caught in its own combo
   is not lost; it suffers the result and may miss the window (`game-concepts.md`).
 - **No damage.** No health, damage over time or damage modifiers: "we are here to find the
-  combos, not tiny incremental things" (2026-09-24).
+  combos, not tiny incremental things" (2026-09-24). *Reversed in part on 2026-11-11: enemies
+  and companions have hearts, and the attack deals 1. Still no damage over time and no damage
+  modifiers.*
 - **A stun is a setup, not a win.** A controlled enemy is still in the fight (2026-09-24).
 - **No always-on answer.** Cut anything that would be the reply to every enemy: a status that
   always removes the enemy, a permanent armour strip, a disarm (2026-09-24).

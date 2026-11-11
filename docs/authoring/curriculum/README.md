@@ -1,0 +1,97 @@
+# The curriculum of small envs
+
+The owner's decision (2026-11-11): the pilot level `three_paths` was built too fast. Its
+high-level rules were written before the game was understood at the level of cells and turns.
+In the real game one companion downs the ogre alone from the shore, a kited golem does not bar
+the way, and the "dash ledge" and "teleport ledge" had to be patched with holes in the map.
+
+So the basis comes first: **a list of small envs, in rising complexity, each showing one
+low-level mechanic that a high-level HTN concept will later rest on.** The owner plays each
+env and rates whether it is fun. The end product is the list of envs with their ratings. The
+answers to the open questions (kiting, luring, ledges) come from playing them.
+
+`three_paths` is parked as it is. Its questions stay open until the curriculum answers them.
+
+## The owner's decisions (2026-11-11)
+
+- **Stage by stage.** For each stage: a brief, the owner approves it, the envs are built, the
+  owner plays and rates them, then the next stage starts.
+- **HTN: a concept table only.** Each env names the one HTN fact or rule it makes true. Its
+  `.htn` file is the smallest that loads. Rulesets come after the ratings.
+- **The attack: hearts, as Crypt of the NecroDancer.** A bump deals 1 heart. Most enemies have
+  1 heart, a few have 2 or 3. Companions have hearts. Every companion has two actions: the
+  attack and one skill. This reverses two earlier rules (`../game-design.md` G2,
+  `../game-concepts.md` decision 2).
+- **The reference when in doubt** is Crypt of the NecroDancer, then other games played on
+  cells at a low rate of actions (Hoplite, Into the Breach, Cadence of Hyrule).
+
+## The stages
+
+| Stage | What it is about | File | State |
+|---|---|---|---|
+| 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | being built |
+| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | not started |
+| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | not started |
+| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | not started |
+
+Out of scope for now: two companions against enemies (a later stage 4), any change to
+`three_paths`, lenses, blind playtests, new HTN strategies.
+
+## The loop of one stage
+
+1. **Research note.** The ideas borrowed from other games, each with its source. Anything not
+   checked against a source is marked or dropped.
+2. **Brief**, for the owner's approval:
+   - the rules at the level of cells and turns, one row each: the rule, the game it is
+     borrowed from, the HTN word it will serve, the env data that carries it, and whether it
+     exists or is new;
+   - the envs: name, a map sketch, what the player has to find, what must not work;
+   - the questions the stage is meant to answer.
+3. **Engine changes.** Each one is data whose default is today's behaviour, and each has a
+   test.
+4. **The envs**, each with its tests: one key script that wins (with its number of turns), and
+   one script for each thing that must not work, which the game refuses.
+5. **The owner plays** the stage's pack and rates each env.
+6. **Findings.** The ratings go into the stage's file. The rules the owner kept go to
+   `../game-concepts.md`. What was learned changes the next stage's brief.
+
+A stage is done when its envs are rated, not when its tests pass.
+
+## Where things live
+
+| What | Repo and path |
+|---|---|
+| Research notes, briefs, the list of envs with ratings | InductorHtn, `docs/authoring/curriculum/` |
+| The env's rules (data whose default is today's behaviour) | PufferLib, `pufferlib/ocean/companions/src` |
+| The envs, their win conditions, the pack player, the tests | companions-loop: `tools/levels/build_cur<stage>_<nn>_<name>.js`, `assets/cur<stage>_<nn>_<name>.*`, `assets/packs/`, `app/combo/`, `tests/integration/CurriculumTest.cpp` |
+
+The work is on a branch `curriculum` in each of the three repos, one commit per task, never
+pushed.
+
+## How to play
+
+From the `companions-loop` folder:
+
+```bash
+./build/Release/companions_loop.exe --pack curriculum1     # a stage's envs, in order
+./build/Release/companions_loop.exe --level cur0_01_walk   # one env
+```
+
+In a pack: `N` next env, `B` the one before, `R` restart, `P` quit. After a win the game asks
+for a rating: a key from `1` to `5`, then an optional note and Enter. Each rating is one line
+appended to `assets/packs/<pack>.ratings.jsonl` (the env, the rating, the note, the number of
+turns, the date). The rating column of each stage's file is filled from that file.
+
+## What Step 0 added to the game
+
+The game could not play an env without an enemy. What changed, all in companions-loop:
+
+| Gap | Change |
+|---|---|
+| A level needed at least one enemy | a level with another objective may have none |
+| Victory was only "the enemies of the objective are dead" | a second kind of objective, **reach**: every listed companion stands on an exit cell in the same turn. An opened door needs no kind of its own: the exit is behind it |
+| Every level and the test harness assumed two companions | the number is read from the level |
+| No list of levels, no "next" | `--pack <name>` reads `assets/packs/<name>.json`: the envs in order, each with one line saying what it shows |
+| No way to record what the owner thinks | the rating prompt after a win, saved to `<pack>.ratings.jsonl` |
+
+The HTN word for the reach objective is the goal `everyoneReaches(?l)` of `../vocabulary.md`.
