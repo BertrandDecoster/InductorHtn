@@ -55,8 +55,8 @@ does today; it is updated as each milestone lands.
 | 9 | Bodies always block | `blockedLink(?from, ?to, bars(?e))`, `openLink`: open only when `?e` is rooted away from its `home` post. `crossLink`: `bringEnemyTo` out, then `stunAndChill` | two bodies never share a cell; a rooted enemy never moves | none | exists |
 | 10 | Stunned + chilled = rooted | `locationCombo(stunned, chilled, rooted)`, read by `landSkillTag`; `static(?x) :- hasTag(?x, rooted).` | the chill landing while the stun lasts roots the target for good | `tagStatus(stunned, stunned, 3)`, `tagStatus(rooted, rooted, 1000000)` | exists as data |
 | 11 | A carried location tag | `carriesLocationTag(?c, ?tag)`, `pool(?l, ?tag)` | the cells around the carrier count as the location tag for landing, reach and weakness; walls and void win | a radius (proposed 1) | **done**: read from `carriesLocationTag` (the enemy's `carries_zone`, a square of radius 1); a combo spreads over it and leaves it there (level `concept_carried_zone`) |
-| 12 | Doors with plates | `plateOpens(?p, ?d)`, `unlockDoor`: `opSynchronizeOnPlates` | a door opens in a turn where each of its plates has a body on it, and stays open | none | one door per level |
-| 13 | Doors with locks | `tagOpens(?lock, ?tag, ?d)`, `unlockDoor`: `opSynchronize`, each `useSkillOnTarget` | a lock is lit while it carries its tag; a door opens in a turn where all its locks are lit, and stays open | the skill tag's turns (proposed 2) | missing |
+| 12 | Doors with plates | `plateOpens(?p, ?d)`, `unlockDoor`: `opSynchronizeOnPlates` | a door opens in a turn where each of its plates has a body on it, and stays open | none | **done**: the intent's `combo.gates`, any number of doors (level `concept_doors`) |
+| 13 | Doors with locks | `tagOpens(?lock, ?tag, ?d)`, `unlockDoor`: `opSynchronize`, each `useSkillOnTarget` | a lock is lit while it carries its tag; a door opens in a turn where all its locks are lit, and stays open | the skill tag's turns (proposed 2) | **done**: a lock is an inert agent, lit while it carries its tag (level `concept_doors`: lit together the door opens, four turns apart it does not) |
 | 14 | The goal | `goals(defeat(ogre))`, `funWin(hasTag(ogre, dead))` | victory when the named targets are dead | none | **done**: the intent's `combo.objective` (level `concept_objective`) |
 | 15 | Enemies strike | not in the rules: a plan step can fail in the game | an enemy next to its target winds up and strikes; a downed or stunned one does not | the enemy's data | exists; the bug is fixed (a downed enemy's FSM is frozen) |
 
@@ -98,6 +98,8 @@ No model of the game is written on this side. The Python model that the first ve
   after it catch up. `crossLink` says the reverse (`enemiesFollow`, then `enemiesNotice`);
   `concept_carried_zone` uses the game's order.
 - A lock is an inert, heavy, named agent. The turn its tag lands counts as the first of its turns.
+- A lock is no enemy, so a skill that lights one tags the first agent in its way, whatever it
+  is: a companion standing between the caster and the lock is tagged instead.
 
 ## Lenses
 
