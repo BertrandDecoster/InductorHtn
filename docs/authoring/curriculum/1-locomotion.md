@@ -1,7 +1,8 @@
 # Stage 1. One companion, no enemy: locomotion
 
-**State (2026-11-12): played and rated by the owner (2 to 4). Envs 4, 5, 6, 8, 9 and 10 are
-being reworked from the notes** (see "The owner's ratings").
+**State (2026-11-12, second pass): envs 4, 5, 6, 8, 9 and 10 were reworked from the owner's
+notes and are not rated again. The six others keep their rating (3 or 4).** See "The owner's
+ratings".
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
@@ -52,6 +53,8 @@ stage.
 | Ice: who moves onto it keeps going until a wall stops it or it leaves the ice. A hole stops a slide before it. A teleport does not slide | NecroDancer ice | `locationCanApplyTag(?l, ice)` | zone `slide: -1` | exists |
 | A bridge lies over holes for a number of turns, then falls. Whoever stands on it then falls, and the level is lost | Into the Breach | `zoneLasts(?tag, ?n)` | zone `bridges`, `steps` | exists |
 | A skill rests for a number of turns after a use | every reference game | a cooldown | skill `cooldown` | exists |
+| **The attack** is an action of its own: it takes 1 heart from what stands on the next cell. A walk into something never hurts it | the owner, 2026-11-12 | not in the vocabulary yet | the second skill slot (`skill_slots: 2`), the builtin `attack` | **new** (second pass) |
+| A crate is pushed by a walk and has hearts (2): hit twice, it breaks | the owner's note on env 10 | not in the vocabulary yet | agent `walk_pushed`, `health` | **new** (second pass) |
 
 The consequence that matters for the levels: **a dash cannot choose where it stops.** It stops
 on a cell only if a wall, a body or a hole ends its line there. A teleport always stops on the
@@ -61,20 +64,21 @@ same cell.
 
 Each env has a builder in companions-loop (`tools/levels/build_<env>.js`) and tests in
 `tests/integration/CurriculumTest.cpp`: the script that wins with its number of turns, and the
-scripts the game refuses. Keys: `wasd` move, `f` then a direction uses the skill, `.` waits.
+scripts the game refuses. Keys: `wasd` move, `f` then a direction uses the skill, `x` then a
+direction attacks, `.` waits.
 
 | # | Env | What the player has to find | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|
 | 1 | `cur1_01_walk` | the way round a hole | 9 | walking into the hole | 3 |
 | 2 | `cur1_02_dash_holes` | the wide hole is crossed only from its edge | 3 | walking into a hole; dashing from one cell short | 3 |
 | 3 | `cur1_03_teleport_walls` | the way goes where the wall is 1 thick | 7 | teleporting at a wall 2 thick; teleporting from 2 cells before the thin wall | 3 |
-| 4 | `cur1_04_routes_dash` | with the dash, the north route (a hole 3 wide) | 5 | the dash at the south wall | 2 |
-| 5 | `cur1_05_routes_teleport` | the same map with the teleport: the south route (a wall 1 thick) | 6 | the teleport at the wide hole | 3 |
-| 6 | `cur1_06_dash_brake` | approach the exit from the side that has a wall behind it | 4 | dashing from the north or the south: it flies over the exit | 2 |
+| 4 | `cur1_04_routes_dash` | the hole in front of the start leads into a pocket (a dead end); the dash's way is the long one, north, over the hole 3 wide | 9 | the dash into the pocket: a wall ends it | not rated (was 2) |
+| 5 | `cur1_05_routes_teleport` | the same map with the teleport: the thin wall beside the start opens on a corridor that a hole 2 wide cuts (a dead end); its way is north, down through a thin wall into the pocket, and out through the pocket's east wall | 9 | the teleport into the pocket from the start; the corridor's hole; the hole 3 wide | not rated (was 3) |
+| 6 | `cur1_06_dash_brake` | the exit is straight ahead and the only move is to dash at it: the dash flies over. The way that stops on it is round by the east, where a wall stands behind the exit | 4 | walking (a hole); dashing over the exit, there and back | not rated (was 2) |
 | 7 | `cur1_07_teleport_exact` | each jump is cast from the one cell that is 2 away from a landing | 6 | a jump onto a hole or a wall: nothing happens | 4 |
-| 8 | `cur1_08_ice` | which wall to slide against (two ways) | 6 | walking into the hole before the ice | 2 |
-| 9 | `cur1_09_ice_teleport` | slide to the far wall, teleport back 2 onto the exit | 4 | sliding: it passes over the exit both ways | 2 |
-| 10 | `cur1_10_crate` | the teleport passes the crate | 5 | walking into the crate | 2 |
+| 8 | `cur1_08_ice` | a dash that lands on ice slides on: 6 cells, then 7. The dash is needed twice: over the hole before the first lake, and over the hole in the second | 4 | walking into the hole before the ice; walking onto the second lake: the slide stops at the hole's edge | not rated (was 2) |
+| 9 | `cur1_09_ice_teleport` | slide to the far wall, teleport back 2 onto the exit. The map is the same; the frame's legend and the goal now say that the exit lies on the ice | 4 | sliding: it passes over the exit both ways | not rated (was 2) |
+| 10 | `cur1_10_crate` | three things to do with the crate: teleport past it (5 turns), break it with two hits (8 turns), or push it, which ends with the crate on the exit | 5, or 8 | walking only: the crate is pushed onto the exit and stays in the way | not rated (was 2) |
 | 11 | `cur1_11_timed_bridge` | walk the bridge, keep the dash for the open hole | 7 (8 with a turn wasted) | dashing along the bridge first (the dash rests when the bridge falls); waiting 2 turns | 4 |
 | 12 | `cur1_12_exam` | dash, ice and holes together; par 5 | 5 (8 on foot where possible) | walking into the last hole | 4 |
 
@@ -82,28 +86,30 @@ Map sketches (`1` the companion, `X` the exit, `#` wall, `_` hole, `=` ice, `B` 
 crate):
 
 ```
-1 walk          2 dash_holes       3 teleport_walls   4 and 5 routes
-########        ############       ##########         ###########
-#1.._.X#        #1._..___.X#       #1.#..##X#         #1..___..X#
-#.#._..#        ############       ####...#.#         #.#######.#
-#......#                           ##########         #...#.....#
-########                                              ###########
+1 walk          2 dash_holes       3 teleport_walls
+########        ############       ##########
+#1.._.X#        #1._..___.X#       #1.#..##X#
+#.#._..#        ############       ####...#.#
+#......#                           ##########
+########
 
-6 dash_brake    7 teleport_exact   8 ice              9 ice_teleport
-#########       ########           #########          ########
-#1.....##       #1._..##           #1_====##          #1=====#
-#.####_##       ####__##           ##==#===#          #.=====#
-#...__X##       #####..#           ##======#          #.==X==#   (the exit is on ice)
-#.####_##       #####__#           ##=#=X###          #.=====#
-#......##       #####_X#           ##====###          #.=====#
-#########       ########           #########          ########
+4 and 5 routes       6 dash_brake    7 teleport_exact   8 ice
+#############        #######         ########           ###########
+#.....___...#        ##1####         #1._..##           #1._=====##
+#.#########.#        ##_####         ####__##           ########=##
+#1.__.#...X.#        ##X__.#         #####..#           #X===_==.##
+###########.#        ##_##.#         #####__#           ###########
+#....__.....#        ##....#         #####_X#
+#############        #######         ########
 
-10 crate        11 timed_bridge    12 exam
-#########       #############      ############
-#1..c..X#       #1.BBBB___.X#      #1.===__==.#
-#########       #############      ##########.#
-                                   ####X_.__..#
-                                   ############
+9 ice_teleport       10 crate        11 timed_bridge    12 exam
+########             #########       #############      ############
+#1=====#             #1..c..X#       #1.BBBB___.X#      #1.===__==.#
+#.=====#             #########       #############      ##########.#
+#.==X==#   (the exit is on ice)                         ####X_.__..#
+#.=====#                                                ############
+#.=====#
+########
 ```
 
 ## The owner's ratings (2026-11-12)
@@ -111,18 +117,18 @@ crate):
 Read from `companions-loop/assets/packs/curriculum1.ratings.jsonl`. The notes are the owner's
 words.
 
-| Env | Rating | The owner's note | What changes |
+| Env | Rating | The owner's note | What changed in the second pass |
 |---|---|---|---|
 | 1 walk | 3 | | nothing |
 | 2 dash_holes | 3 | | nothing |
 | 3 teleport_walls | 3 | | nothing |
-| 4 routes_dash | 2 | "the immediate route is the good one, the tricky route is the one i have to go out of my way" | the map is redrawn: the obvious route is the dead end |
+| 4 routes_dash | 2 | "the immediate route is the good one, the tricky route is the one i have to go out of my way" | the map is redrawn: what each skill opens at once is a dead end, and its way is the long one |
 | 5 routes_teleport | 3 | (left once without a win, then won in 11 turns) | redrawn with env 4: it is the same map |
-| 6 dash_brake | 2 | "the obvious route is the good one. The path to the right route should be a longer one" | redrawn: a longer approach to the braking wall |
+| 6 dash_brake | 2 | "the obvious route is the good one. The path to the right route should be a longer one" | redrawn: the exit is straight ahead and flown over; the braking wall is reached by the long way round |
 | 7 teleport_exact | 4 | | nothing |
-| 8 ice | 2 | "The teleport is useless. this is a standard "ice" level, but it does not use any dash/teleport meaningfully" | rebuilt around the dash on ice |
+| 8 ice | 2 | "The teleport is useless. this is a standard "ice" level, but it does not use any dash/teleport meaningfully" | rebuilt: "a dash on ice goes further than its length", the dash needed twice |
 | 9 ice_teleport | 2 | "Why does sliding on the exit work the previous game, but not this one. Otherwise, it's better, the teleport is used meaningfully" | the rule is the same in both (only the cell you stop on counts); in env 8 the exit was plain floor beside the ice, in env 9 it lies on ice, and the frame drew both the same. An exit on ice is now drawn as such |
-| 10 crate | 2 | "no different from a wall. I would have liked to hit it to destroy it. Multiple ways to solve the level" | the attack breaks a crate; two ways that cost a different number of turns |
+| 10 crate | 2 | "no different from a wall. I would have liked to hit it to destroy it. Multiple ways to solve the level" | the crate is pushed by a walk and broken by two hits; the teleport way costs 5 turns, the breaking way 8 |
 | 11 timed_bridge | 4 | "tight puzzle, dashing first will make you lose" | nothing |
 | 12 exam | 4 | | nothing |
 
@@ -136,8 +142,8 @@ are not answered.
 - **A floor that crumbles after one crossing.** The env's `max_weight` breaks a floor under
   whoever ends its move on it, at once, and that agent falls. A floor that holds once and
   breaks when left needs a new rule. Not added without the owner's word.
-- **A dash through a crate lane.** Env 10 has the teleport only; that a dash stops before a
-  body is shown by envs 4 and 6 with walls. A second env with the dash would be unwinnable.
+- **A dash through a crate lane.** Env 10 has the teleport and the attack; that a dash stops
+  before a body is shown by envs 4 and 6 with walls.
 
 ## Questions the stage is meant to answer
 
@@ -155,7 +161,9 @@ The owner's ratings and notes answer these. Nothing here is decided.
 ## What was checked, and what was not
 
 - Each env was played in the real game from key scripts, and the scripts are tests (`Curriculum1Test`,
-  13 tests, all pass). The env's own suites pass (32 of 32) with the new teleport.
+  13 tests, all pass). The env's own suites pass (33 of 33).
+- Second pass: the six reworked envs were replayed, their wins and their wrong ways are tests.
+  Env 6 is small (four dashes win it): whether its long way is long enough is the owner's to say.
 - **Not checked: whether any env is fun.** Only the owner's rating says that.
 - Several envs are very short (3 to 5 turns). They show one rule each; a low rating for "too
   trivial" is a useful answer.

@@ -1,7 +1,8 @@
 # Stage 2. Two companions, no enemy: cooperation
 
-**State (2026-11-12): played and rated by the owner (1 to 4). Envs 3, 5, 6 and 9 are being
-reworked from the notes** (see "The owner's ratings").
+**State (2026-11-12, second pass): envs 3, 5 and 6 were reworked from the owner's notes and are
+not rated again. The six others keep their rating (3 or 4); envs 2 and 9 were replayed with the
+door that crushes, with the same winning scripts.** See "The owner's ratings".
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
@@ -52,7 +53,7 @@ whose default is the old behaviour.
 | Rule | Borrowed from | HTN word it serves | Data | Exists or new |
 |---|---|---|---|---|
 | A gate opens **for good** in a turn where all its plates are held | Portal 2 | `plateOpens(?p, ?d)`, `opSynchronizeOnPlates` | level `combo.gates` | exists |
-| A door is open **only while** its plate is held. Let go, it closes once nobody stands in the doorway | Portal 2, Pico Park | `onPlate`, `leavePlate` ("the door locks unless another of its plates is held") | gate `whileHeld: true` | **new** (game) |
+| A door is open **only while** its plate is held. It closes the turn the plate is let go, and **crushes** what stands in the doorway: a crate or an enemy is destroyed, a companion is lost and the env with it (the owner's decision of 2026-11-12; it first waited for the doorway to clear) | Portal 2, Pico Park | `onPlate`, `leavePlate` ("the door locks unless another of its plates is held") | gate `whileHeld: true` | **new** (game) |
 | A door may need **any one** of its plates instead of all of them | (a plate on each side) | `plateOpens(?p, ?d)`, several per door | gate `needs: "any"` | **new** (game) |
 | A gate may be a **bridge**: holes that become floor | | `blockedLink(?a, ?b, hole)` | gate cells of kind `Hazard` | **new** (kit only; the game already opened any cell) |
 | **Walking into a crate pushes it** one cell, and the walker follows. A wall, a hole or a second crate behind it holds it, and the walker stays | Sokoban | `forceMove(?a, ?x, ?l)` | agent param `walk_pushed: 1` | **new** (env) |
@@ -67,8 +68,8 @@ Two things in this table differ from what `../vocabulary.md` says today, for the
 settle:
 
 - The vocabulary says a held plate's door "locks again when the plate is left". The game had
-  only gates that open for good. Both now exist. Envs 1, 6 and 8 use "for good"; envs 2, 3 and
-  5 use "only while held".
+  only gates that open for good. Both now exist. Envs 1 and 8 use "for good"; envs 2, 3 and
+  5 use "only while held"; envs 6 and 9 use both.
 - "An object that only two can push" has no word in the vocabulary. The envs' `.htn` files say
   so in a comment and coin nothing.
 
@@ -82,10 +83,10 @@ the tested winning script.
 |---|---|---|---|---|---|---|
 | 1 | `cur2_01_two_plates` | both in place | stand on both plates in the same turn | 9 | one plate, then the other | 4 |
 | 2 | `cur2_02_hold_door` | order | one holds, the other passes and holds the far plate, the first passes | 10 | the holder walks to the door: it closes in front of it | 4 |
-| 3 | `cur2_03_crate_plate` | role | push the crate onto the plate; both pass | 8 | a companion on the plate: the other passes, the holder is shut out | 2 |
+| 3 | `cur2_03_crate_plate` | role | push the crate onto the plate; both pass. The map is the same; the door now crushes | 8 | a companion on the plate: the other passes, the holder is shut out. The holder steps off while the other is in the doorway: crushed, defeat | not rated (was 2) |
 | 4 | `cur2_04_crate_hole` | role | push the crate into the hole and walk over it | 9 | walking into the hole | 4 |
-| 5 | `cur2_05_heavy_crate` | both acting | line up behind the heavy crate and push in the same turn, twice | 8 | one pushes, then the other: nothing moves | 1 |
-| 6 | `cur2_06_ledges` | both in place | Ann dashes over the wide hole to her plate, Bob teleports through the thin wall to his, in the same turn | 13 | Bob alone: his plate clicks, and his teleport does not pass the gate (2 thick) | 3 |
+| 5 | `cur2_05_heavy_crate` | both acting | line up behind the heavy crate and push in the same turn, twice. The plate lies at the end of the crate's lane: no companion can reach it, so only the crate holds the door | 12 | one pushes, then the other: nothing moves. One push together: the crate stops short of the plate, the door stays shut | not rated (was 1) |
+| 6 | `cur2_06_ledges` | order, then both in place | Bob teleports through the thin wall to his plate, which holds a door open; Ann goes through it and dashes over the wide hole to hers; both held, the gate opens for good. Ann comes back through the door, and only then Bob lets go | 17 | Ann without Bob: the door is shut. Bob lets go once the gate is open: Ann is shut behind his door. Bob lets go while she is in the doorway: crushed, defeat | not rated (was 3) |
 | 7 | `cur2_07_ice_bridge` | both acting, in a window | Bob freezes the lake (2 turns); Ann dashes across at once and holds the plate that lowers Bob's bridge | 14 | Ann walks on the ice, or Bob walks on his own ice: it melts under them and they are swept back | 4 |
 | 8 | `cur2_08_two_locks` | both acting | fire both bolts in the same turn (a lock is lit 1 turn) | 10 | one bolt, then the other | 3 |
 | 9 | `cur2_09_exam` | all of them | the heavy crate onto its plate (the door stays open), then a ledge for each | 14 (the par) | Bob alone: his teleport does not pass the door (2 thick) | 4 |
@@ -103,11 +104,11 @@ door, `c` crate, `C` heavy crate, `L` lock, `B` bridge that is down, `X` exit):
 
 5 heavy crate       6 a ledge for each      7 a bridge of ice   8 two locks
 ##########          #############           ############        ###########
-#12C.P#XX#          #1.___P######           #1..~~~~.PX#        #1...L#####
-#.....D..#          #.###########           #2..BBBB..X#        #.....D.XX#
-##########          #......GG.XX#           ############        #2...L#####
-                    #.###########                               ###########
-                    #2.#P########
+#12C.P####          #1....D.___P#           #1..~~~~.PX#        #1...L#####
+#..#######          #.###########           #2..BBBB..X#        #.....D.XX#
+#.....DXX#          #2.#P########           ############        #2...L#####
+##########          #.###########                               ###########
+                    #......GG.XX#
                     #############
 
 9 exam
@@ -127,17 +128,17 @@ door, `c` crate, `C` heavy crate, `L` lock, `B` bridge that is down, `X` exit):
 Read from `companions-loop/assets/packs/curriculum2.ratings.jsonl`. The notes are the owner's
 words.
 
-| Env | Rating | The owner's note | What changes |
+| Env | Rating | The owner's note | What changed in the second pass |
 |---|---|---|---|
 | 1 two_plates | 4 | | nothing |
-| 2 hold_door | 4 | | replayed with the door that closes at once |
+| 2 hold_door | 4 | | replayed with the door that closes at once: the same script wins |
 | 3 crate_plate | 2 | "bad, the door remains open because someone is on the way? I can see a way to make it natural (someone holds the door) but it's not great anyways" | the rule changes: a held door closes the turn its plate is let go, and crushes the body in the doorway |
 | 4 crate_hole | 4 | "fill the hole = good" | nothing |
-| 5 heavy_crate | 1 | "I succeeded without using the heavy crate at all (with the same bad way of "door doesn't close if someone walks")" | the door rule, then the map: the plate is only reached by pushing the heavy crate together |
-| 6 ledges | 3 | "good idea, it's just too trivial" | a harder map: the two ledges are not side by side and the order matters |
+| 5 heavy_crate | 1 | "I succeeded without using the heavy crate at all (with the same bad way of "door doesn't close if someone walks")" | the door rule, then the map: the plate is only reached by the heavy crate, pushed together |
+| 6 ledges | 3 | "good idea, it's just too trivial" | a harder map: Ann's ledge is behind the door that Bob's plate holds, and Bob lets go only once she is back |
 | 7 ice_bridge | 4 | | nothing |
 | 8 two_locks | 3 | | nothing |
-| 9 exam | 4 | | replayed with the door that closes at once |
+| 9 exam | 4 | | replayed with the door that closes at once: the same script wins, on par |
 
 What the ratings answer of the questions below: 2 (a door held only while its plate is held
 must close at once: a body in the doorway does not keep it open); 6 (env 4 is a 4, it stays).
@@ -177,8 +178,11 @@ The owner's ratings and notes answer these. Nothing here is decided.
 
 - Each env was played in the real game from key scripts, and the scripts are tests
   (`Curriculum2Test`, 10 tests, all pass). The new gate rules have unit tests
-  (`ComboRulesTest.AGate*`). The env's suites pass (32 of 32) with the pushes; the game's
-  suite has the same 12 known failures as before the curriculum (900 tests).
+  (`ComboRulesTest.AGate*`). The env's suites pass (33 of 33); the game's suite has the same
+  12 known failures as before the curriculum (915 tests).
+- Second pass: the owner's door trick (a companion in the doorway keeps the door open) is
+  a test that loses, in env 3. Env 5 is now a single forced step (nothing else can be done with
+  the crate): it shows the rule and asks for no choice.
 - **Not checked: whether any env is fun.** Only the owner's rating says that.
 - The exam's par (14) is the best script found by hand, not a proven minimum.
 - Not checked: the Unreal side. The game's build copies its headers and libraries to the
