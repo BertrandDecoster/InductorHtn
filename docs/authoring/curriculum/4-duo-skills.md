@@ -1,36 +1,59 @@
 # Stage 4. Two companions, one skill of several effects each
 
-**State (2026-11-12, third pass): a brief for the owner's approval. Nothing of it is built.**
-The pack `curriculum4` still holds the first build (eight envs, rated 2 or 3, described under
-"The first build"), with the skills renamed: the charge is Ann's **dash**, the blink Bob's
-**teleport**. The brief below replaces envs 1 to 4, 6, 7 and the exam; env 5 stays.
+**State (2026-11-12, third pass): a brief for the owner's approval, revised once the same day
+after it was checked against the game. Nothing of it is built.** The pack `curriculum4` still
+holds the first build (eight envs, rated 2 or 3, described under "The first build"), with the
+skills renamed: the charge is Ann's **dash**, the blink Bob's **teleport**. The brief below
+replaces envs 1 to 4, 6, 7 and the exam; env 5 stays.
 
 ## The brief (for approval)
+
+### What the check of the first version found
+
+The first version of this brief was read against the env's code and played against the real
+game before approval. What changed because of it:
+
+| Found | How | What it changes below |
+|---|---|---|
+| **A held door crushes an enemy too**, and the first exam is won that way: Ann draws the warden back to the door Bob holds, Bob steps off the plate, the warden is crushed. No stun is used | played; `Curriculum4Test.AHeldDoorCrushesAnEnemy` (companions-loop) | env 2 rests on a tested rule; the exam's last enemy must not reach the door (or it is a second way: question 6) |
+| **The door closes as the turn ends, after the enemies moved.** So the plate is let go in the turn the enemy **steps into** the doorway: when it is still drawn one cell before it, with its mark pointing in. An enemy that moves one turn in two is still in the doorway the turn after. A turn early, the door closes in front of it and nothing is lost | the same test | env 2's row says which turn; rule 5 |
+| **An open held door is drawn as plain floor.** The header says "door: OPEN (while held)", and nothing says that it crushes, or when | the frame the game prints | rule 5 |
+| **Between two companions the watcher narrows on the closest one, and of two equally close on the one it already had.** The first version said it turns to whoever hit it | `TestAWatcherBetweenTwoKeepsItsNarrowViewOnTheOneItHad` (the env) | env 3 has two ways, and neither has a step in the same turn |
+| **Bob's teleport passes the watcher's body.** In a straight corridor he lands behind it and stuns it, hits, and does it again: a win alone. "Alone, a companion is always on the side it looks at" was false for Bob | the env's teleport rule (through any body), read, not played | env 3 is redrawn: the watcher holds its post in a nook, with a wall behind it on Bob's line |
+| Two sketches contradicted their text: in env 2 Ann stood on the corner under the exit and the guard in a dead end; in env 1 the dash from Ann's start left the rock one cell short of the plate, and a second dash put it on | read | both redrawn; the rows now have one width |
+| **Bob's stun was used by no env**, and the first exam's "both hit in the same stun" was dropped. It was the one step that a rule forces into one turn | read | a new env 4, `one_stun` |
+| The two searches were nearly one: "one companion alone, the other only walks" is "the other's skill is never used", minus the attack | read | one search per skill |
+| The pack's titles and goal lines on screen still said "charge", "blink" and "exactly 2 cells" (the envs were not rebuilt after the builders changed) | the frame | rebuilt (companions-loop `6c5e02a`); nothing to decide |
 
 ### What the ratings ask, and the rules for every env of this stage
 
 From the owner's notes on the first build:
 
-1. **No env is won by one companion** (envs 1 to 4 were: "the level can be soloed"). The
-   proof is a test: a search over one companion's orders, the other only walking or waiting
-   (no skill, no attack), up to the par plus 6 turns, finds no win. Both ways round.
-2. **Every skill is needed** (env 6: "are the skills supposed to be mandatory? I just aggroed
-   and went around"). The proof is a test too: the same search with one skill never used
-   finds no win.
-3. **A step the two do in the same turn, or one right after the other** (`../game-design.md`
-   G5).
-4. **The obvious first move is not the way** (stage 1's lesson: envs 4 and 6 rated 2 for it,
+1. **No env is won without both skills.** Envs 1 to 4 were soloed ("the level can be soloed"),
+   and env 6 was won without the dash ("are the skills supposed to be mandatory? I just
+   aggroed and went around"). The proof is a test, one search per skill: over both
+   companions' orders, with that skill never used, up to the par plus 6 turns, no win is
+   found. A companion that wins alone does not use the other's skill, so this covers "no
+   companion wins alone" too. **The owner's note on env 6 is a question, not a rule: whether
+   every env must need each skill is question 4.**
+2. **A step the two do in the same turn, or a role one holds while the other acts**
+   (`../game-design.md` G5: "both companions stand on a plate, or one does X and, within a
+   frame or two, the other does Y"). Each env's row says which of the two it has. Only env 4
+   has a step that a rule forces into one turn.
+3. **The obvious first move is not the way** (stage 1's lesson: envs 4 and 6 rated 2 for it,
    env 11 a 4 for "dashing first will make you lose").
-5. **What can kill you is on screen.** A door open only while its plate is held is drawn apart
-   from a gate, and its HUD line says it crushes when let go (the exam: "how can i solve it?
-   the door kills me?").
+4. **What can kill you is on screen.** A door open only while its plate is held is drawn as a
+   door when it is open too (today its cells are plain floor). Its HUD line says: "closes
+   when the plate is let go, as the turn ends: what stands in it is crushed". This is the
+   only change to the game in this brief (the exam: "how can i solve it? the door kills
+   me?").
 
 ### The pair of skills, under the third pass's rules
 
 | Skill | What one use does | What it is needed for here |
 |---|---|---|
-| **Ann's dash** | up to 3 cells in a line, over holes (2 wide at most), through Bob; what stops it (an enemy, a thing) is pushed 2 cells back, and an enemy is provoked: it goes after Ann. Rests 2 turns | crossing a hole 2 wide; moving a rock (a walk does not); drawing an enemy that notices nobody |
-| **Bob's teleport** | 2 cells, else 1, through anything; the four cells around where he lands are electrified (an enemy stunned 1 turn, a lock lit). Rests 2 turns | crossing a wall 1 thick; lighting a lock behind walls |
+| **Ann's dash** | up to 3 cells in a line, over holes (2 wide at most), through Bob; what stops it (an enemy, a thing) is pushed 2 cells back, and an enemy is provoked: it goes after Ann. Rests 2 turns | crossing a pit 2 wide (envs 3, 4); moving a rock (a walk does not; env 1); drawing an enemy that notices nobody (env 2) |
+| **Bob's teleport** | 2 cells, else 1, through anything (a wall, a body); the four cells around where he lands are electrified (an enemy stunned 1 turn, a lock lit). Rests 2 turns | crossing a wall or a closed door 1 thick (envs 2, 3); lighting a lock behind a wall (env 1); the stun (env 4) |
 
 Why there were a blink and a teleport, a charge and a rush (the owner's question): they were
 the same motions with other effects. The blink was the exact teleport with an electrified
@@ -47,59 +70,92 @@ Since the third pass the env has two motions, and a skill is a motion plus its e
 | One holds the enemy's attention, the other strikes it from behind | World of Warcraft: Backstab "must be used from behind the target"; the enemy attacks whoever holds its threat | <https://vanilla-wow-archive.fandom.com/wiki/Backstab>, <https://warcraft.wiki.gg/wiki/threat> |
 | Push an enemy into a hazard | Into the Breach | <https://www.ludo.guide/guide/into-the-breach/game-mechanics> (stage 1) |
 | A door that closes on whoever stands in it | the owner, 2026-11-12 (stage 2) | |
+| Two hits in the one turn a stun leaves | the first build's exam (its last room) | **no source game checked** |
 
 ### The envs
 
-Sketches only: the cells are fixed in the build, until the two searches above pass. `1` Ann,
+Sketches only: the cells are fixed in the build, when the search of rule 1 passes. `1` Ann,
 `2` Bob, `e` an enemy, `r` a rock, `p` `q` plates, `L` a lock, `G` a gate (open for good),
 `D` a door open while its plate is held, `_` a pit, `X` the exit.
 
-| # | Env (new name) | Idea | The way | Same turn | What must not work |
+| # | Env (new name) | Idea | The way | Same turn, or a held role | What must not work |
 |---|---|---|---|---|---|
-| 1 | `cur4_01_two_keys` (replaces 1 and 4) | the gate needs **three things in one turn**: the plate `p`, the plate `q`, the lock `L`. Two companions: the third is the rock | Ann's dash sends the rock onto `p`, from the one side that lines it up (the side she starts on pushes it into a corner). Ann stands on `q`; Bob teleports through the wall next to `L` | Ann on `q` the turn Bob's landing lights `L` | Ann alone: no light. Bob alone: the rock does not move for a walk. The rock pushed the wrong way (restart). Bob lighting `L` while Ann is off `q`: the light lasts one turn, nothing opens |
-| 2 | `cur4_02_crushing_door` (replaces 2, 6 and 7) | a guard (99 hearts) stands in the corner of the only corridor to the exit and **notices nobody**. Only the crush of a held door beats it | Ann dashes at it from the corridor: provoked, it goes after her. She runs back through the door `D`, which Bob holds from `q`. The turn the guard is in the doorway, Bob steps off: crushed. Bob holds `D` again for Ann, then comes through the closed door by the teleport | Bob lets go of `q` the turn the guard is in the doorway, not the turn Ann is | Bob alone: nothing moves the guard; the corner leaves no landing past it. Walking into its sight: it does not notice. Letting go a turn early (Ann crushed: defeat) or late (it follows Ann into the dead end, and bumps her). Both on Ann's side with the door shut: only the teleport passes |
-| 3 | `cur4_03_two_sides` (replaces 3) | the watcher (2 hearts) of stage 3, in a corridor. Its west side is reached only by Ann's dash (over a pit 2 wide), its east side only by Bob's teleport (through a wall). **Alone, a companion is always on the side it looks at** | one shows himself on its row: it looks at him for good. The other comes from the other side unseen and hits. Hurt, it searches again, sees the hitter beside it and looks at it: now the first one hits | the second hit the turn after the first, before the watcher bumps the one it looks at | each alone: it looks at the only side they can reach, and a hit from there does nothing. Waiting after the first hit: it bumps the hitter |
-| 4 | `cur4_05_each_its_room` (kept, rated 3) | two rooms, a plate in each, held in the same turn | as built | both plates | as built |
-| 5 | `cur4_09_exam` (replaces `cur4_08_exam`; a new name, since its rating was of another env) | envs 1, 2 and 3 in a row: the two keys open the hall, the crushing door clears the corridor, the watcher at its end | | three | each part's own |
+| 1 | `cur4_01_two_keys` (replaces 1 and 4) | the gate needs **three things in one turn**: the plate `p`, the plate `q`, the lock `L`. Two companions: the third is the rock | Ann walks above the rock and dashes down: it lands on `p`. She stands on `q`. Bob teleports through the hall's wall and lands next to `L` | **held role**: Ann stands on `q`, and waits there, until Bob's landing lights `L`. Not a timed step: she can wait as long as he needs | the dash from where Ann starts (she is on the rock's row): the rock ends against the east wall, where no dash moves it back (restart). Bob lighting `L` while Ann is off `q`: the light lasts one turn, nothing opens. Bob in the room on a plate: nobody lights `L` |
+| 2 | `cur4_02_crushing_door` (replaces 2, 6 and 7) | a guard (99 hearts) stands on the corner of the only corridor to the exit and **notices nobody**. Only the crush of a held door beats it | Ann dashes at it: provoked, it goes after her. She walks back through the door `D`, which Bob holds from `q`. **The turn the guard steps into the doorway** (drawn one cell before it, its mark pointing in), Bob steps off `q`: the door closes as the turn ends, on the guard. Bob holds `D` again for Ann, then comes through the closed door by the teleport | **same turn**: Bob steps off `q` in the turn the guard steps in. With a guard that moves every turn it is one turn exactly, and it is also the turn Ann steps out of the doorway. With one that moves one turn in two there are two turns (the build picks; I would start with every turn) | Bob alone: nothing moves the guard, and his teleport finds no cell past it (a wall behind it, the corridor on a diagonal). Walking into its sight: it does not notice. Letting go a turn early: Ann is in the doorway, crushed, defeat. A turn late: it is through, and bumps Ann in the dead end. Both on the exit's side with the door shut: only the teleport passes. To check in the build: the guard drawn onto `q` holds the door with its own body |
+| 3 | `cur4_03_two_sides` (replaces 3) | the watcher (2 hearts) of stage 3 **holds its post** in a nook: a wall behind it on Bob's line, a wall behind it on Ann's. Its north side is reached only by Ann's dash (a pit 2 wide), its east side only by Bob's teleport (a wall) | **two ways.** (a) Ann dashes in and stays next to it: its narrow view is on her. Bob hits it from the east, twice: both are next to it, so it keeps the one it had. (b) Ann shows herself from the top of the column and stays there. Bob hits once: it turns on him, the closest. Ann dashes in and hits it from the north | **held role**, no step in the same turn: one stays in its narrow view while the other hits | each alone: Ann is always in the narrow view she caused. Bob, with Ann out of sight: it narrows on him as he lands, and his hits do nothing; his teleport cannot pass it (a wall behind it). A straight corridor (the first version): Bob jumps through it and wins alone |
+| 4 | `cur4_04_one_stun` (new; the first exam's last room) | the warden (2 hearts) is **hurt only while stunned, and a stun leaves the time for one hit each**. It sees within 3 cells (a wall hides Bob), and its bump takes both of a companion's hearts | Bob comes through the wall, Ann over the pit, **in the same turn**: both land next to it, stunned by Bob's landing. The turn after, both hit: beaten before it wakes | **same turn, forced by a rule**: the two landings in one turn, then the two hits in the next. The one movement rule lands a dash and a teleport together | Bob alone: one hit, then it wakes on him in a dead end, his teleport resting. Ann alone: no stun, nothing hurts it. Ann a turn early: noticed and bumped, a pit behind her. Ann a turn late: her hit lands on a warden that woke |
+| 5 | `cur4_05_each_its_room` (kept, rated 3) | two rooms, a plate in each, held in the same turn | as built | **held role**: both plates | as built. The search of rule 1 runs on it too; if it fails, it is redrawn |
+| 6 | `cur4_09_exam` (replaces `cur4_08_exam`; a new name, since its rating was of another env) | envs 1, 2 and 4 in a row: the two keys open the hall, the crushing door clears the corridor, the warden of one stun at its end. The watcher stays out: it holds a nook, and a fourth part makes the exam long | | two | each part's own; and the warden must not be able to walk back into the held door (the first exam is won that way), unless question 6 says it may |
 
 ```
-1 two_keys (sketch)        2 crushing_door (sketch)     3 two_sides (sketch)
-###############            ##########                   ##############
-#1..r..p#######            #######X##                   #1.__....e..#.2#
-#.......#..L.##            #######.##                   ##############
-#..q....G....X#            #2q.D..1e##
-#########..####            #.########
-#########...2##            ##########
-###############
+1 two_keys (sketch)        2 crushing_door (sketch)     3 two_sides (sketch)     4 one_stun (sketch)
+################           ##########                   ###########              ###########
+#.......########           ######XX##                   #1...######              #1__.e.#.2#
+#1...r..#.L....#           #######.##                   ####_######              ###########
+#.......G....XX#           #2q.D.1e##                   ####_######
+#.q..p..########           #.########                   ####.######
+#########.2.####           ##########                   ####e..#.2#
+################                                        ###########
 ```
+
+What the sketches are drawn to show:
+
+- **1.** Ann starts on the rock's row. Dashing right sends the rock 2 cells east, against the
+  wall: nothing pushes it west again. From the cell above it, the dash sends it 2 cells down,
+  onto `p`. Bob teleports up through the hall's south wall and lands under `L`.
+- **2.** The guard is on the corner under the corridor. Bob's plate and the cells behind him
+  are the dead end.
+- **3.** The watcher sees its column and its row. Ann is seen when she steps on the top of
+  the column; Bob when he lands east of the wall.
+- **4.** Ann is 4 cells from the warden, out of its notice; her dash lands her next to it.
+  Bob's landing cell is the dead end between the warden and the wall he came through.
 
 ### Questions this stage is meant to answer
 
-1. Is a step in the same turn (envs 1 and 3) more fun than a division of roles (env 2: one
-   lures, one times the door)?
+1. Is a step in the same turn (envs 2 and 4) more fun than a role held while the other acts
+   (envs 1, 3 and 5)?
 2. Is the crush of a held door a puzzle, or a trick? (The owner's 2026-11-12 rule; env 2 rests
    on it.)
-3. The watcher in a duo: does "one holds its gaze" read on screen without being told?
-4. Each env has one way. Stage 1's crate (three ways) was asked for ("Multiple ways to solve
-   the level"); a second way per env is for the pack's next envs, once these are rated.
+3. The watcher in a duo: does "one stays in its narrow view" read on screen without being
+   told?
+4. **Must every env need each skill, or only both companions?** If each skill must be needed
+   in each env, most envs keep a pit or a wall that only one skill passes (see below). If
+   only both companions must be needed, the pits and walls can go, and a skill is then the
+   short way, not the only one.
+5. Each env has one way, env 3 two. Stage 1's crate (three ways) was asked for ("Multiple ways
+   to solve the level"); a second way per env is for the pack's next envs, once these are
+   rated.
+6. In the exam, may the last enemy be drawn back into the held door? It needs both companions
+   (one draws, one lets go), and it skips the stun.
 
 ### Stated plainly, before approval
 
-- **Envs 1 and 3 make each skill needed by the map** (a rock no walk moves, a pit, a wall).
+- **Envs 1, 3 and 4 make a skill needed by the map** (a rock no walk moves, a pit, a wall).
   That is the "dash ledge" and "teleport ledge" of `three_paths` again, the thing the
-  curriculum was started to check. Env 2 makes the dash needed by a rule (only a provoke moves
-  the guard), which is closer to what the owner asked.
-- **The searches are new work.** The game has no copy of its whole state: the env saves
+  curriculum was started to check. Two needs come from a rule: env 2's dash (only a provoke
+  moves the guard) and env 4's teleport (only its stun lets the warden be hurt). The other
+  skill of each is needed by the map: in env 2 the teleport passes the door Bob held, in
+  env 4 the dash crosses the pit. Question 4 is about this.
+- **Env 4 closes Bob's second stun with numbers and a dead end**: a bump of 2 on 2 hearts, a
+  landing cell he cannot leave while the teleport rests. The rule (one hit each per stun)
+  makes two companions the fast way; the room makes them the only way. If the search finds
+  Bob winning alone, the room changes.
+- **Env 3's watcher is no threat**: it holds its post, so it bumps nobody. It has to: a
+  watcher that walks leaves the nook, and Bob's teleport then passes it. It is a puzzle
+  about its two states, not a fight.
+- **Env 3 was checked at the level of the rule, not played**: the test shows what the
+  watcher does between two companions, in an arena. That its narrow view still guards it
+  while it is stunned is read in the code, not played. No duo level with a watcher exists.
+- **Env 1's "same turn" is a wait.** Three things in one turn is true, and Ann can stand on
+  `q` for as long as Bob needs. Its puzzle is the rock's side.
+- **The search is new work.** The game has no copy of its whole state: the env saves
   snapshots, the gates live in the game. A test helper that copies both is needed before the
-  first env is built. If it costs too much, the fallback is a script for every solo route I
-  can think of, which proves less.
-- **Env 3 has two risks the search will show:** Bob's landing next to the watcher stuns it
-  (does a stunned watcher still notice him?), and Ann's dash pushes it 2 cells (along the
-  corridor, towards Bob's side). If either gives a solo win, the map changes, not the rule.
+  first env is built. If it costs too much, the fallback is a script for every route without
+  one skill that I can think of, which proves less.
 - Env 2's guard has 99 hearts so that only the crush beats it; whether a "door that kills" an
   enemy is fun is question 2.
-- Nothing here changes a rule of the env or the game except the drawing of the held door
-  (rule 5).
+- Nothing here changes a rule of the env or the game except the drawing of the held door and
+  its HUD line (rule 4).
 
 ## The first build (2026-11-12)
 
@@ -259,6 +315,12 @@ What the notes ask:
   doorway that turn is crushed, and Bob cannot walk after her. The owner's play was not
   recorded beyond the rating, so which of the two happened is not known. The frame does not
   warn that a held door will close.
+- **Found after the ratings: the exam has a way without the stun.** Ann walks through the
+  held door, the warden notices her and follows her back, and Bob steps off the plate the
+  turn it steps into the doorway: "Warden is crushed by the door", a win in 21 turns
+  (`Curriculum4Test.AHeldDoorCrushesAnEnemy`). The warden moves one turn in two, so the turn
+  after works too. The goal line says "only while stunned is it hurt", and the door does not
+  ask.
 
 ## What differs from the plan
 

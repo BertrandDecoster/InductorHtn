@@ -82,7 +82,7 @@ direction attacks, `.` waits.
 | 7 | `cur1_07_teleport_exact` ("WHERE TO TELEPORT FROM") | each jump that gains ground is cast from the one cell that is 2 away from a landing | 6 | a jump onto a hole (it does not swallow here): it lands 1 short; onto a wall with a hole before it: nothing happens | not rated (was 4) |
 | 8 | `cur1_08_ice` | a dash that lands on ice slides on: 6 cells, then 7. The dash is needed twice: over the hole before the first lake, and over the hole in the second | 4 | walking into the hole before the ice; walking onto the second lake: the slide stops at the hole's edge | not rated (was 2) |
 | 9 | `cur1_09_ice_teleport` | slide to the far wall, teleport back 2 onto the exit. The map is the same; the frame's legend and the goal now say that the exit lies on the ice | 4 | sliding: it passes over the exit both ways | not rated (was 2) |
-| 10 | `cur1_10_crate` | three things to do with the crate: teleport past it (5 turns), break it with two hits (8 turns), or push it, which ends with the crate on the exit | 5, or 8 | walking only: the crate is pushed onto the exit and stays in the way | not rated (was 2) |
+| 10 | `cur1_10_crate` | three things to do with the crate: teleport past it (3 turns with three teleports; the tested script walks more and takes 5), break it with two hits (8 turns), or push it, which ends with the crate on the exit | 5, or 8 (3 is possible) | walking only: the crate is pushed onto the exit and stays in the way | not rated (was 2) |
 | 11 | `cur1_11_timed_bridge` | walk the bridge, keep the dash for the open hole | 7 (8 with a turn wasted) | dashing along the bridge first (the dash rests when the bridge falls); waiting 2 turns | 4 |
 | 12 | `cur1_12_exam` | dash, ice and holes together; par 5 | 5 (8 on foot where possible) | walking into the last hole | 4 |
 
@@ -183,6 +183,10 @@ has its detail). For this stage:
   none under 6. Env 9: 3 turns (a slide, then two teleports). Env 10: 3 turns, **three
   teleports** (over the crate in the second), not the 5 its row says: the tested script walks
   more. Both were so before this pass (the landings are free cells).
+- **The words on screen were stale until the envs were rebuilt** (companions-loop `6c5e02a`,
+  after the third pass): env 7 still showed "THE TELEPORT IS EXACT" and "exactly 2 cells, or
+  nothing", env 3 "exactly 2 cells". Their titles and goal lines now say what the teleport
+  does.
 
 ## Not built
 

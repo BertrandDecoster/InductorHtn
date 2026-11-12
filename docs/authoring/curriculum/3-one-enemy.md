@@ -3,7 +3,7 @@
 **State (2026-11-12, third pass): 21 envs (the burrower, env 16, is removed). To rate: envs
 4 to 12 (as before), and envs 7, 13, 14, 21 and 22, whose play changed** (the charger and the
 lunge are dashes, the lunger rests 2, every wind-up is drawn, env 21 is rebuilt for the
-watcher's two modes). See "The third pass".
+watcher's two states, its broad view and its narrow view). See "The third pass".
 After the second ratings: envs 1 to 3 and 13 to 22 were rated (1 to 4);
 envs 4 to 12, replayed with companions first and the attack, are not rated again.** See "The
 second ratings". The first ratings (2 to 3) are under "The owner's ratings".
@@ -79,7 +79,7 @@ on an agent ("params"), so adding one changes no file format.
 | A tag that stuns for N turns | | `tagStatus(?tag, stunned, ?n)` | level rules | exists |
 | **Hurt only when...**, as one list on the enemy: it has a status, it carries a tag, it does **not** carry a tag (a shell), it stands on a location's tag, it is in a state (resting), it has not noticed anyone, it is more than N cells from its post. Any one is enough | the plan's list of conditions | not in the vocabulary yet | agent params `hurt_when.status.<s>`, `hurt_when.tag.<t>`, `hurt_when.no_tag.<t>`, `hurt_when.zone.<t>`, `hurt_when.state.<S>`, `hurt_when.unaware`, `hurt_when.off_post` (N) | **new** (env, second pass) |
 | **It sees only ahead of it.** Nothing beside or behind it is noticed. The frame draws where it looks (`<<`, `>>`, `^^`, `vv`) | stealth games | not in the vocabulary yet | agent param `sight_facing` | **new** (env, second pass); no env uses it since the third pass |
-| **The watcher, two modes.** Searching, it sees along its row and its column (behind it too; nothing on a diagonal). Seeing a companion, it **looks** that way for good: its facing is locked, it sees that one line ahead only, and a hit from that side does nothing. A hit from another side hurts it and sends it back to searching, where it sees its attacker beside it and looks at it. The frame draws where it looks; its HUD line says "searching" or "looks left (a hit from there does nothing)" | the owner, 2026-11-12 | not in the vocabulary yet | agent params `watches`, `looks` (its state) | **new** (env, third pass) |
+| **The watcher, two states: broad view and narrow view** (the owner's names). In its broad view it sees along its row and its column (behind it too; nothing on a diagonal). Seeing a companion, its **narrow view** is that way for good: its facing is locked, it sees that one line ahead only, and a hit from that side does nothing. A hit from another side hurts it and sends it back to its broad view, where it sees its attacker beside it and narrows on it. The frame draws the cell it faces; its HUD line says "broad view (sees its row and its column)" or "narrow view left (a hit from there does nothing)" | the owner, 2026-11-12 | `broad_view`, `narrow_view` (the owner's names, 2026-11-12; not in `vocabulary.md` yet: no ruleset uses them) | agent params `watches`, `narrow_view` (its state) | **new** (env, third pass) |
 | **It does not walk after its target** (it still uses its skill from where it stands) | lunger, spitter | not in the vocabulary yet | agent param `holds_post` | **new** (env, second pass) |
 | **It rests N turns after its skill** | lunger | not in the vocabulary yet | agent param `skill_recovery` | **new** (env, second pass) |
 | **Its skill does not reach closer than N cells** | spitter | not in the vocabulary yet | agent param `skill_min_range` | **new** (env, second pass) |
@@ -158,7 +158,7 @@ Built in the second pass (2026-11-12), from the list that was "not built". None 
 | 18 | `cur3_18_only_on_ice` | stone, 2 hearts; you have 2 | walks at you. Hurt only while it **stands on ice**, and it slides across ice | stand where its slide ends: your body stops it on the ice. Two hits | 7 | one cell back: it slides off the ice, nothing hurts it | **3** |
 | 19 | `cur3_19_shell` | snail, 2 hearts; you have 2 | walks at you. Hurt only **without its shell** | the pick (range 2, rests 3) breaks the shell for good; then it is a walker: hit on its rest and before its step | 7 | the attack alone: nothing | **3** |
 | 20 | `cur3_20_off_post` | sentinel, 2 hearts; you have 2 | notices within 3, gives up beyond 4 and walks back. Hurt only **more than 2 cells from its post** (its ground is drawn) | draw it one step past its ground and wait there | 13 | fighting it on its ground: nothing, and it bites. Running: it is back on its post | **3** |
-| 21 | `cur3_21_from_behind` ("THE WATCHER", rebuilt in the third pass) | watcher, 2 hearts; you have 1 | **two modes**: searching, it sees 6 cells along its row and its column; seeing you, it looks your way for good and walks at you (a bump: 1 heart), and that side is guarded. Hit from another side, it searches again. An open room 5 by 7 | be seen on its row, step up off it; it walks to where you were, looking left: hit it from above. It searches again, so bait it once more from the far end of its row, step up, and hit it from above when it comes | 17 | hitting the side it looks at: its guard takes it, and it bumps you; waiting on its path while it searches: it sees you above it, turns, bumps you | not rated (was **2**: the old watcher) |
+| 21 | `cur3_21_from_behind` ("THE WATCHER", rebuilt in the third pass) | watcher, 2 hearts; you have 1 | **two states**: in its broad view it sees 6 cells along its row and its column; seeing you, its narrow view is your way for good and it walks at you (a bump: 1 heart), and that side is guarded. Hit from another side, it is back to its broad view. An open room 5 by 7 | be seen on its row, step up off it; it walks to where you were, its narrow view to the left: hit it from above. It is back to its broad view, so bait it once more from the far end of its row, step up, and hit it from above when it comes | 17 | hitting the side of its narrow view: its guard takes it, and it bumps you; waiting on its path while it is in its broad view: it sees you above it, turns, bumps you | not rated (was **2**: the old watcher) |
 | 22 | `cur3_22_exam` | lunger, ember, spitter | two rooms; the three of envs 13, 17 and 14, met one after the other. The lunger rests 2 and the spit is drawn (third pass) | bait the lunger, meet the ember at the pool's edge, reach the spitter through the pool, off its lines | 33 | up the spitter's row: shot | not rated (was **4**) |
 
 Stated plainly, before the owner plays them:
@@ -171,9 +171,9 @@ Stated plainly, before the owner plays them:
 - **Env 19 is env 10 with a shell instead of a stun**: the skill opens the enemy for good, and
   the fight stays to be fought.
 - **Env 21 has a still watcher.** A watcher that walks a round, whose back has to be timed,
-  was not built. (Second pass. The third pass rebuilt env 21 for the watcher's two modes.)
+  was not built. (Second pass. The third pass rebuilt env 21 for the watcher's two states.)
 - Being hit does not make an enemy notice its attacker: the watcher takes both hits without
-  turning. (Second pass. The third pass's watcher searches again when hurt.)
+  turning. (Second pass. The third pass's watcher is back to its broad view when hurt.)
 - An enemy's wound-up skill is not called off: a spit already wound up hits a companion that
   has stepped next to the spitter on that line.
 
@@ -282,13 +282,24 @@ The owner's answers of 2026-11-12 to the notes above, as built:
   Breach rule of the research note): the spitter's line (`!!` up to the cell where the spit
   stops, the companion there marked struck), the charger's and the lunger's dash line, the
   body they would end against. Tested in `Curriculum3Test.TheSpitsWindUpIsDrawn`.
-- **The watcher has two modes** (the owner's answer to "does not look up despite the companion
-  being immediately above"): searching it sees its four lines, seeing a companion it looks
-  that way for good, its looked-at side guarded, and a hit from another side sends it back to
-  searching. **A searching watcher cannot be hit alone**: whoever stands next to it is on one
-  of its lines, so it looks at them before the hit lands. Alone, the only way is to make it
-  look somewhere first. Env 21 is rebuilt as an open room: two baits, 17 turns. In a duo, one
-  companion can hold its gaze while the other hits its side (stage 4's brief).
+- **The watcher has two states** (the owner's answer to "does not look up despite the companion
+  being immediately above"), named by the owner **broad view** and **narrow view**: in its
+  broad view it sees its four lines; seeing a companion, its narrow view is that way for
+  good, that side guarded; a hit from another side sends it back to its broad view. **A
+  watcher in its broad view cannot be hit alone**: whoever stands next to it is on one of
+  its lines, so it narrows on them before the hit lands. Alone, the only way is to get its
+  narrow view somewhere else first. Env 21 is rebuilt as an open room: two baits, 17 turns.
+  In a duo, one companion can stay in its narrow view while the other hits its side (stage
+  4's brief).
+- **Between two companions** (checked for stage 4's brief; the env's test
+  `TestAWatcherBetweenTwoKeepsItsNarrowViewOnTheOneItHad`): hurt, it narrows on the closest
+  companion it sees, and of two equally close on the one it already had. With the first one
+  still next to it, the one behind hits it twice. With the first one further away, it turns
+  on the one that hit it.
+- **The words on its line** (fixed after the third pass): the first build said "searching"
+  for its state, which is also the word for an enemy that lost track of a companion, so one
+  line read "searching: heads for r4c1 ... looks left". It now says "broad view" or "narrow
+  view left".
 - **The burrower is removed** (env, game, pack, tests).
 - **The charger and the lunge are dashes with an impact** (the rush is retired): they fly over
   holes. Envs 7, 13 and 22 have no hole on their lines; their wins are unchanged.
@@ -335,7 +346,10 @@ The owner's ratings and notes answer these. Nothing here is decided.
   (`tests/test_behaviours.cc`). The game's suite: the 12 known failures, and 10 new ones
   outside the curriculum (ElementsDuo's ram, which a dash now flies over the pit; ThreePaths,
   parked). **Not checked: whether the drawn wind-ups and the watcher read well on screen**;
-  only the owner's play says that.
+  only the owner's play says that. Checked since, from frames the real game printed in plain
+  mode: the spitter's and the lunger's lines are marked `!!` from the turn they wind up, and
+  the watcher's line names its state (`Curriculum3Test.FromBehind` reads the frame). The
+  colours and the live keyboard were not looked at.
 - Second half (envs 13 to 22): each was played from key scripts, its winning way and its wrong
   ways are tests (`Curriculum3Test`, 10 more tests), and the pack of 22 is played through the
   pack player. The new env rules have 7 tests (`tests/test_behaviours.cc`); the env's 33
