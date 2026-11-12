@@ -85,6 +85,26 @@ Checked after the third pass (2026-11-12), before the owner rated again:
   moved (`Curriculum4Test.AHeldDoorCrushesAnEnemy`). The first exam of stage 4 is won that
   way without its stun.
 
+## The owner's decisions (2026-11-12), on stage 4's brief
+
+- **Two actions each.** "In each env, you always have 2 skills, the first one being your
+  attack (which can be improved later)."
+- **What a good env needs.** The first envs of the curriculum may be won with one skill, or
+  none. "The 'good' envs at the end of the curriculum need two things: first both companions
+  must work in tandem to win, no soloing the env. Also, there must be different ways to
+  solve the env." So an env does not have to need each skill; it has to need both companions.
+- **Doors delimit areas**, "and no one wanders from an area to another." A door that closes
+  kills the agent on it; that stays a rule, for a blocker inside an area. No env uses a door
+  to crush an enemy.
+- **A stun pauses what an enemy does, not its timers**: "a pause in the behavior, but not a
+  pause in how tags cooldown". Three uses the owner gave: a window (a boss whose shield
+  breaks puts up a protection for a while and walks to recharge the shield; stunned, the
+  protection runs out first); two minibosses that cast a protection on each other, whose
+  rhythm is broken; an enemy timed to miss a regular danger of the place (lava that rises, a
+  ram that hits a cell), which a stun makes late.
+
+Stage 4's brief is in its third version, from these answers (`4-duo-skills.md`).
+
 ## The stages
 
 | Stage | What it is about | File | State |
@@ -93,7 +113,7 @@ Checked after the third pass (2026-11-12), before the owner rated again:
 | 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs. **To rate again: 3, 5, 7** (the teleport lands short now; env 7 was a 4). The others: 3 or 4 |
 | 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 3 or 4. **To rate: 6 (reworked), 9 (the movement rule)** |
 | 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | **21 envs** (the burrower removed). Rated: 1 to 3, 15, 17 to 20. **To rate: 4 to 12, and 7, 13, 14, 21 (rebuilt), 22** |
-| 4 | Two companions, one skill of several effects each (Ann's dash, Bob's teleport; the charge and the blink until 2026-11-12) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**. **A brief for their replacement waits for the owner's approval** (revised 2026-11-12 after a check against the game: four new envs, env 5 kept, a new exam) |
+| 4 | Two companions, one skill of several effects each (Ann's dash, Bob's teleport; the charge and the blink until 2026-11-12) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**. **A brief for their replacement waits for the owner's approval** (third version, 2026-11-12, after a check against the game and the owner's answers: two_keys, two_sides, one_stun, the keeper whose shield reforms, env 5 kept, a new exam) |
 
 A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
 rated". Each stage's file lists what was not built and the questions its ratings are meant to

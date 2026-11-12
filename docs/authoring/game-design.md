@@ -42,6 +42,14 @@ places and the enemies to find combos. The player is asked to find a plan.
   and companions have hearts, and the attack deals 1. Still no damage over time and no damage
   modifiers.*
 - **A stun is a setup, not a win.** A controlled enemy is still in the fight (2026-09-24).
+- **A stun pauses what an enemy does, not its timers** (2026-11-12): "a pause in the
+  behavior, but not a pause in how tags cooldown". That is what makes it a setup. An enemy
+  that is safe until it does X, then safe for another reason for a few turns while it gets
+  back to its first state, is open for a moment if it is stunned on the way: its protection
+  runs out before it is back. The owner's examples: a boss whose shield breaks puts up a
+  protection and walks to the point that recharges the shield; two minibosses that cast a
+  protection on each other; an enemy timed to miss a regular danger of the place (lava that
+  rises, a ram that hits a cell), which a stun puts out of step (`curriculum/4-duo-skills.md`).
 - **No always-on answer.** Cut anything that would be the reply to every enemy: a status that
   always removes the enemy, a permanent armour strip, a disarm (2026-09-24).
 - Spamming one skill is fine, because one skill never passes a level (2026-09-24).
@@ -96,6 +104,10 @@ places and the enemies to find combos. The player is asked to find a plan.
   Otherwise one companion could lure the enemy in and finish the combo itself, standing in
   the water. That is why the lurer needs an escape skill. (`Examples/Combos.htn`,
   `CombosLevel.htn` and the components still stun the target alone for wet or ice + chilled.)
+- **What a good level needs** (2026-11-12, for the curriculum's last envs): "both companions
+  must work in tandem to win, no soloing", and "there must be different ways to solve" it.
+  A level does not have to need each skill. A simple first env may be won with one skill, or
+  none.
 - Two companions winning while the human's companion idles is acceptable (2026-09-10).
 - One companion may land an elemental combo alone; a level must need more than that
   (2026-09-25).
@@ -114,6 +126,9 @@ places and the enemies to find combos. The player is asked to find a plan.
   already are. The first one built is an enemy that bars the way (`levels/three_paths/design.md`).
 - Knockbacks stay in their location. Only a lure (or a hook) moves an enemy to another
   location. Dash and teleport reach the next location only (2026-09-24).
+- **Doors delimit areas** (2026-11-12): "the vast majority of time, doors delimit areas, and
+  no one wanders from an area to another". A door that closes kills the agent on it; that is
+  a rule for a blocker inside an area, and no level is built on crushing an enemy with it.
 - In a puzzle about getting somewhere, each link's blocker has several ways past it, and the
   solutions come from mixing them (2026-09-26). An object can hold a plate in place of a
   companion.
