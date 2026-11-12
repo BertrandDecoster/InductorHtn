@@ -29,20 +29,43 @@ answers to the open questions (kiting, luring, ledges) come from playing them.
 - **The reference when in doubt** is Crypt of the NecroDancer, then other games played on
   cells at a low rate of actions (Hoplite, Into the Breach, Cadence of Hyrule).
 
+## The owner's decisions (2026-11-12), after the first ratings
+
+The owner played and rated the three packs (34 ratings, none a 5: "the levels are simply too
+simple to get a 5/5. But it's in good track"). The notes ask for changes to the rules, not
+only to the maps. Each stage's file has its ratings and notes.
+
+- **Companions first, for everything**, as in NecroDancer. All that the companions do in a
+  turn lands (their moves, their skills' effects, the deaths they cause), then the enemies
+  act. The two companions stay simultaneous with each other. An enemy's announced intent does
+  not change: it was decided as the turn began, so it steps towards where the companion was.
+  **This withdraws the rule "you hit where the enemy will be"** that stage 3 was built on.
+- **The attack is its own action.** "There are always two actions, an attack, and a skill."
+  A companion no longer hurts anything by walking into it. Every companion has a melee attack
+  (`x` then a direction) that hits an enemy or an object on the next cell. Later some
+  companions will have a ranged attack, so the attack is data. Walking into a crate pushes
+  it; hitting it enough breaks it.
+- **An enemy still hurts** a companion by walking into it.
+- **A held door closes the turn its plate is let go**, and a body in the doorway is crushed
+  (a crate or an enemy is destroyed; a companion is lost and the env is a defeat).
+- **Stage 4 is a pack that grows**, with one fixed pair of skills.
+
 ## The stages
 
 | Stage | What it is about | File | State |
 |---|---|---|---|
 | 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | built |
-| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs built, **not rated** |
-| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs built, **not rated** |
-| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 12 envs built, **not rated** |
+| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs, **rated 2026-11-12** (2 to 4); six are being reworked |
+| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, **rated 2026-11-12** (1 to 4); four are being reworked |
+| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 12 envs, **rated 2026-11-12** (2 to 3); all are replayed with the new turn order |
+| 4 | Two companions, one multi-effect skill each | `4-duo-skills.md` | not built |
 
-No stage is done: a stage is done when the owner has rated its envs. Each stage's file lists
-what was not built and the questions its ratings are meant to answer.
+A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
+rated". Each stage's file lists what was not built and the questions its ratings are meant to
+answer.
 
-Out of scope for now: two companions against enemies (a later stage 4), any change to
-`three_paths`, lenses, blind playtests, new HTN strategies.
+Out of scope for now: any change to `three_paths`, lenses, blind playtests, new HTN
+strategies.
 
 ## The loop of one stage
 
@@ -116,7 +139,7 @@ the detail.
 | 1 | A teleport that lands exactly N cells away, or not at all | env (a skill motion) |
 | 2 | Walking into a crate pushes it; a heavy crate needs two walkers in a line in the same turn | env (agent params) |
 | 2 | A door open only while its plate is held; a door that needs any one of its plates | game (gate data) |
-| 3 | The bump: a walk into an enemy hits it; an enemy's walk into a companion hits it; a companion walking into the cell an enemy steps into hits it there | env (agent param, one rule of the walk) |
+| 3 | The bump: a walk into an enemy hits it; an enemy's walk into a companion hits it; a companion walking into the cell an enemy steps into hits it there. **Withdrawn for companions on 2026-11-12**: only an enemy's walk into a companion still hits | env (agent param, one rule of the walk) |
 | 3 | A guarded front; hurt only while stunned; hurt only while resting after a strike | env (agent params) |
 
 The env's snapshot format went from version 10 to 11 for stage 2 (the agent params; older

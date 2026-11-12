@@ -28,6 +28,11 @@ does today; it is updated as each milestone lands.
    have hearts. The skill is still one use with several effects. Stage 3 of the curriculum
    (`curriculum/README.md`) builds it; until then the game has one slot, and a skill in it
    replaces the attack.
+   **Changed again on 2026-11-12:** the attack is its own action, not a bump. "There are
+   always two actions, an attack, and a skill." A companion does not hurt by walking into
+   something. For now every companion's attack is melee (the next cell, enemies and objects);
+   some will be ranged later, so the attack is data. An enemy still hurts a companion by
+   walking into it.
 3. **Give up and go home.** An enemy that cannot reach its target gives up and walks home.
 4. **A location's tag wears off.** A pool gives `wet`; after leaving, the tag lasts 2 turns.
 5. **Combo reach.** A combo on a location hits everyone standing there, and anyone next to it
@@ -47,6 +52,19 @@ does today; it is updated as each milestone lands.
 12. **Lenses.** A lens is a non-trivial atomic HTN action (lure...), played by a trained agent.
     They are set up; they need not work yet. First someone plays the game step by step to
     check that each plan is possible at all.
+
+## The owner's decisions (2026-11-12)
+
+Taken after the first ratings of the curriculum (`curriculum/README.md`).
+
+13. **Companions first.** In a turn, everything the companions do lands first (moves, skill
+    effects, deaths); then the enemies act. The two companions are simultaneous with each
+    other. An enemy's announced intent is decided as the turn begins and is not re-decided.
+    The reference is Crypt of the NecroDancer.
+14. **The attack is an action** (see decision 2). Walking into a crate pushes it; the attack
+    breaks it.
+15. **A held door closes at once.** The turn its plate is let go, the door closes; a body in
+    the doorway is crushed.
 
 ## The concepts
 
@@ -85,6 +103,10 @@ No model of the game is written on this side. The Python model that the first ve
 
 ## Readings I use until the owner says otherwise
 
+- With companions first, a stun cast this turn stops the enemy's action of this turn and of
+  the next N turns: "stunned 1" costs it two actions. The timers are unchanged.
+- A strike already marked still lands when its source is only stunned; it is dropped when its
+  source is killed or downed.
 - The downed timer ticks at the end of a turn: downed at the end of turn t, down for turns
   t+1 to t+X, and a take-down used in turn t+X still lands.
 - A downed enemy gets up with full health and remembers its target.

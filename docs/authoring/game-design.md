@@ -24,6 +24,12 @@ places and the enemies to find combos. The player is asked to find a plan.
   damage"). A skill still does not kill. How the attack sits next to the combo rules (an enemy
   with a weakness, downed then taken down by both) is not decided: stage 3 of the curriculum
   is built to answer it (`curriculum/README.md`).
+  **Changed on 2026-11-12:** the attack is not a bump. It is the companion's second action,
+  next to its skill: melee for now (the next cell), on enemies and objects. A companion
+  walking into something does not hurt it. An enemy walking into a companion still does.
+- **Companions first** (2026-11-12). What the companions do in a turn lands before the
+  enemies act, as in NecroDancer. So the player waits for an enemy to come next to them, hits
+  it, and only then does it move.
 - **Nothing grants `dead`.** `dead` comes only from a combo the enemy is weak to. A generic
   lethal combo would be spammed (2026-09-24). *Reversed for basic enemies on 2026-11-11: the
   attack kills them.*

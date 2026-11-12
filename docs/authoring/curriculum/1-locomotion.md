@@ -1,6 +1,8 @@
 # Stage 1. One companion, no enemy: locomotion
 
-**State (2026-11-11): built, not yet played by the owner.** This brief was **not approved
+**State (2026-11-12): played and rated by the owner (2 to 4). Envs 4, 5, 6, 8, 9 and 10 are
+being reworked from the notes** (see "The owner's ratings").
+State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
 
@@ -63,18 +65,18 @@ scripts the game refuses. Keys: `wasd` move, `f` then a direction uses the skill
 
 | # | Env | What the player has to find | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|
-| 1 | `cur1_01_walk` | the way round a hole | 9 | walking into the hole | not rated |
-| 2 | `cur1_02_dash_holes` | the wide hole is crossed only from its edge | 3 | walking into a hole; dashing from one cell short | not rated |
-| 3 | `cur1_03_teleport_walls` | the way goes where the wall is 1 thick | 7 | teleporting at a wall 2 thick; teleporting from 2 cells before the thin wall | not rated |
-| 4 | `cur1_04_routes_dash` | with the dash, the north route (a hole 3 wide) | 5 | the dash at the south wall | not rated |
-| 5 | `cur1_05_routes_teleport` | the same map with the teleport: the south route (a wall 1 thick) | 6 | the teleport at the wide hole | not rated |
-| 6 | `cur1_06_dash_brake` | approach the exit from the side that has a wall behind it | 4 | dashing from the north or the south: it flies over the exit | not rated |
-| 7 | `cur1_07_teleport_exact` | each jump is cast from the one cell that is 2 away from a landing | 6 | a jump onto a hole or a wall: nothing happens | not rated |
-| 8 | `cur1_08_ice` | which wall to slide against (two ways) | 6 | walking into the hole before the ice | not rated |
-| 9 | `cur1_09_ice_teleport` | slide to the far wall, teleport back 2 onto the exit | 4 | sliding: it passes over the exit both ways | not rated |
-| 10 | `cur1_10_crate` | the teleport passes the crate | 5 | walking into the crate | not rated |
-| 11 | `cur1_11_timed_bridge` | walk the bridge, keep the dash for the open hole | 7 (8 with a turn wasted) | dashing along the bridge first (the dash rests when the bridge falls); waiting 2 turns | not rated |
-| 12 | `cur1_12_exam` | dash, ice and holes together; par 5 | 5 (8 on foot where possible) | walking into the last hole | not rated |
+| 1 | `cur1_01_walk` | the way round a hole | 9 | walking into the hole | 3 |
+| 2 | `cur1_02_dash_holes` | the wide hole is crossed only from its edge | 3 | walking into a hole; dashing from one cell short | 3 |
+| 3 | `cur1_03_teleport_walls` | the way goes where the wall is 1 thick | 7 | teleporting at a wall 2 thick; teleporting from 2 cells before the thin wall | 3 |
+| 4 | `cur1_04_routes_dash` | with the dash, the north route (a hole 3 wide) | 5 | the dash at the south wall | 2 |
+| 5 | `cur1_05_routes_teleport` | the same map with the teleport: the south route (a wall 1 thick) | 6 | the teleport at the wide hole | 3 |
+| 6 | `cur1_06_dash_brake` | approach the exit from the side that has a wall behind it | 4 | dashing from the north or the south: it flies over the exit | 2 |
+| 7 | `cur1_07_teleport_exact` | each jump is cast from the one cell that is 2 away from a landing | 6 | a jump onto a hole or a wall: nothing happens | 4 |
+| 8 | `cur1_08_ice` | which wall to slide against (two ways) | 6 | walking into the hole before the ice | 2 |
+| 9 | `cur1_09_ice_teleport` | slide to the far wall, teleport back 2 onto the exit | 4 | sliding: it passes over the exit both ways | 2 |
+| 10 | `cur1_10_crate` | the teleport passes the crate | 5 | walking into the crate | 2 |
+| 11 | `cur1_11_timed_bridge` | walk the bridge, keep the dash for the open hole | 7 (8 with a turn wasted) | dashing along the bridge first (the dash rests when the bridge falls); waiting 2 turns | 4 |
+| 12 | `cur1_12_exam` | dash, ice and holes together; par 5 | 5 (8 on foot where possible) | walking into the last hole | 4 |
 
 Map sketches (`1` the companion, `X` the exit, `#` wall, `_` hole, `=` ice, `B` bridge, `c`
 crate):
@@ -103,6 +105,31 @@ crate):
                                    ####X_.__..#
                                    ############
 ```
+
+## The owner's ratings (2026-11-12)
+
+Read from `companions-loop/assets/packs/curriculum1.ratings.jsonl`. The notes are the owner's
+words.
+
+| Env | Rating | The owner's note | What changes |
+|---|---|---|---|
+| 1 walk | 3 | | nothing |
+| 2 dash_holes | 3 | | nothing |
+| 3 teleport_walls | 3 | | nothing |
+| 4 routes_dash | 2 | "the immediate route is the good one, the tricky route is the one i have to go out of my way" | the map is redrawn: the obvious route is the dead end |
+| 5 routes_teleport | 3 | (left once without a win, then won in 11 turns) | redrawn with env 4: it is the same map |
+| 6 dash_brake | 2 | "the obvious route is the good one. The path to the right route should be a longer one" | redrawn: a longer approach to the braking wall |
+| 7 teleport_exact | 4 | | nothing |
+| 8 ice | 2 | "The teleport is useless. this is a standard "ice" level, but it does not use any dash/teleport meaningfully" | rebuilt around the dash on ice |
+| 9 ice_teleport | 2 | "Why does sliding on the exit work the previous game, but not this one. Otherwise, it's better, the teleport is used meaningfully" | the rule is the same in both (only the cell you stop on counts); in env 8 the exit was plain floor beside the ice, in env 9 it lies on ice, and the frame drew both the same. An exit on ice is now drawn as such |
+| 10 crate | 2 | "no different from a wall. I would have liked to hit it to destroy it. Multiple ways to solve the level" | the attack breaks a crate; two ways that cost a different number of turns |
+| 11 timed_bridge | 4 | "tight puzzle, dashing first will make you lose" | nothing |
+| 12 exam | 4 | | nothing |
+
+What the ratings answer of the questions below: 1 (the exact teleport is its own tool: env 7
+is a 4); 2 (the dash's brake is a puzzle only if the right approach is not the obvious one);
+3 (the ice alone is "a standard ice level": it needs a skill); 4 (yes: env 11 is a 4). 5 and 6
+are not answered.
 
 ## Not built
 

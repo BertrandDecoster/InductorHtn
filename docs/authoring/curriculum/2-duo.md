@@ -1,6 +1,8 @@
 # Stage 2. Two companions, no enemy: cooperation
 
-**State (2026-11-11): built, not yet played by the owner.** This brief was **not approved
+**State (2026-11-12): played and rated by the owner (1 to 4). Envs 3, 5, 6 and 9 are being
+reworked from the notes** (see "The owner's ratings").
+State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
 
@@ -78,15 +80,15 @@ the tested winning script.
 
 | # | Env | Class | What the players have to find | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|---|
-| 1 | `cur2_01_two_plates` | both in place | stand on both plates in the same turn | 9 | one plate, then the other | not rated |
-| 2 | `cur2_02_hold_door` | order | one holds, the other passes and holds the far plate, the first passes | 10 | the holder walks to the door: it closes in front of it | not rated |
-| 3 | `cur2_03_crate_plate` | role | push the crate onto the plate; both pass | 8 | a companion on the plate: the other passes, the holder is shut out | not rated |
-| 4 | `cur2_04_crate_hole` | role | push the crate into the hole and walk over it | 9 | walking into the hole | not rated |
-| 5 | `cur2_05_heavy_crate` | both acting | line up behind the heavy crate and push in the same turn, twice | 8 | one pushes, then the other: nothing moves | not rated |
-| 6 | `cur2_06_ledges` | both in place | Ann dashes over the wide hole to her plate, Bob teleports through the thin wall to his, in the same turn | 13 | Bob alone: his plate clicks, and his teleport does not pass the gate (2 thick) | not rated |
-| 7 | `cur2_07_ice_bridge` | both acting, in a window | Bob freezes the lake (2 turns); Ann dashes across at once and holds the plate that lowers Bob's bridge | 14 | Ann walks on the ice, or Bob walks on his own ice: it melts under them and they are swept back | not rated |
-| 8 | `cur2_08_two_locks` | both acting | fire both bolts in the same turn (a lock is lit 1 turn) | 10 | one bolt, then the other | not rated |
-| 9 | `cur2_09_exam` | all of them | the heavy crate onto its plate (the door stays open), then a ledge for each | 14 (the par) | Bob alone: his teleport does not pass the door (2 thick) | not rated |
+| 1 | `cur2_01_two_plates` | both in place | stand on both plates in the same turn | 9 | one plate, then the other | 4 |
+| 2 | `cur2_02_hold_door` | order | one holds, the other passes and holds the far plate, the first passes | 10 | the holder walks to the door: it closes in front of it | 4 |
+| 3 | `cur2_03_crate_plate` | role | push the crate onto the plate; both pass | 8 | a companion on the plate: the other passes, the holder is shut out | 2 |
+| 4 | `cur2_04_crate_hole` | role | push the crate into the hole and walk over it | 9 | walking into the hole | 4 |
+| 5 | `cur2_05_heavy_crate` | both acting | line up behind the heavy crate and push in the same turn, twice | 8 | one pushes, then the other: nothing moves | 1 |
+| 6 | `cur2_06_ledges` | both in place | Ann dashes over the wide hole to her plate, Bob teleports through the thin wall to his, in the same turn | 13 | Bob alone: his plate clicks, and his teleport does not pass the gate (2 thick) | 3 |
+| 7 | `cur2_07_ice_bridge` | both acting, in a window | Bob freezes the lake (2 turns); Ann dashes across at once and holds the plate that lowers Bob's bridge | 14 | Ann walks on the ice, or Bob walks on his own ice: it melts under them and they are swept back | 4 |
+| 8 | `cur2_08_two_locks` | both acting | fire both bolts in the same turn (a lock is lit 1 turn) | 10 | one bolt, then the other | 3 |
+| 9 | `cur2_09_exam` | all of them | the heavy crate onto its plate (the door stays open), then a ledge for each | 14 (the par) | Bob alone: his teleport does not pass the door (2 thick) | 4 |
 
 Map sketches (`1` Ann, `2` Bob, `#` wall, `_` hole, `~` deep water, `P` plate, `G`/`D` gate or
 door, `c` crate, `C` heavy crate, `L` lock, `B` bridge that is down, `X` exit):
@@ -119,6 +121,27 @@ door, `c` crate, `C` heavy crate, `L` lock, `B` bridge that is down, `X` exit):
 #######XX#######
 ################
 ```
+
+## The owner's ratings (2026-11-12)
+
+Read from `companions-loop/assets/packs/curriculum2.ratings.jsonl`. The notes are the owner's
+words.
+
+| Env | Rating | The owner's note | What changes |
+|---|---|---|---|
+| 1 two_plates | 4 | | nothing |
+| 2 hold_door | 4 | | replayed with the door that closes at once |
+| 3 crate_plate | 2 | "bad, the door remains open because someone is on the way? I can see a way to make it natural (someone holds the door) but it's not great anyways" | the rule changes: a held door closes the turn its plate is let go, and crushes the body in the doorway |
+| 4 crate_hole | 4 | "fill the hole = good" | nothing |
+| 5 heavy_crate | 1 | "I succeeded without using the heavy crate at all (with the same bad way of "door doesn't close if someone walks")" | the door rule, then the map: the plate is only reached by pushing the heavy crate together |
+| 6 ledges | 3 | "good idea, it's just too trivial" | a harder map: the two ledges are not side by side and the order matters |
+| 7 ice_bridge | 4 | | nothing |
+| 8 two_locks | 3 | | nothing |
+| 9 exam | 4 | | replayed with the door that closes at once |
+
+What the ratings answer of the questions below: 2 (a door held only while its plate is held
+must close at once: a body in the doorway does not keep it open); 6 (env 4 is a 4, it stays).
+The others are not answered by a note.
 
 ## Not built
 
