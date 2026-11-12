@@ -179,7 +179,10 @@ has its detail). For this stage:
   to cast from), and its title is now "WHERE TO TELEPORT FROM"; its name is kept, since the
   ratings are keyed by it. It was a 4 for its "exact landings": **whether the idea survives a
   teleport that is no longer exact is the owner's to say.**
-- Env 9 was searched for shorter wins: 3 turns (slide, then two teleports), as before this pass.
+- Envs 7, 9 and 10 were searched for shorter wins (every key script up to 5 turns). Env 7:
+  none under 6. Env 9: 3 turns (a slide, then two teleports). Env 10: 3 turns, **three
+  teleports** (over the crate in the second), not the 5 its row says: the tested script walks
+  more. Both were so before this pass (the landings are free cells).
 
 ## Not built
 
