@@ -1,8 +1,9 @@
 # Stage 2. Two companions, no enemy: cooperation
 
-**State (2026-11-12, second pass): envs 3, 5 and 6 were reworked from the owner's notes and are
-not rated again. The six others keep their rating (3 or 4); envs 2 and 9 were replayed with the
-door that crushes, with the same winning scripts.** See "The owner's ratings".
+**State (2026-11-12, after the second ratings): envs 3 and 5 were played again and rated 3.
+Env 6 (reworked) is not rated again. The six others keep their rating (3 or 4); envs 2 and 9
+were replayed with the door that crushes, with the same winning scripts.** See "The second
+ratings".
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
@@ -143,6 +144,17 @@ words.
 What the ratings answer of the questions below: 2 (a door held only while its plate is held
 must close at once: a body in the doorway does not keep it open); 6 (env 4 is a 4, it stays).
 The others are not answered by a note.
+
+### The second ratings (2026-11-12, after the second pass)
+
+| Env | First | Second | The owner's note |
+|---|---|---|---|
+| 3 crate_plate | 2 | **3** | |
+| 5 heavy_crate | 1 | **3** | |
+| 6 ledges | 3 | not rated | |
+
+The door that crushes took both from "bad" to 3, with no note. Env 6 is the only env of the
+stage still to rate.
 
 ## Not built
 

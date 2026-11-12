@@ -55,10 +55,10 @@ only to the maps. Each stage's file has its ratings and notes.
 | Stage | What it is about | File | State |
 |---|---|---|---|
 | 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | built |
-| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs, rated 2026-11-12 (2 to 4); **six reworked the same day, to rate again** (4, 5, 6, 8, 9, 10) |
-| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 2026-11-12 (1 to 4); **three reworked the same day, to rate again** (3, 5, 6) |
-| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 12 envs, rated 2026-11-12 (2 to 3); **all replayed with companions first and the attack, to rate again**; **ten more envs built the same day (13 to 22), not rated** |
-| 4 | Two companions, one skill of several effects each (Ann's charge, Bob's blink) | `4-duo-skills.md` | **8 envs built 2026-11-12, not rated**; a pack that grows |
+| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs, all rated (second ratings 2026-11-12): nine 3s, three 4s (7, 11, 12) |
+| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 3 or 4; **env 6 reworked, to rate again** |
+| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 22 envs. Rated: 1 to 3 and 13 to 22 (the exam a 4; the spitter 2, the watcher 2, **the burrower 1**). **Envs 4 to 12, replayed with companions first, to rate again** |
+| 4 | Two companions, one skill of several effects each (Ann's charge, Bob's blink) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**; a pack that grows |
 
 A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
 rated". Each stage's file lists what was not built and the questions its ratings are meant to

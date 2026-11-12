@@ -1,7 +1,7 @@
 # Stage 4. Two companions, one skill of several effects each
 
-**State (2026-11-12): eight envs built, played from key scripts, not yet played or rated by
-the owner.** The owner approved this stage as a table in the plan of the second pass
+**State (2026-11-12, rated): eight envs, rated 2 or 3; envs 1 to 4 are soloed by one
+companion, and the exam was not won.** See "The owner's ratings". The owner approved this stage as a table in the plan of the second pass
 (2026-11-12): the pair of skills and the list of envs. There was no separate brief. The owner
 decided that this stage is **a pack that grows**, with one fixed pair of skills.
 
@@ -54,14 +54,14 @@ that wins without a companion being hit. Each test also plays what must not work
 
 | # | Env | Parts | What it shows | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|---|
-| 1 | `cur4_01_charge_pushes` | 1, Ann's | the brute (99 hearts) bars the corridor: charged, it falls into the pit behind it. Then the rock: charged, it lands on the plate and holds the door | 17 | Bob alone: he blinks past the brute, cannot move the rock, and the door is too thick to blink through. Ann's attack: 1 of 99 hearts | not rated |
-| 2 | `cur4_02_charge_taunts` | 1, Ann's | the guard (99 hearts) in the doorway notices nobody. Charged, it goes after Ann for good and leaves the doorway: Bob walks through, Ann goes round it | 25 | Bob alone: he blinks past the guard, Ann stays behind | not rated |
-| 3 | `cur4_03_blink_stuns` | 1, Bob's | two armoured guards (1 heart, hurt only while stunned) in a closed vault. Bob lands between them through the wall: both stunned, one hit. He jumps over the second by the blink, stuns it again, hits | 8 | a turn wasted after the landing: they wake, nothing hurts them, Bob goes down | not rated |
-| 4 | `cur4_04_blink_lights` | 1, Bob's | a lock walled in. Bob lands next to it: lit, the gate opens for good | 18 | Ann's charge at the wall: blocked. Bob's blink at the gate: too thick | not rated |
-| 5 | `cur4_05_each_its_room` | 2 | two rooms side by side: Ann charges the brute into the pit, Bob blinks through the wall. Each ends on a plate; **both plates held in the same turn** open the gate | 14 | Bob blinks into Ann's room and holds her plate: one plate at a time opens nothing | not rated |
-| 6 | `cur4_06_keeps_target` | 2 | the guard (99 hearts, notices within 3) **keeps the one it is after**. Charged, it is Ann's: Bob waits by the doorway and walks past it | 29 | (the pair: see env 7) | not rated |
-| 7 | `cur4_07_takes_closest` | 2 | the same hall, one thing changed: the guard goes after **the closest**. Bob has to stay the further one until the guard is deep in the hall | 29 | env 6's script: the guard turns on Bob by the doorway; both go down | not rated |
-| 8 | `cur4_08_exam` | 3 | (1) the rock charged onto the plate and the lock lit by the blink open the gate. (2) Bob holds a door from its plate, Ann walks through, Bob blinks through the closed door. (3) The warden (2 hearts, hurt only while stunned): Bob lands next to it while Ann stands next to it, and **both hit in the same turn** | 17 | without the stun: nothing hurts it. One hit in the stun: it wakes with a heart left. Without Bob on the plate: Ann does not pass | not rated |
+| 1 | `cur4_01_charge_pushes` | 1, Ann's | the brute (99 hearts) bars the corridor: charged, it falls into the pit behind it. Then the rock: charged, it lands on the plate and holds the door | 17 | Bob alone: he blinks past the brute, cannot move the rock, and the door is too thick to blink through. Ann's attack: 1 of 99 hearts | **2** |
+| 2 | `cur4_02_charge_taunts` | 1, Ann's | the guard (99 hearts) in the doorway notices nobody. Charged, it goes after Ann for good and leaves the doorway: Bob walks through, Ann goes round it | 25 | Bob alone: he blinks past the guard, Ann stays behind | **2** |
+| 3 | `cur4_03_blink_stuns` | 1, Bob's | two armoured guards (1 heart, hurt only while stunned) in a closed vault. Bob lands between them through the wall: both stunned, one hit. He jumps over the second by the blink, stuns it again, hits | 8 | a turn wasted after the landing: they wake, nothing hurts them, Bob goes down | **2** |
+| 4 | `cur4_04_blink_lights` | 1, Bob's | a lock walled in. Bob lands next to it: lit, the gate opens for good | 18 | Ann's charge at the wall: blocked. Bob's blink at the gate: too thick | **2** |
+| 5 | `cur4_05_each_its_room` | 2 | two rooms side by side: Ann charges the brute into the pit, Bob blinks through the wall. Each ends on a plate; **both plates held in the same turn** open the gate | 14 | Bob blinks into Ann's room and holds her plate: one plate at a time opens nothing | **3** |
+| 6 | `cur4_06_keeps_target` | 2 | the guard (99 hearts, notices within 3) **keeps the one it is after**. Charged, it is Ann's: Bob waits by the doorway and walks past it | 29 | (the pair: see env 7) | **3** |
+| 7 | `cur4_07_takes_closest` | 2 | the same hall, one thing changed: the guard goes after **the closest**. Bob has to stay the further one until the guard is deep in the hall | 29 | env 6's script: the guard turns on Bob by the doorway; both go down | **3** |
+| 8 | `cur4_08_exam` | 3 | (1) the rock charged onto the plate and the lock lit by the blink open the gate. (2) Bob holds a door from its plate, Ann walks through, Bob blinks through the closed door. (3) The warden (2 hearts, hurt only while stunned): Bob lands next to it while Ann stands next to it, and **both hit in the same turn** | 17 | without the stun: nothing hurts it. One hit in the stun: it wakes with a heart left. Without Bob on the plate: Ann does not pass | **2**, not won |
 
 Map sketches (`1` Ann, `2` Bob, `e` an enemy, `r` a rock, `p` `q` plates, `L` a lock, `D` a
 door open while its plate is held, `G` a gate that opens for good, `_` a pit, `X` the exit):
@@ -107,6 +107,51 @@ door open while its plate is held, `G` a gate that opens for good, `_` a pit, `X
   sets up both attacks".
 - The log says "lock is stunned for 1 tick." when a lock is lit: true to the rule (the tag
   gives the status), and odd to read.
+
+## The owner's ratings (2026-11-12)
+
+Read from `companions-loop/assets/packs/curriculum4.ratings.jsonl`. The notes are the owner's
+words.
+
+| Env | Rating | The owner's note |
+|---|---|---|
+| 1 charge_pushes | 2 | "the level can be soloed by companion 1" |
+| 2 charge_taunts | 2 | "solo by companion 1" |
+| 3 blink_stuns | 2 | "soloed by companion 2. blink should blink to the furthest legal point, even blinking at the same place is valid" |
+| 4 blink_lights | 2 | "soloed by companion 2. Look at how movement used to be handled. You check where all the companions are going to land. if there is no conflict, it's good. Otherwise, you backtrack the companions in conflict, one at a time. Note that this means that companions are allowed to follow each other, to do a conga line (should they be at least 4) and to do it walking or with movement skills. Make it generic, a single umbrella for all movements, from the arrow or the skills" |
+| 5 each_its_room | 3 | |
+| 6 keeps_target | 3 | "are the skills supposed to be mandatory? I just aggroed and went around" |
+| 7 takes_closest | 3 | |
+| 8 exam | **2, not won** | "how can i solve it? the door kills me?" |
+
+What the notes ask:
+
+- **No env of a duo stage may be soloed.** "Stated plainly" warned of it for envs 1 to 4; the
+  owner's 2s confirm it is a fail, not a weakness (`../game-design.md`: no companion wins
+  alone). Envs 1 to 4 must be rebuilt so that each needs both companions, or merged into envs
+  that do.
+- **A skill the env does not need is a fail too** (env 6: the guard was drawn by walking into
+  its sight, without the charge). This is stage 1's lesson again: a level whose obvious route
+  is the right one.
+- **The blink lands on the furthest legal cell, up to 2**: 2 if it is free, else 1, else
+  where Bob stands (a valid use). Today it is "exactly 2 or not at all", the rule of stage 1's
+  teleport (env 7 of stage 1, rated 4, rests on it; whether the exact teleport stays as a
+  second kind is the owner's to say).
+- **One rule for every movement.** Every companion's landing is computed (walk, dash, rush,
+  teleport, blink); where no two conflict, all land; where some do, the conflicting ones are
+  sent back one at a time until none conflicts. Companions may follow each other, a conga
+  line of any length, walking or by a skill. What the env does today (PufferLib
+  `base_env.h`, the motion phase): the moves resolve in layers, teleports first, then dashes,
+  then walks, then forced moves, then slides. Only the walk layer has the chains ("a walk
+  into a cell succeeds only if its occupant leaves; chains and rings of 3 or more move"); a
+  teleport or a dash onto a cell that another companion is leaving is not resolved that way.
+- **The exam's door.** The tested way: Bob stands on the plate `q`, Ann walks through the
+  door `D` and on; then Bob steps off (the door closes behind Ann) and blinks through the
+  closed door (one cell thick, the blink covers 2). The door kills whoever stands in the
+  doorway in the turn its plate is let go, which is also the turn Bob steps off: Ann in the
+  doorway that turn is crushed, and Bob cannot walk after her. The owner's play was not
+  recorded beyond the rating, so which of the two happened is not known. The frame does not
+  warn that a held door will close.
 
 ## What differs from the plan
 

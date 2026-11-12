@@ -1,9 +1,8 @@
 # Stage 3. One companion, one enemy: the attack
 
-**State (2026-11-12, second pass): the owner's notes reversed the turn order and the attack, so
-every env here was replayed with companions first and the attack key, and none is rated again.**
-See "The owner's ratings" for the first ratings (2 to 3). **Ten more envs (13 to 22) were built
-the same day: the rest of the roster and of the "hurt only when" conditions. Not rated.**
+**State (2026-11-12, after the second ratings): envs 1 to 3 and 13 to 22 are rated (1 to 4);
+envs 4 to 12, replayed with companions first and the attack, are not rated again.** See "The
+second ratings". The first ratings (2 to 3) are under "The owner's ratings".
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
@@ -101,9 +100,9 @@ that wins **without the companion being hit**.
 
 | # | Env | Enemy | What it does | What the player has to find | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|---|---|
-| 1 | `cur3_01_attack` (was `cur3_01_dummy`) | a crate (2 hearts), then a dummy (2 hearts) | both stand still | the attack: break the crate, then hit the dummy twice | 7 | walking: the crate is pushed against the dummy and nothing is hurt; one hit on the dummy | not rated (was 2) |
-| 2 | `cur3_02_pacer` | pacer, 1 heart | walks a lane to and fro, every turn | wait beside the lane and hit it when it stands next to you (5), or stand in the lane and hit it as it comes (4) | 4 | hitting where it was: nothing; standing in the lane without hitting: it walks into you | not rated (was 3) |
-| 3 | `cur3_03_circler` | circler, 2 hearts | goes round a 2x2 square, every turn | stand where it comes next to you; hit it there, once a round | 8 | hitting where it was: nothing | not rated (was 3) |
+| 1 | `cur3_01_attack` (was `cur3_01_dummy`) | a crate (2 hearts), then a dummy (2 hearts) | both stand still | the attack: break the crate, then hit the dummy twice | 7 | walking: the crate is pushed against the dummy and nothing is hurt; one hit on the dummy | **3** (was 2; a 1 first: `x` did not attack) |
+| 2 | `cur3_02_pacer` | pacer, 1 heart | walks a lane to and fro, every turn | wait beside the lane and hit it when it stands next to you (5), or stand in the lane and hit it as it comes (4) | 4 | hitting where it was: nothing; standing in the lane without hitting: it walks into you | **3** (was 3) |
+| 3 | `cur3_03_circler` | circler, 2 hearts | goes round a 2x2 square, every turn | stand where it comes next to you; hit it there, once a round | 8 | hitting where it was: nothing | **3** (was 3) |
 | 4 | `cur3_04_walker` | walker, 2 hearts | comes at you every other turn | let it step next to you; hit it on its rest, and again on the turn it would step | 7 | walking up to it: it walks into you | not rated (was 3) |
 | 5 | `cur3_05_runner` | runner, 1 heart; you have 1 | the corridor one cell shorter; it steps every turn | it moves after you: spend a turn waiting so that it is the one that comes next to you, then hit first | 4 | walking on: you step next to it, it walks into you, defeat | not rated (was 3) |
 | 6 | `cur3_06_striker` | striker, 3 hearts; you have 1 | the same corridor; it stops next to you, marks your cell, strikes a turn later, rests 2 | hit while it winds up, step out of the mark, come back while it rests and hit twice | 8 (14 by waiting out of reach each time) | standing and hitting: its strike takes your heart, defeat | not rated (was 3) |
@@ -145,16 +144,16 @@ Built in the second pass (2026-11-12), from the list that was "not built". None 
 
 | # | Env | Enemy | What it does | What the player has to find | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|---|---|
-| 13 | `cur3_13_lunger` | lunger, 3 hearts; you have 2 | never walks. You on its line within 3 cells: it winds up a turn, lunges 3 cells (2 hearts), rests 3 turns where it lands | stand on its line, step off when it winds up: it lands on the cell you left, next to you. Three hits while it rests | 7 | walking up to it and hitting: two hits, then the lunge takes both hearts | not rated |
-| 14 | `cur3_14_spitter` | spitter, 2 hearts; you have 1 | never walks. Spits along its row and column a turn after you step in; not at the cell next to it | come in by the staircase, to a cell diagonal to it, then next to it. Crossing a line in one turn is safe | 8 | the two straight routes (along the bottom then up its column; up then along its row): shot | not rated |
-| 15 | `cur3_15_coward` | coward, 2 hearts; you have 2 | backs away while you face it; comes and bites when you do not | walk at it until the wall stops it (9, no heart lost), or keep your back to it and hit when it arrives (7, one heart lost) | 9 | back turned and waiting: bitten twice | not rated |
-| 16 | `cur3_16_burrower` | burrower, 2 hearts; you have 2 | digs straight at you under the floor, where nothing reaches it; bites from below. Blocked by the crate for 2 turns, it comes up for 6 | stand so that the crate is between you; when it comes up, walk round the crate and hit twice | 14 | attacking it under the floor: nothing, and it bites | not rated |
-| 17 | `cur3_17_only_wet` | ember, 2 hearts; you have 2 | walks at you, every other turn. Hurt only while **wet**: in the pool and 2 turns after | wait at the pool's edge: one hit while it stands in the water, one more before it steps | 9 | one cell further back: the wet is over after one hit. At the start: it arrives dry | not rated |
-| 18 | `cur3_18_only_on_ice` | stone, 2 hearts; you have 2 | walks at you. Hurt only while it **stands on ice**, and it slides across ice | stand where its slide ends: your body stops it on the ice. Two hits | 7 | one cell back: it slides off the ice, nothing hurts it | not rated |
-| 19 | `cur3_19_shell` | snail, 2 hearts; you have 2 | walks at you. Hurt only **without its shell** | the pick (range 2, rests 3) breaks the shell for good; then it is a walker: hit on its rest and before its step | 7 | the attack alone: nothing | not rated |
-| 20 | `cur3_20_off_post` | sentinel, 2 hearts; you have 2 | notices within 3, gives up beyond 4 and walks back. Hurt only **more than 2 cells from its post** (its ground is drawn) | draw it one step past its ground and wait there | 13 | fighting it on its ground: nothing, and it bites. Running: it is back on its post | not rated |
-| 21 | `cur3_21_from_behind` | watcher, 2 hearts; you have 1 | stands, sees 6 cells **ahead of it only**. Hurt only while it **has not noticed you** | the long way round ends at its back: two hits, it never turns | 15 | the short way walks into its sight: it comes, nothing hurts it | not rated |
-| 22 | `cur3_22_exam` | lunger, ember, spitter | two rooms; the three of envs 13, 17 and 14, met one after the other | bait the lunger, meet the ember at the pool's edge, reach the spitter through the pool, off its lines | 33 | up the spitter's row: shot | not rated |
+| 13 | `cur3_13_lunger` | lunger, 3 hearts; you have 2 | never walks. You on its line within 3 cells: it winds up a turn, lunges 3 cells (2 hearts), rests 3 turns where it lands | stand on its line, step off when it winds up: it lands on the cell you left, next to you. Three hits while it rests | 7 | walking up to it and hitting: two hits, then the lunge takes both hearts | **3** |
+| 14 | `cur3_14_spitter` | spitter, 2 hearts; you have 1 | never walks. Spits along its row and column a turn after you step in; not at the cell next to it | come in by the staircase, to a cell diagonal to it, then next to it. Crossing a line in one turn is safe | 8 | the two straight routes (along the bottom then up its column; up then along its row): shot | **2**, not won |
+| 15 | `cur3_15_coward` | coward, 2 hearts; you have 2 | backs away while you face it; comes and bites when you do not | walk at it until the wall stops it (9, no heart lost), or keep your back to it and hit when it arrives (7, one heart lost) | 9 | back turned and waiting: bitten twice | **3** |
+| 16 | `cur3_16_burrower` | burrower, 2 hearts; you have 2 | digs straight at you under the floor, where nothing reaches it; bites from below. Blocked by the crate for 2 turns, it comes up for 6 | stand so that the crate is between you; when it comes up, walk round the crate and hit twice | 14 | attacking it under the floor: nothing, and it bites | **1**, not won |
+| 17 | `cur3_17_only_wet` | ember, 2 hearts; you have 2 | walks at you, every other turn. Hurt only while **wet**: in the pool and 2 turns after | wait at the pool's edge: one hit while it stands in the water, one more before it steps | 9 | one cell further back: the wet is over after one hit. At the start: it arrives dry | **3** |
+| 18 | `cur3_18_only_on_ice` | stone, 2 hearts; you have 2 | walks at you. Hurt only while it **stands on ice**, and it slides across ice | stand where its slide ends: your body stops it on the ice. Two hits | 7 | one cell back: it slides off the ice, nothing hurts it | **3** |
+| 19 | `cur3_19_shell` | snail, 2 hearts; you have 2 | walks at you. Hurt only **without its shell** | the pick (range 2, rests 3) breaks the shell for good; then it is a walker: hit on its rest and before its step | 7 | the attack alone: nothing | **3** |
+| 20 | `cur3_20_off_post` | sentinel, 2 hearts; you have 2 | notices within 3, gives up beyond 4 and walks back. Hurt only **more than 2 cells from its post** (its ground is drawn) | draw it one step past its ground and wait there | 13 | fighting it on its ground: nothing, and it bites. Running: it is back on its post | **3** |
+| 21 | `cur3_21_from_behind` | watcher, 2 hearts; you have 1 | stands, sees 6 cells **ahead of it only**. Hurt only while it **has not noticed you** | the long way round ends at its back: two hits, it never turns | 15 | the short way walks into its sight: it comes, nothing hurts it | **2** |
+| 22 | `cur3_22_exam` | lunger, ember, spitter | two rooms; the three of envs 13, 17 and 14, met one after the other | bait the lunger, meet the ember at the pool's edge, reach the spitter through the pool, off its lines | 33 | up the spitter's row: shot | **4** |
 
 Stated plainly, before the owner plays them:
 
@@ -226,6 +225,44 @@ What the ratings answer of the questions below:
 
 The decisions that follow (2026-11-12): companions first for everything; the attack as an
 action, melee for now; an enemy still hurts by walking into a companion.
+
+### The second ratings (2026-11-12, after the second pass)
+
+| Env | Rating | The owner's note |
+|---|---|---|
+| 1 attack | 1, not won, then **3** | "no attack on X" (the keyboard, fixed in companions-loop `0ac04c9`) |
+| 2 pacer | 3 | |
+| 3 circler | 3 | |
+| 4 to 12 | not rated again | |
+| 13 lunger | 3 | "good, but make the lunge take 1 less recovery frame (faster recovery)" |
+| 14 spitter | **2, not won** | "why no warning of where the strike will be?" |
+| 15 coward | 3 | |
+| 16 burrower | **1, not won** | "I don't think the mechanics make any sense. What game did you take inspiration from? I mean, there is probably something good with the enemy having an invulnerability and you can disable it. But burrow + crate is not it" |
+| 17 only_wet | 3 | |
+| 18 only_on_ice | 3 | |
+| 19 shell | 3 | |
+| 20 off_post | 3 | |
+| 21 from_behind | **2** | "does not look up despite the companion being immeditely above" |
+| 22 exam | **4** | |
+
+What the notes ask:
+
+- **The lunger rests 2 turns, not 3.** A plain number of env 13 (and of the lunger of env 22).
+- **The spitter's wind-up must show where the spit will land**, as the smasher's mark does
+  (`!!` on the cells). Today it shows nothing; a player cannot read it. The rule "the enemy's
+  next action is always on screen" (the research note, Into the Breach) was broken here.
+- **The burrower is dropped as built.** The owner's question has a plain answer: it was taken
+  from no game. Its row in "The rules, as built" names no source; it was invented to fill the
+  plan's list ("hurt only when..."), against this file's own rule that anything not checked
+  against a source is marked or dropped. What the owner keeps: an enemy that cannot be hurt
+  until something takes its protection away. Envs 7, 10 and 19 already do that (the wall's
+  stun, the skill's stun, the shell); a replacement needs a source first.
+- **A watcher must notice a companion next to it.** Sight "ahead only" left a companion on the
+  cell beside it unseen, which reads as a bug. Which cells it notices (beside, or also behind)
+  and whether a hit turns it are the owner's to say; the env's win, "two hits from behind",
+  depends on the answer.
+- The exam of the second half is a 4: three enemies met one after the other, each with its own
+  reading.
 
 ## Not built
 

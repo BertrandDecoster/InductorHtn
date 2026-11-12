@@ -1,8 +1,7 @@
 # Stage 1. One companion, no enemy: locomotion
 
-**State (2026-11-12, second pass): envs 4, 5, 6, 8, 9 and 10 were reworked from the owner's
-notes and are not rated again. The six others keep their rating (3 or 4).** See "The owner's
-ratings".
+**State (2026-11-12, after the second ratings): every env is rated, 3 or 4.** The six reworked
+envs (4, 5, 6, 8, 9, 10) were played again and each is a 3. See "The second ratings".
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
@@ -136,6 +135,28 @@ What the ratings answer of the questions below: 1 (the exact teleport is its own
 is a 4); 2 (the dash's brake is a puzzle only if the right approach is not the obvious one);
 3 (the ice alone is "a standard ice level": it needs a skill); 4 (yes: env 11 is a 4). 5 and 6
 are not answered.
+
+### The second ratings (2026-11-12, after the second pass)
+
+The same file, the lines from 10:56. The owner also replayed env 1, which had not changed.
+
+| Env | First | Second | The owner's note |
+|---|---|---|---|
+| 1 walk | 3 | 3 | |
+| 4 routes_dash | 2 | **3** | |
+| 5 routes_teleport | 3 | 3 | |
+| 6 dash_brake | 2 | **3** | |
+| 8 ice | 2 | **3** | |
+| 9 ice_teleport | 2 | **3** | |
+| 10 crate | 2 | 1, not won, then **3** | "Attack doesnt work. Which means you can fail the level if you push the barrel on the end" |
+
+The 1 on env 10 was the keyboard: `x` did not attack in the live game (the scripts used another
+path). Fixed in companions-loop (`0ac04c9`); the owner then won it and rated it 3. The note
+also says that a crate pushed to the end of the corridor blocks the env for good when it
+cannot be broken. With the attack working it can be.
+
+Every rework went from 2 to 3 and none to 4. What rates 4 in this stage is still env 7 (exact
+landings), env 11 (the tempting first move loses) and env 12 (the exam).
 
 ## Not built
 
