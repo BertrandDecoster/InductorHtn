@@ -2,7 +2,8 @@
 
 **State (2026-11-12, second pass): the owner's notes reversed the turn order and the attack, so
 every env here was replayed with companions first and the attack key, and none is rated again.**
-See "The owner's ratings" for the first ratings (2 to 3).
+See "The owner's ratings" for the first ratings (2 to 3). **Ten more envs (13 to 22) were built
+the same day: the rest of the roster and of the "hurt only when" conditions. Not rated.**
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
@@ -14,8 +15,8 @@ Play it from the `companions-loop` folder:
 ```
 
 The companion has two actions, as the owner decided: **the attack** (`x` then a direction: 1
-heart from what stands on the next cell) and **one skill** (`f` then a direction). In eleven of
-the twelve envs the skill slot is empty: the enemy is beaten with the attack alone, or (envs 11
+heart from what stands on the next cell) and **one skill** (`f` then a direction). In twenty of
+the twenty-two envs the skill slot is empty (envs 10 and 19 have a skill): the enemy is beaten with the attack alone, or (envs 11
 and 12) not beaten at all.
 
 ## Research note
@@ -72,6 +73,14 @@ on an agent ("params"), so adding one changes no file format.
 | **Hurt only while stunned** | armadillo | not in the vocabulary yet | agent param `hurt_only_stunned` | **new** (env) |
 | **Hurt only while it rests after its strike** | ogre | not in the vocabulary yet | agent param `hurt_only_recovering` | **new** (env) |
 | A tag that stuns for N turns | | `tagStatus(?tag, stunned, ?n)` | level rules | exists |
+| **Hurt only when...**, as one list on the enemy: it has a status, it carries a tag, it does **not** carry a tag (a shell), it stands on a location's tag, it is in a state (resting), it has not noticed anyone, it is more than N cells from its post. Any one is enough | the plan's list of conditions | not in the vocabulary yet | agent params `hurt_when.status.<s>`, `hurt_when.tag.<t>`, `hurt_when.no_tag.<t>`, `hurt_when.zone.<t>`, `hurt_when.state.<S>`, `hurt_when.unaware`, `hurt_when.off_post` (N) | **new** (env, second pass) |
+| **It sees only ahead of it.** Nothing beside or behind it is noticed. The frame draws where it looks (`<<`, `>>`, `^^`, `vv`) | stealth games | not in the vocabulary yet | agent param `sight_facing` | **new** (env, second pass) |
+| **It does not walk after its target** (it still uses its skill from where it stands) | lunger, spitter | not in the vocabulary yet | agent param `holds_post` | **new** (env, second pass) |
+| **It rests N turns after its skill** | lunger | not in the vocabulary yet | agent param `skill_recovery` | **new** (env, second pass) |
+| **Its skill does not reach closer than N cells** | spitter | not in the vocabulary yet | agent param `skill_min_range` | **new** (env, second pass) |
+| **It backs away while its target faces it**, one cell straight away, and stays when it cannot; a target that does not face it is chased | coward | not in the vocabulary yet | agent param `shy` | **new** (env, second pass) |
+| **It is under the floor**: nothing reaches it, and it bites from below. Its way blocked by a thing for N turns, it comes up where it is for M turns | burrower | not in the vocabulary yet | agent param `burrows`, with its patience (`give_up_after`) and its rest (`recovery_ticks`) | **new** (env, second pass) |
+| A tag that removes a tag (the pick's `cracked` and the `shell`) | | not in the vocabulary yet (`locationCombo` is about a location's tag) | a reaction of the level rules, added by the builder | exists |
 
 The vocabulary has no word yet for the attack, for how often an enemy steps, for a patrol's
 round, for a marked strike, or for "hurt only while...". Its `vulnerableToLocationCombo` is
@@ -130,6 +139,39 @@ differ only when the player retreats. So env 12 is easier than env 11, not a dif
 A pair where the leash is what blocks the win (the guard must be drawn further than its leash
 allows, so another way is needed) would need a longer way round; it was not built.
 
+### The second half: the rest of the roster, and when an enemy can be hurt (envs 13 to 22)
+
+Built in the second pass (2026-11-12), from the list that was "not built". None is rated.
+
+| # | Env | Enemy | What it does | What the player has to find | Wins in | What must not work (tested) | Rating |
+|---|---|---|---|---|---|---|---|
+| 13 | `cur3_13_lunger` | lunger, 3 hearts; you have 2 | never walks. You on its line within 3 cells: it winds up a turn, lunges 3 cells (2 hearts), rests 3 turns where it lands | stand on its line, step off when it winds up: it lands on the cell you left, next to you. Three hits while it rests | 7 | walking up to it and hitting: two hits, then the lunge takes both hearts | not rated |
+| 14 | `cur3_14_spitter` | spitter, 2 hearts; you have 1 | never walks. Spits along its row and column a turn after you step in; not at the cell next to it | come in by the staircase, to a cell diagonal to it, then next to it. Crossing a line in one turn is safe | 8 | the two straight routes (along the bottom then up its column; up then along its row): shot | not rated |
+| 15 | `cur3_15_coward` | coward, 2 hearts; you have 2 | backs away while you face it; comes and bites when you do not | walk at it until the wall stops it (9, no heart lost), or keep your back to it and hit when it arrives (7, one heart lost) | 9 | back turned and waiting: bitten twice | not rated |
+| 16 | `cur3_16_burrower` | burrower, 2 hearts; you have 2 | digs straight at you under the floor, where nothing reaches it; bites from below. Blocked by the crate for 2 turns, it comes up for 6 | stand so that the crate is between you; when it comes up, walk round the crate and hit twice | 14 | attacking it under the floor: nothing, and it bites | not rated |
+| 17 | `cur3_17_only_wet` | ember, 2 hearts; you have 2 | walks at you, every other turn. Hurt only while **wet**: in the pool and 2 turns after | wait at the pool's edge: one hit while it stands in the water, one more before it steps | 9 | one cell further back: the wet is over after one hit. At the start: it arrives dry | not rated |
+| 18 | `cur3_18_only_on_ice` | stone, 2 hearts; you have 2 | walks at you. Hurt only while it **stands on ice**, and it slides across ice | stand where its slide ends: your body stops it on the ice. Two hits | 7 | one cell back: it slides off the ice, nothing hurts it | not rated |
+| 19 | `cur3_19_shell` | snail, 2 hearts; you have 2 | walks at you. Hurt only **without its shell** | the pick (range 2, rests 3) breaks the shell for good; then it is a walker: hit on its rest and before its step | 7 | the attack alone: nothing | not rated |
+| 20 | `cur3_20_off_post` | sentinel, 2 hearts; you have 2 | notices within 3, gives up beyond 4 and walks back. Hurt only **more than 2 cells from its post** (its ground is drawn) | draw it one step past its ground and wait there | 13 | fighting it on its ground: nothing, and it bites. Running: it is back on its post | not rated |
+| 21 | `cur3_21_from_behind` | watcher, 2 hearts; you have 1 | stands, sees 6 cells **ahead of it only**. Hurt only while it **has not noticed you** | the long way round ends at its back: two hits, it never turns | 15 | the short way walks into its sight: it comes, nothing hurts it | not rated |
+| 22 | `cur3_22_exam` | lunger, ember, spitter | two rooms; the three of envs 13, 17 and 14, met one after the other | bait the lunger, meet the ember at the pool's edge, reach the spitter through the pool, off its lines | 33 | up the spitter's row: shot | not rated |
+
+Stated plainly, before the owner plays them:
+
+- **Env 15 is small.** In a closed room the coward is cornered by walking at it; nothing in
+  the map resists. The second way (your back turned) is there, and costs a heart.
+- **Envs 17, 18 and 20 are one idea each, on one line.** The fight happens at one place (the
+  pool's edge, the end of the slide, one step past its ground), and the player has to find
+  where. A missed try can be played again in the same room (lure it back).
+- **Env 19 is env 10 with a shell instead of a stun**: the skill opens the enemy for good, and
+  the fight stays to be fought.
+- **Env 21 has a still watcher.** A watcher that walks a round, whose back has to be timed,
+  was not built.
+- Being hit does not make an enemy notice its attacker: the watcher takes both hits without
+  turning.
+- An enemy's wound-up skill is not called off: a spit already wound up hits a companion that
+  has stepped next to the spitter on that line.
+
 Map sketches (`1` the companion, `e` the enemy, `a` `b` `c` `d` the cells of a patrol):
 
 ```
@@ -187,32 +229,12 @@ action, melee for now; an enemy still hurts by walking into a companion.
 
 ## Not built
 
-From the plan's roster:
-
-- **Lunger** (lunges 3 when it sees you in line). It is the charger with a shorter line and no
-  stun; it would be a third env on the same idea.
-- **Coward** (backs off when faced, comes when your back is turned). The enemy would have to
-  read the companion's facing. No such rule exists.
-- **Spitter** (shoots along lines, cannot hit next to itself). An enemy can use a ranged skill
-  today, but "not next to itself" is a new rule (a minimum range).
-- **Burrower** (under ground, comes up when blocked). The env has "submerged in deep water";
-  under plain ground needs a new rule.
-
-From the plan's list of conditions:
-
-- **Only while it carries a tag from a combo** (wet then chilled), **only on a terrain**
-  (lured onto ice), **only once a layer is stripped**, **only off its post**. Each needs the
-  enemy's guard to read a tag or a place. The param table takes numbers only; a guard that
-  names a tag needs one more kind of data. Env 10 shows the idea with a status instead.
-- **Only while it has not noticed you.** The env has an ambush multiplier, and a bump counts
-  for it. But an enemy notices by distance today, so walking up to it wakes it. It needs the
-  env's sight (a facing, a cone), which exists but was not tried here.
-
-From the plan's pairs:
-
-- **Keeps its first target or takes the closest.** It needs two companions: stage 4.
-
-No exam env was built for this stage.
+- **Keeps its first target or takes the closest.** It needs two companions: stage 4
+  (`4-duo-skills.md`).
+- **Only while it carries a tag from a combo** (wet then chilled). The env's rule exists
+  (`hurt_when.tag.<t>` reads any tag, a combo's result too); no env uses it, because one
+  companion with one skill cannot make a combo.
+- **A watcher that walks a round** (see env 21).
 
 ## Questions the stage is meant to answer
 
@@ -239,6 +261,10 @@ The owner's ratings and notes answer these. Nothing here is decided.
 
 ## What was checked, and what was not
 
+- Second half (envs 13 to 22): each was played from key scripts, its winning way and its wrong
+  ways are tests (`Curriculum3Test`, 10 more tests), and the pack of 22 is played through the
+  pack player. The new env rules have 7 tests (`tests/test_behaviours.cc`); the env's 33
+  suites pass; the game's suite has the same 12 known failures (925 tests).
 - Each env was played in the real game from key scripts, and the scripts are tests
   (`Curriculum3Test`, 12 tests, all pass). The whole pack is also played through the pack
   player, each env won and rated in turn (`CurriculumPackTest.Stage3PlaysThrough`). The env's

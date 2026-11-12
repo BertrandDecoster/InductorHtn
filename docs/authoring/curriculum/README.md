@@ -57,7 +57,7 @@ only to the maps. Each stage's file has its ratings and notes.
 | 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | built |
 | 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs, rated 2026-11-12 (2 to 4); **six reworked the same day, to rate again** (4, 5, 6, 8, 9, 10) |
 | 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 2026-11-12 (1 to 4); **three reworked the same day, to rate again** (3, 5, 6) |
-| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 12 envs, rated 2026-11-12 (2 to 3); **all replayed with companions first and the attack, to rate again**; ten more envs planned |
+| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 12 envs, rated 2026-11-12 (2 to 3); **all replayed with companions first and the attack, to rate again**; **ten more envs built the same day (13 to 22), not rated** |
 | 4 | Two companions, one multi-effect skill each | `4-duo-skills.md` | not built |
 
 A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
