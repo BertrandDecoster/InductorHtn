@@ -107,6 +107,13 @@ leaves.
 
 Not `oily`, `frozen`, `fire`, `electrocute`, `stun`, `interrupted`.
 
+**`stunned` is two concepts, to be two words** (the owner, 2026-11-12). One is the pause: "what
+you can directly apply with a skill (assuming the target is not immune) and it pauses the NPC
+(no move, attack, skill) for X frames"; its tags and timers keep counting. The other is the
+result of the HTN combo, which "requires another keyword". **The second word is not picked.**
+Until it is, the table above and the combos below still say `stunned` for both; do not coin
+one (`curriculum/4-duo-skills.md`, "The two words").
+
 **The three location combos** (a skill's tag lands on a target that has a location's tag):
 
 | Target's tag + skill tag | Result |

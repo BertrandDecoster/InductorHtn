@@ -1,8 +1,9 @@
 # Stage 4. Two companions, one skill of several effects each
 
-**State (2026-11-12, third pass): a brief for the owner's approval, in its third version: the
-second came from a check against the game, the third from the owner's answers to it. Nothing
-of it is built.** The pack `curriculum4` still
+**State (2026-11-12, third pass): a brief for the owner's approval, in its fourth version: the
+second came from a check against the game, the third and the fourth from the owner's answers.
+No env of it is built.** One rule of it is in the game already, because it changes an enemy
+of stage 3: a watcher that is hurt switches to the one that hurt it. The pack `curriculum4` still
 holds the first build (eight envs, rated 2 or 3, described under "The first build"), with the
 skills renamed: the charge is Ann's **dash**, the blink Bob's **teleport**. The brief below
 replaces envs 1 to 4, 6, 7 and the exam; env 5 stays. `crushing_door`, an env of the second
@@ -59,7 +60,32 @@ quoted:
      of sync."
 
 What this changes: env 2 of the second version is dropped; the stun's env becomes the owner's
-shield (env 4 below); uses 2 and 3 are the pack's next envs, after these are rated.
+shield (env 5 below); uses 2 and 3 are the pack's next envs, after these are rated.
+
+### The owner's second answers (2026-11-12), to the third version's questions
+
+- **The watcher between two.** "The watcher switches to the source of the damage (if it
+  can)." This replaces what the check had found (it narrowed on the closest, a tie keeping
+  the one it had). **Built the same day**, because the watcher is stage 3's: hurt, its narrow
+  view turns at once to the one that hurt it. "If it can" is read as: that one is on its row
+  or its column; if not, it is back to its broad view. Two things in that reading are mine:
+  a stunned watcher turns too (its view is not a move, an attack or a skill), and a watcher
+  that walks keeps walking where it was going.
+- **The recharge point gives the keeper its hearts back**: "yes".
+- **Tags count down on a stunned enemy**: "yes".
+- **The keeper is new work in the env**: "ok".
+- **The stun is two things, and needs two words.** "One is what you can directly apply with a
+  skill (assuming the target is not immune) and it pauses the NPC (no move, attack, skill)
+  for X frames. Then, there is the HTN combo, that requires another keyword." This stage
+  uses the first only: Bob's landing. "Stun" below always means that pause. The second word
+  is the owner's to pick (see "The two words", at the end of the brief).
+- **A step in the same turn, or a role held?** The owner asked for the question to be
+  developed: see "The same turn, or a role held: what each entails".
+- Not answered: whether `one_stun` may keep "hurt only while stunned" (question 3 below).
+
+What this changes: env 3 has one way, and it is a better one (each hit turns the watcher, so
+the next hit is the other companion's). Stage 3's env 21 is won in 10 turns with one bait
+(it was 17 with two).
 
 ### The rules for every env of this stage
 
@@ -72,8 +98,8 @@ shield (env 4 below); uses 2 and 3 are the pack's next envs, after these are rat
    have several ways, and each way needs both companions.** Each way is a tested script, and
    two ways are different when they rest on different things (`../game-design.md` G4).
 4. **The obvious first move is not the way** (stage 1's lesson).
-5. **A stun pauses what an enemy does, not its timers.** What counts down on it (a tag, a
-   protection) keeps counting while it stands stunned.
+5. **A stun pauses what an enemy does, not its timers.** Stunned, it does not move, attack
+   or use a skill. What counts down on it (a tag, a protection) keeps counting.
 6. **Enemies keep to their area.** No enemy follows a companion through a door. (The first
    exam's warden does: that is how it was crushed.)
 7. **What can kill you is on screen.** An open held door is drawn as a door (today its cells
@@ -108,10 +134,11 @@ Since the third pass the env has two motions, and a skill is a motion plus its e
 
 | Rule | From | Data | Exists or new |
 |---|---|---|---|
-| A stun pauses an enemy's behaviour; tags and timers on it keep counting | the owner, 2026-11-12 | the env's timers tick once a turn, stunned or not (its doc); **a test of a timed tag on a stunned enemy comes before the build** | exists, to be tested |
+| A stun pauses an enemy's behaviour (no move, attack or skill); tags and timers on it keep counting | the owner, 2026-11-12, twice | the env's timers tick once a turn, stunned or not (its doc); **a test of a timed tag on a stunned enemy comes before the build** | exists, to be tested |
+| **A watcher that is hurt switches to the one that hurt it**: its narrow view that way, if that one is on its row or its column; else its broad view | the owner, 2026-11-12 | the env's `UseSkill` (`NarrowViewOn`); test `TestAWatcherHurtSwitchesToTheOneThatHurtIt` | **built** (PufferLib `cc1b8a01`, companions-loop `2f7c066`) |
 | Hurt only while it does **not** carry a tag (stage 3's shell) | stage 3 | agent param `hurt_when.no_tag.<t>` | exists |
 | A tag that removes or replaces a tag (stage 3's pick and shell) | stage 3 | a reaction of the level rules | exists |
-| **Its shield broken, an enemy walks to its recharge point; there it is whole again: its shield, and its hearts** | the owner, 2026-11-12 (the hearts are mine: see question 4) | an FSM state and an agent param | **new** (env) |
+| **Its shield broken, an enemy walks to its recharge point; there it is whole again: its shield, and its hearts** | the owner, 2026-11-12 (the hearts: the owner's "yes") | an FSM state and an agent param | **new** (env; the owner: "ok") |
 | A protection shows its turns left on the enemy's HUD line | rule 7 | the game's frame | **new** (game) |
 | An open held door is drawn, and says it crushes | rule 7 | the game's frame | **new** (game) |
 | Enemies keep to their area | the owner, 2026-11-12 | an enemy's leash (`give_up`, its post), set on every enemy of this stage | exists |
@@ -126,7 +153,7 @@ Sketches only: the cells are fixed in the build, when the search of rule 2 passe
 |---|---|---|---|---|---|
 | 1 | `cur4_01_two_keys` (replaces 1 and 4) | the gate needs **three things in one turn**: the plate `p`, the plate `q`, the lock `L`. Two companions: the third is the rock | **one way.** Ann walks above the rock and dashes down: it lands on `p`. She stands on `q`. Bob teleports through the hall's wall and lands next to `L` | a held role: Ann waits on `q` until Bob's landing lights `L` | the dash from where Ann starts (she is on the rock's row): the rock ends against the east wall, where no dash moves it back (restart). Bob lighting `L` while Ann is off `q`: the light lasts one turn. Bob on a plate: nobody lights `L` |
 | 2 | `cur4_05_each_its_room` (kept, rated 3) | two rooms, a plate in each, held in the same turn | one way, as built | both plates | as built. The search of rule 2 runs on it too; if it fails, it is redrawn |
-| 3 | `cur4_02_two_sides` (replaces 3) | the watcher (2 hearts) of stage 3 **holds its post** in a nook: a wall behind it on Bob's line, a wall behind it on Ann's | **two ways.** (a) Ann dashes in and stays next to it: its narrow view is on her. Bob hits it from the east, twice: both are next to it, so it keeps the one it had. (b) Ann shows herself from the top of the column and stays there. Bob hits once: it turns on him, the closest. Ann dashes in and hits it from the north | a held role: one stays in its narrow view while the other hits | each alone: Ann is always in the narrow view she caused. Bob: it narrows on him as he lands; his teleport cannot pass it (a wall behind it). A straight corridor: Bob jumps through it and wins alone |
+| 3 | `cur4_02_two_sides` (replaces 3) | the watcher (2 hearts) of stage 3 **holds its post** in a nook: a wall behind it on Bob's line, a wall behind it on Ann's. **Hurt, it turns on whoever hurt it** | **one way; either companion may be the first.** Ann shows herself at the top of the column: its narrow view is on her. Bob teleports through the wall, walks next to it and hits it from the east: it turns on him. Ann dashes in over the pit and hits it from the north | **one after the other**: the one it looks at cannot hurt it, each hit turns it, so the second hit is the other's. No turn is fixed | each alone: Ann is in the narrow view she caused, and after a hit it would be on her again. Bob: it narrows on him as he lands; his teleport cannot pass it (a wall behind it). The one it looks at hitting first: its guard takes it. A straight corridor: Bob jumps through it and wins alone |
 | 4 | `cur4_03_one_stun` (the first exam's last room) | the warden (2 hearts) is **hurt only while stunned**: the plainest window a stun gives. It sees within 3 cells (a wall hides Bob), and its bump takes both of a companion's hearts | **one way.** Bob comes through the wall, Ann over the pit, in the same turn: both land next to it, stunned by Bob's landing. The turn after, both hit | **the same turn**: the two landings, then the two hits | Bob alone: one hit, then it wakes on him in a dead end, his teleport resting. Ann alone: no stun. Ann a turn early: seen and bumped. Ann a turn late: her hit lands on a warden that woke |
 | 5 | `cur4_04_shield_reforms` (new: the owner's example) | the keeper (2 hearts) walks a round with a **shield**: nothing hurts it. Ann's dash breaks the shield. It then has a **protection for 4 turns** and walks to its pylon `R`: next to it, it is whole again. From anywhere on its round that is at most 4 turns away, but for one cell: the far end, 5 turns away. Its bump takes both of a companion's hearts | **two ways.** (a) **The stun.** Ann breaks the shield anywhere. Bob lands next to it on its way: paused 2 turns, its protection runs out before `R`, and it is hit twice. (b) **The far end.** Ann breaks the shield when it stands on the far end. Its last step is unprotected, one turn: one follows it, the other waits in the alcove beside that cell, and both hit in that turn | (a) one breaks, the other stuns, within 4 turns. (b) **the same turn**: both hits in the one unprotected turn | Ann alone: no stun, and one hit in way (b) leaves it a heart, which `R` gives back. Bob alone: nothing breaks the shield. Breaking it near `R`: it is back before the protection ends. Standing in its way, to keep it from `R`: its bump takes both hearts |
 | 6 | `cur4_09_exam` (replaces `cur4_08_exam`) | envs 1, 4 and 5 in a row: the two keys open the hall, the warden of one stun, the keeper at its end | the keeper's two | | each part's own |
@@ -148,7 +175,9 @@ What the sketches are drawn to show:
   wall: nothing pushes it west again. From the cell above it, the dash sends it 2 cells down,
   onto `p`. Bob teleports up through the hall's south wall and lands under `L`.
 - **3.** The watcher sees its column and its row. Ann is seen when she steps on the top of
-  the column; Bob when he lands east of the wall.
+  the column; Bob when he lands east of the wall. Whoever is seen first has its narrow view;
+  the other one comes next to it unseen and hits first. Bob's landing is two cells from it:
+  it is not stunned, and no stun is needed.
 - **4.** Ann is 4 cells from the warden, out of its sight; her dash lands her next to it.
   Bob's landing cell is the dead end between the warden and the wall he came through.
 - **5.** The keeper walks the upper corridor, to and fro, over its five western cells; the
@@ -170,28 +199,100 @@ companion cannot do it alone, which I do not have yet:
   ram that hits a cell). Stunned, it is late, and the danger takes it. To find: Bob's stun
   alone does this, so what the second companion is for.
 
+### The same turn, or a role held: what each entails
+
+The owner asked for this question to be developed. There are three shapes, not two; what
+tells them apart is how long the second companion has to do its part.
+
+| Shape | In this pack | What forces two companions |
+|---|---|---|
+| **The same turn** (a window of 1 turn) | env 4 (both land, then both hit); the keeper's far end (both hits in its one unprotected turn) | the clock: one companion cannot be on two cells in one turn |
+| **One after the other, in a window** (a few turns) | the keeper's stun (broken, then stunned within 4 turns); env 3 (no limit, but the order is forced) | the clock, or a rule that makes the second part impossible for the one who did the first (the watcher looks at it) |
+| **A role held** (as long as needed) | env 1 (Ann on `q` until `L` is lit), env 2 (both plates) | the place: something needs a body on it for as long as it lasts, and the other part is somewhere that body cannot be |
+
+What each one entails:
+
+- **For the player.** Here one human gives both orders each turn. So the same turn asks for
+  no reflex and no talking: it is counting. Both paths are counted, and the one that is
+  early waits (`.`). A role held asks for one decision (who holds), and then one companion's
+  orders are `.` until the other is done. With a second player, or a companion the game
+  plays, it is the other way round: the same turn needs a count that both can see, and a
+  role held needs nothing said.
+- **What goes wrong.** In the same turn, an error of one turn loses the window. Then it
+  matters whether the window comes back: the keeper walks its round again and the shield can
+  be broken again, but in env 4 Ann a turn late hits a warden that woke, and the env is
+  lost. A role held does not fail on time. It fails by being dull, or by being no tandem at
+  all: if nothing stops the holder from also doing the other part, one companion does both
+  (the first build's envs 6 and 7: "I just aggroed and went around").
+- **What the screen must show.** For the same turn, every count that matters: the turns left
+  on a stun, on a protection, on a light, on a skill's rest; and where the enemy will be next
+  turn (drawn since the third pass). For a role held, what stops when the holder leaves (rule
+  7: the held door).
+- **What the level needs.** For the same turn: a safe cell to wait on, out of sight, for the
+  one that is early; and a second chance, or a short way back to the try. For a role held: a
+  wall, a pit or a rule that keeps the holder from the other part. Until now that was a
+  ledge only one skill passes, which is what `three_paths` was patched with; a rule (the
+  watcher's view, a plate) does it better than a wall.
+- **What the HTN says.** Both exist in `../game-design.md` G5: "both companions stand on a
+  plate, or one does X and, within a frame or two, the other does Y" (`opSynchronizeOnPlates`,
+  `opSynchronize`). G5 also says that binding two roles is not enough. So a role held counts
+  as tandem only when the game makes one companion unable to do both parts; the search of
+  rule 2 is the proof.
+- **What it costs to build.** The same turn costs numbers: each window is tuned by playing
+  it (a stun of 1 leaves one hit; a protection of 4 against a walk of 5). A role held costs
+  the shape of the room.
+
+What I expect, as mine and not decided: the width of the window matters less than two other
+things, whether the one who waits is in danger while waiting, and whether a missed window
+comes back. An exact turn with nothing at stake is counting; a role held under threat is not
+dull. The pack has the three shapes, and each env's row names its own, so the ratings can
+tell. If the owner already knows which one the game is about, envs 1 and 2 are the ones to
+change: they are the two plain roles held.
+
 ### Questions this stage is meant to answer
 
-1. Is a step in the same turn (env 4, the keeper's far end) more fun than a role held while
-   the other acts (envs 1, 2 and 3)?
-2. The watcher in a duo: does "one stays in its narrow view" read on screen without being
-   told?
-3. Does the stun read as a pause? The frame has to show the keeper's protection counting
+1. The same turn, one after the other, or a role held: which one is fun? (The section
+   above; the ratings of envs 1 to 5 answer it.)
+2. Does the stun read as a pause? The frame has to show the keeper's protection counting
    down while it stands still.
-4. **Does the recharge point give the keeper its hearts back?** I added it. Without it, Ann
-   alone wins by the far end twice: one hit each time. It is the only thing in this brief
-   that the owner did not say.
-5. `one_stun` uses the older rule, "hurt only while stunned". Is it a fair first step towards
-   the keeper, or should a stun only ever be a pause?
+3. `one_stun` uses the older rule, "hurt only while stunned". Is it a fair first step towards
+   the keeper, or should a stun only ever be a pause? (Not answered yet. If it is only ever
+   a pause, env 4 goes, and the keeper is the stun's one env.)
+
+### The two words
+
+The owner (2026-11-12): the stun is two things. Today `stunned` is one word for both
+(`../vocabulary.md`: "a combo, or a skill").
+
+| Concept | The owner's words | Today |
+|---|---|---|
+| **The pause** | "what you can directly apply with a skill (assuming the target is not immune) and it pauses the NPC (no move, attack, skill) for X frames" | `stunned`; the env's status has that name (`tagStatus(electrified, stunned, 1)`), and the rulesets ask for "a skill that applies `stunned`" (`stunAndChill`, `stunAndSlow`) |
+| **The combo's result** | "the HTN combo, that requires another keyword" | also `stunned`: `wet` or `ice` + `chilled` (my reading of which combo is meant) |
+
+No word is picked. What I would propose, for the owner to take or leave:
+
+- **Keep `stunned` for the pause.** It is the word the env, the frame (`z stunned`) and the
+  skill rules already use.
+- **A new word for the combo's result.** `frozen` is what water or ice and a chill make, and
+  it is a new thing, not one of its parts (G3). It is on the vocabulary's "not" list since
+  2026-09, as a synonym; it would come back with a meaning of its own. Or any other word
+  of the owner's.
+- **One thing the pick depends on**: what the combo's result does that the pause does not. If
+  both only stop the enemy from acting, they are one tag with two looks (G3: "a status that
+  plays the same but looks different is a look, not a tag").
+
+Nothing in this stage waits for the pick: its envs use the pause only.
 
 ### Stated plainly, before approval
 
-- **The keeper is new work in the env**: a state (walk to the recharge point, be whole
-  there) and its numbers. It is the first enemy of the curriculum with a second phase.
-  Nothing of it was tried; the two ways are reasoned from the rules, and the numbers will
-  move when they are played.
-- **Whether tags count down on a stunned enemy is read in the env's doc, not tested.** The
-  keeper rests on it, so its test comes first.
+- **The keeper is new work in the env** (the owner: "ok"): a state (walk to the recharge
+  point, be whole there) and its numbers. It is the first enemy of the curriculum with a
+  second phase. Nothing of it was tried; the two ways are reasoned from the rules, and the
+  numbers will move when they are played.
+- **That tags count down on a stunned enemy is the owner's rule; that the env does it is
+  read in its doc, not tested.** The keeper rests on it, so its test comes first.
+- **Env 3 has one way now**, and the second version's two are gone with the rule they
+  rested on. It is one of the pack's simple envs (rule 3).
 - **The keeper's way (b) needs no skill of Bob's**, only his attack. Rule 2 allows it.
 - **Env 4 closes Bob's second stun with numbers and a dead end**: a bump of 2 on 2 hearts, a
   landing cell he cannot leave while the teleport rests. If the search finds Bob winning
@@ -201,8 +302,12 @@ companion cannot do it alone, which I do not have yet:
   found this on paper; the search has to confirm that nothing like it is left.
 - **Env 3's watcher is no threat**: it holds its post, so it bumps nobody. It has to: a
   watcher that walks leaves the nook, and Bob's teleport then passes it.
-- **Env 3 was checked at the level of the rule, not played**: the test shows what the
-  watcher does between two companions, in an arena. No duo level with a watcher exists.
+- **Env 3 was checked at the level of the rule, not played**: the env's test shows a watcher
+  between two companions turning on each one that hurts it, in an arena. No duo level with a
+  watcher exists.
+- **What "if it can" means is my reading** (the one that hurt it is on its row or its
+  column; a stunned watcher turns too). In env 3 both companions hit from its lines, so the
+  reading decides nothing there.
 - **Envs 1 to 3 have a pit or a wall that only one skill passes**, the "ledge" of
   `three_paths`. Under rule 2 that is allowed and no longer asked for. They are the pack's
   simple envs; the keeper has none.

@@ -43,7 +43,10 @@ places and the enemies to find combos. The player is asked to find a plan.
   modifiers.*
 - **A stun is a setup, not a win.** A controlled enemy is still in the fight (2026-09-24).
 - **A stun pauses what an enemy does, not its timers** (2026-11-12): "a pause in the
-  behavior, but not a pause in how tags cooldown". That is what makes it a setup. An enemy
+  behavior, but not a pause in how tags cooldown". It is "what you can directly apply with a
+  skill (assuming the target is not immune) and it pauses the NPC (no move, attack, skill)
+  for X frames". The result of the HTN combo is another thing and gets another word, not
+  picked yet (`vocabulary.md`). That is what makes it a setup. An enemy
   that is safe until it does X, then safe for another reason for a few turns while it gets
   back to its first state, is open for a moment if it is stunned on the way: its protection
   runs out before it is back. The owner's examples: a boss whose shield breaks puts up a

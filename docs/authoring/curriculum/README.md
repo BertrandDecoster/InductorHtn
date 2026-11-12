@@ -67,8 +67,9 @@ third pass:
   pair is Ann's dash and Bob's teleport.
 - **The watcher has two states**, named by the owner **broad view** and **narrow view**
   (`broad_view`, `narrow_view`). In its broad view it sees along its four lines; a companion
-  seen on one, its narrow view is that way for good. A hit from another side hurts it and
-  sends it back to its broad view; **a hit from the side of its narrow view does nothing**.
+  seen on one, its narrow view is that way for good. A hit from another side hurts it, and
+  it switches to the one that hurt it (since the owner's second answers, below; the third
+  pass sent it back to its broad view); **a hit from the side of its narrow view does nothing**.
   The first build called the two states "searching" and "looking"; "searching" is also what
   an enemy does after losing track of a companion, so the watcher's line said both at once.
 - **Every enemy wind-up is drawn** (the spitter's was not), **the lunger rests 2**, **the
@@ -103,7 +104,22 @@ Checked after the third pass (2026-11-12), before the owner rated again:
   rhythm is broken; an enemy timed to miss a regular danger of the place (lava that rises, a
   ram that hits a cell), which a stun makes late.
 
-Stage 4's brief is in its third version, from these answers (`4-duo-skills.md`).
+The owner's second answers, the same day, to the third version's questions:
+
+- **The watcher** "switches to the source of the damage (if it can)". Built: hurt, its narrow
+  view turns at once to the one that hurt it, when that one is on its row or its column
+  (PufferLib `cc1b8a01`, companions-loop `2f7c066`). Stage 3's env 21 is won in 10 turns
+  with one bait since then, and is to rate with that.
+- **The stun is two things and needs two words**: "what you can directly apply with a skill
+  (assuming the target is not immune) and it pauses the NPC (no move, attack, skill) for X
+  frames", and "the HTN combo, that requires another keyword". The second word is not picked
+  (`4-duo-skills.md`, "The two words").
+- The keeper's recharge point gives its hearts back; tags count down on a stunned enemy; the
+  keeper is accepted as new work in the env.
+- The question "the same turn, or a role held" is developed in the brief, as the owner asked.
+
+Stage 4's brief is in its fourth version, from these answers (`4-duo-skills.md`). **It is not
+approved yet.**
 
 ## The stages
 
@@ -113,7 +129,7 @@ Stage 4's brief is in its third version, from these answers (`4-duo-skills.md`).
 | 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs. **To rate again: 3, 5, 7** (the teleport lands short now; env 7 was a 4). The others: 3 or 4 |
 | 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 3 or 4. **To rate: 6 (reworked), 9 (the movement rule)** |
 | 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | **21 envs** (the burrower removed). Rated: 1 to 3, 15, 17 to 20. **To rate: 4 to 12, and 7, 13, 14, 21 (rebuilt), 22** |
-| 4 | Two companions, one skill of several effects each (Ann's dash, Bob's teleport; the charge and the blink until 2026-11-12) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**. **A brief for their replacement waits for the owner's approval** (third version, 2026-11-12, after a check against the game and the owner's answers: two_keys, two_sides, one_stun, the keeper whose shield reforms, env 5 kept, a new exam) |
+| 4 | Two companions, one skill of several effects each (Ann's dash, Bob's teleport; the charge and the blink until 2026-11-12) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**. **A brief for their replacement waits for the owner's approval** (fourth version, 2026-11-12, after a check against the game and the owner's answers: two_keys, two_sides, one_stun, the keeper whose shield reforms, env 5 kept, a new exam) |
 
 A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
 rated". Each stage's file lists what was not built and the questions its ratings are meant to
