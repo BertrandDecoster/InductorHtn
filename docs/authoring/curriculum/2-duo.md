@@ -1,6 +1,9 @@
 # Stage 2. Two companions, no enemy: cooperation
 
-**State (2026-11-12, after the second ratings): envs 3 and 5 were played again and rated 3.
+**State (2026-11-12, third pass): envs 6 and 9 to rate.** The one movement rule and the
+teleport that lands short changed how they play (see "The third pass"); the seven others keep
+their rating.
+After the second ratings: envs 3 and 5 were played again and rated 3.
 Env 6 (reworked) is not rated again. The six others keep their rating (3 or 4); envs 2 and 9
 were replayed with the door that crushes, with the same winning scripts.** See "The second
 ratings".
@@ -64,6 +67,7 @@ whose default is the old behaviour.
 | A lock is lit while it carries its tag; a door's locks lit in the same turn open it for good | | `tagOpens(?lock, ?tag, ?d)` | gate `locks` | exists |
 | Frost on deep water makes ice for some turns. Ice over deep water is a bridge; when it melts, whoever stands on it is swept back to the shore it came from | Degrees of Separation, Guardian of Light | `zoneLasts(ice, ?n)`, `zoneThen(ice, wet)` | level rules, zone `bridges` | exists |
 | A walk's push that moves nothing hurts nobody (no "slam") | | | | **new** (env; a fix found while playing env 5) |
+| **One movement rule** for every walk, dash and teleport: all land together; a cell left this turn blocks nobody (so conga lines follow); the faster keeps a contested cell (teleport > dash > walk), of one kind the one that went less far, equally far both back off; two walkers do not swap. A dash passes its allies | the owner, 2026-11-12 | not in the vocabulary yet | the env's motion phase (no level data) | **new** (third pass; it replaced six layers, and a dash stopped at any body) |
 
 Two things in this table differ from what `../vocabulary.md` says today, for the owner to
 settle:
@@ -87,10 +91,10 @@ the tested winning script.
 | 3 | `cur2_03_crate_plate` | role | push the crate onto the plate; both pass. The map is the same; the door now crushes | 8 | a companion on the plate: the other passes, the holder is shut out. The holder steps off while the other is in the doorway: crushed, defeat | not rated (was 2) |
 | 4 | `cur2_04_crate_hole` | role | push the crate into the hole and walk over it | 9 | walking into the hole | 4 |
 | 5 | `cur2_05_heavy_crate` | both acting | line up behind the heavy crate and push in the same turn, twice. The plate lies at the end of the crate's lane: no companion can reach it, so only the crate holds the door | 12 | one pushes, then the other: nothing moves. One push together: the crate stops short of the plate, the door stays shut | not rated (was 1) |
-| 6 | `cur2_06_ledges` | order, then both in place | Bob teleports through the thin wall to his plate, which holds a door open; Ann goes through it and dashes over the wide hole to hers; both held, the gate opens for good. Ann comes back through the door, and only then Bob lets go | 17 | Ann without Bob: the door is shut. Bob lets go once the gate is open: Ann is shut behind his door. Bob lets go while she is in the doorway: crushed, defeat | not rated (was 3) |
+| 6 | `cur2_06_ledges` | order, then both in place | Bob teleports through the thin wall to his plate, which holds a door open; Ann goes through it and dashes over the wide hole to hers; both held, the gate opens for good. Ann comes back through the door, and only then Bob lets go | 16 (17 before Ann's dash passed Bob) | Ann without Bob: the door is shut. Bob lets go once the gate is open: Ann is shut behind his door. Bob lets go while she is in the doorway: crushed, defeat | not rated (was 3) |
 | 7 | `cur2_07_ice_bridge` | both acting, in a window | Bob freezes the lake (2 turns); Ann dashes across at once and holds the plate that lowers Bob's bridge | 14 | Ann walks on the ice, or Bob walks on his own ice: it melts under them and they are swept back | 4 |
 | 8 | `cur2_08_two_locks` | both acting | fire both bolts in the same turn (a lock is lit 1 turn) | 10 | one bolt, then the other | 3 |
-| 9 | `cur2_09_exam` | all of them | the heavy crate onto its plate (the door stays open), then a ledge for each | 14 (the par) | Bob alone: his teleport does not pass the door (2 thick) | 4 |
+| 9 | `cur2_09_exam` | all of them | the heavy crate onto its plate (the door stays open), then a ledge for each | 14 (the par) | Bob alone: his teleport does not pass the door (2 thick): it lands 1 short against it, then nothing | not rated (was 4) |
 
 Map sketches (`1` Ann, `2` Bob, `#` wall, `_` hole, `~` deep water, `P` plate, `G`/`D` gate or
 door, `c` crate, `C` heavy crate, `L` lock, `B` bridge that is down, `X` exit):
@@ -155,6 +159,20 @@ The others are not answered by a note.
 
 The door that crushes took both from "bad" to 3, with no note. Env 6 is the only env of the
 stage still to rate.
+
+## The third pass (2026-11-12)
+
+The one movement rule (in the rules above; stage 4's file has its detail) and the teleport that
+lands 2 cells away, else 1 (stage 1's file). What it changed here:
+
+- **Env 6**: Ann's last dash passes Bob, so the same orders win a turn earlier (16). Its other
+  tests (Ann alone, Bob letting go early, the crush) are unchanged. It was not rated since its
+  rework.
+- **Env 9**: the same win, on par. Bob alone now lands 1 short against the door before he is
+  stuck: still stuck. Its rating is reset because a rule it is played by changed; whether the
+  exam got easier (Ann can now dash through Bob) is not searched (two companions make the
+  search too big for one turn budget).
+- Envs 1 to 5, 7, 8: their tests pass unchanged.
 
 ## Not built
 

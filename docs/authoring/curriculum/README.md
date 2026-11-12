@@ -50,15 +50,37 @@ only to the maps. Each stage's file has its ratings and notes.
   (a crate or an enemy is destroyed; a companion is lost and the env is a defeat).
 - **Stage 4 is a pack that grows**, with one fixed pair of skills.
 
+## The owner's decisions (2026-11-12), after the second ratings
+
+The second ratings asked for changes to the rules again. The owner's answers, built in the
+third pass:
+
+- **One movement rule** for every walk, dash and teleport ("teleport is instant, dash is fast,
+  walk is slow"). All the motions of a half land together, and a cell left this turn blocks
+  nobody, so conga lines follow, walking or by skill. Two on one cell: **the faster keeps
+  it** (teleport > dash > walk); of one kind, **the one that went less far**; equally far,
+  both back off. Two walkers do not swap. A dash passes its allies.
+- **Two motions**: a dash and a teleport. "Why is there blink and teleport, aren't they the
+  same thing? Same for dash/rush." The rush became a dash with an impact, the exact teleport a
+  teleport: it lands on **the furthest legal cell** up to its distance, else stays (the use is
+  spent). A hole is legal where holes swallow (it falls); a wall or a body is not. Stage 4's
+  pair is Ann's dash and Bob's teleport.
+- **The watcher has two modes.** Searching, it looks along its four lines; a companion seen on
+  one, it **looks** that way for good. A hit from another side hurts it and sends it back to
+  searching; **a hit from the side it looks at does nothing**.
+- **Every enemy wind-up is drawn** (the spitter's was not), **the lunger rests 2**, **the
+  burrower is removed** (it had no source).
+- Stage 4: a brief for the owner's approval before its envs are rebuilt.
+
 ## The stages
 
 | Stage | What it is about | File | State |
 |---|---|---|---|
 | 0 | The game can play a small env: no enemy, one companion, a list of envs with ratings | this file | built |
-| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs, all rated (second ratings 2026-11-12): nine 3s, three 4s (7, 11, 12) |
-| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 3 or 4; **env 6 reworked, to rate again** |
-| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 22 envs. Rated: 1 to 3 and 13 to 22 (the exam a 4; the spitter 2, the watcher 2, **the burrower 1**). **Envs 4 to 12, replayed with companions first, to rate again** |
-| 4 | Two companions, one skill of several effects each (Ann's charge, Bob's blink) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**; a pack that grows |
+| 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs. **To rate again: 3, 5, 7** (the teleport lands short now; env 7 was a 4). The others: 3 or 4 |
+| 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 3 or 4. **To rate: 6 (reworked), 9 (the movement rule)** |
+| 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | **21 envs** (the burrower removed). Rated: 1 to 3, 15, 17 to 20. **To rate: 4 to 12, and 7, 13, 14, 21 (rebuilt), 22** |
+| 4 | Two companions, one skill of several effects each (Ann's dash, Bob's teleport; the charge and the blink until 2026-11-12) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**. **A brief for their replacement waits for the owner's approval** |
 
 A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
 rated". Each stage's file lists what was not built and the questions its ratings are meant to
@@ -137,7 +159,7 @@ the detail.
 
 | Stage | Rule | Where |
 |---|---|---|
-| 1 | A teleport that lands exactly N cells away, or not at all | env (a skill motion) |
+| 1 | A teleport that lands exactly N cells away, or not at all. **Retired in the third pass** | env (a skill motion) |
 | 2 | Walking into a crate pushes it; a heavy crate needs two walkers in a line in the same turn | env (agent params) |
 | 2 | A door open only while its plate is held; a door that needs any one of its plates | game (gate data) |
 | 3 | The bump: a walk into an enemy hits it; an enemy's walk into a companion hits it; a companion walking into the cell an enemy steps into hits it there. **Withdrawn for companions on 2026-11-12**: only an enemy's walk into a companion still hits | env (agent param, one rule of the walk) |
@@ -145,8 +167,12 @@ the detail.
 | 3, second pass | **Companions first** (a level's turn order); **the attack** as a second action; a strike's **countdown**; a held door **crushes** | env (a level option, the second skill slot, a getter), game (gates, the `x` key, the frame) |
 | 3, second pass | **Hurt only when...** as one list (a status, a tag, no tag, a location's tag, a state, unaware, off its post); **sight by facing**; an enemy that **holds its post**, **rests after its skill**, has a **minimum range**, is **shy**, **burrows** | env (agent params: the `hurt_when.` family, `sight_facing`, `holds_post`, `skill_recovery`, `skill_min_range`, `shy`, `burrows`) |
 | 4 | none: the charge, the blink, the lock and the gates are data the env and the game already had | |
+| third pass | **One movement rule** for walks, dashes and teleports (it replaced six layers); **two motions** (the rush and the exact teleport retired: older files load them as a dash and a teleport); a teleport lands on the furthest legal cell | env (the motion phase; `SkillMotion`) |
+| third pass | **The watcher** (two modes); the burrower removed | env (agent params `watches`, `looks`; `burrows` gone) |
+| third pass | **Every enemy wind-up drawn** (the skill preview for any agent) | env (`companions_preview_skill`), game (the frame) |
 
 The env's snapshot format went from version 10 to 11 for stage 2 (the agent params; older
-files still load). The rules of stage 3 are new params and changed no format (the second pass
+files still load). The third pass changed no format: `"rush"` and `"teleport_exact"` still
+load. The rules of stage 3 are new params and changed no format (the second pass
 too: the turn order is written only when it is not the default). The game's
 library went to Pure 1.17 for the bump's report.

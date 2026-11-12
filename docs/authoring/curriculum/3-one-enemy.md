@@ -1,6 +1,10 @@
 # Stage 3. One companion, one enemy: the attack
 
-**State (2026-11-12, after the second ratings): envs 1 to 3 and 13 to 22 are rated (1 to 4);
+**State (2026-11-12, third pass): 21 envs (the burrower, env 16, is removed). To rate: envs
+4 to 12 (as before), and envs 7, 13, 14, 21 and 22, whose play changed** (the charger and the
+lunge are dashes, the lunger rests 2, every wind-up is drawn, env 21 is rebuilt for the
+watcher's two modes). See "The third pass".
+After the second ratings: envs 1 to 3 and 13 to 22 were rated (1 to 4);
 envs 4 to 12, replayed with companions first and the attack, are not rated again.** See "The
 second ratings". The first ratings (2 to 3) are under "The owner's ratings".
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
@@ -67,18 +71,20 @@ on an agent ("params"), so adding one changes no file format.
 | A patrol: a fixed round of cells, walked whatever the companion does | slimes | | FSM `patrol_path`, notice 0 | exists |
 | A strike: it stops next to its target, marks the cell, and hits that cell a turn (or 2) later, then rests | skeleton tell, ogre | | FSM `has_attack`, `telegraph_ticks`, `recovery_ticks` | exists |
 | The mark counts the turns down: `!3`, `!2`, then `!!` (it lands next turn) | the owner's note on env 9 | | the env's strike countdown (`companions_get_strike_countdown`) | **new** (second pass) |
-| A charge along the line its target stands on, after a turn of wind-up; a wall stuns it | minotaur, armadillo | not in the vocabulary yet | skill `motion: "rush"`, FSM `skill_use` | exists |
+| A charge along the line its target stands on, after a turn of wind-up; a wall stuns it | minotaur, armadillo | not in the vocabulary yet | skill `motion: "dash"` with an impact (a `"rush"` until the third pass: it now flies over holes), FSM `skill_use` | exists |
+| **Every enemy wind-up is drawn**, a skill's too, from its first turn, with its countdown: the cells to where the use ends (a spit's stop, a dash's landing), the body a dash would end against | Into the Breach (this file's research note) | | the game's frame, the env's `companions_preview_skill` for any agent | **new** (third pass) |
 | **A guarded front.** A hit from the cell it faces does nothing. It faces the way it last stepped. The frame draws the shield on that cell (`]`, `[`, `--`) | armored skeleton, orc | not in the vocabulary yet | agent param `guards_front` | **new** (env); drawn in the second pass |
 | **Hurt only while stunned** | armadillo | not in the vocabulary yet | agent param `hurt_only_stunned` | **new** (env) |
 | **Hurt only while it rests after its strike** | ogre | not in the vocabulary yet | agent param `hurt_only_recovering` | **new** (env) |
 | A tag that stuns for N turns | | `tagStatus(?tag, stunned, ?n)` | level rules | exists |
 | **Hurt only when...**, as one list on the enemy: it has a status, it carries a tag, it does **not** carry a tag (a shell), it stands on a location's tag, it is in a state (resting), it has not noticed anyone, it is more than N cells from its post. Any one is enough | the plan's list of conditions | not in the vocabulary yet | agent params `hurt_when.status.<s>`, `hurt_when.tag.<t>`, `hurt_when.no_tag.<t>`, `hurt_when.zone.<t>`, `hurt_when.state.<S>`, `hurt_when.unaware`, `hurt_when.off_post` (N) | **new** (env, second pass) |
-| **It sees only ahead of it.** Nothing beside or behind it is noticed. The frame draws where it looks (`<<`, `>>`, `^^`, `vv`) | stealth games | not in the vocabulary yet | agent param `sight_facing` | **new** (env, second pass) |
+| **It sees only ahead of it.** Nothing beside or behind it is noticed. The frame draws where it looks (`<<`, `>>`, `^^`, `vv`) | stealth games | not in the vocabulary yet | agent param `sight_facing` | **new** (env, second pass); no env uses it since the third pass |
+| **The watcher, two modes.** Searching, it sees along its row and its column (behind it too; nothing on a diagonal). Seeing a companion, it **looks** that way for good: its facing is locked, it sees that one line ahead only, and a hit from that side does nothing. A hit from another side hurts it and sends it back to searching, where it sees its attacker beside it and looks at it. The frame draws where it looks; its HUD line says "searching" or "looks left (a hit from there does nothing)" | the owner, 2026-11-12 | not in the vocabulary yet | agent params `watches`, `looks` (its state) | **new** (env, third pass) |
 | **It does not walk after its target** (it still uses its skill from where it stands) | lunger, spitter | not in the vocabulary yet | agent param `holds_post` | **new** (env, second pass) |
 | **It rests N turns after its skill** | lunger | not in the vocabulary yet | agent param `skill_recovery` | **new** (env, second pass) |
 | **Its skill does not reach closer than N cells** | spitter | not in the vocabulary yet | agent param `skill_min_range` | **new** (env, second pass) |
 | **It backs away while its target faces it**, one cell straight away, and stays when it cannot; a target that does not face it is chased | coward | not in the vocabulary yet | agent param `shy` | **new** (env, second pass) |
-| **It is under the floor**: nothing reaches it, and it bites from below. Its way blocked by a thing for N turns, it comes up where it is for M turns | burrower | not in the vocabulary yet | agent param `burrows`, with its patience (`give_up_after`) and its rest (`recovery_ticks`) | **new** (env, second pass) |
+| ~~It is under the floor~~ (the burrower) | none: invented | | ~~agent param `burrows`~~ | **removed** in the third pass (the owner: no source) |
 | A tag that removes a tag (the pick's `cracked` and the `shell`) | | not in the vocabulary yet (`locationCombo` is about a location's tag) | a reaction of the level rules, added by the builder | exists |
 
 The vocabulary has no word yet for the attack, for how often an enemy steps, for a patrol's
@@ -111,7 +117,7 @@ that wins **without the companion being hit**.
 
 | # | Env | The condition | What creates it | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|---|
-| 7 | `cur3_07_charger` | only while **stunned by its own collision** | stepping out of its line: it hits the wall (3 turns); two hits from beside it | 4 | staying in its line: the charge takes both your hearts | not rated (was 3) |
+| 7 | `cur3_07_charger` | only while **stunned by its own collision** | stepping out of its line: it hits the wall (3 turns); two hits from beside it. Its charge is a dash now (over holes; there are none here), and its line is drawn from the wind-up | 4 | staying in its line: the charge takes both your hearts | not rated (was 3) |
 | 8 | `cur3_08_shield` | only from **the side or behind** | a room. Come at it off its line: its step towards you ends beside you, with its shield turned elsewhere. Hit on its rest, and again before it steps | 7 | hitting its shield: nothing, and it walks into you | not rated (was 2, not won) |
 | 9 | `cur3_09_smasher` | only **after its heavy attack** | leaving the marked cell in the turn of the smash (the mark counts down), then coming back (3 turns of rest) | 11 | hitting while it winds up: nothing; staying: defeat (you have 1 heart) | not rated (was 3) |
 | 10 | `cur3_10_stun` | only while **stunned**, and here **the skill** makes it: a shock (range 3, rests 4) that stuns at once, for that turn and the next 2 | walking next to it, shocking, hitting twice | 7 | shocking from afar: the stun is spent walking, the hits do nothing; hitting without the shock | not rated (was 3) |
@@ -144,16 +150,16 @@ Built in the second pass (2026-11-12), from the list that was "not built". None 
 
 | # | Env | Enemy | What it does | What the player has to find | Wins in | What must not work (tested) | Rating |
 |---|---|---|---|---|---|---|---|
-| 13 | `cur3_13_lunger` | lunger, 3 hearts; you have 2 | never walks. You on its line within 3 cells: it winds up a turn, lunges 3 cells (2 hearts), rests 3 turns where it lands | stand on its line, step off when it winds up: it lands on the cell you left, next to you. Three hits while it rests | 7 | walking up to it and hitting: two hits, then the lunge takes both hearts | **3** |
-| 14 | `cur3_14_spitter` | spitter, 2 hearts; you have 1 | never walks. Spits along its row and column a turn after you step in; not at the cell next to it | come in by the staircase, to a cell diagonal to it, then next to it. Crossing a line in one turn is safe | 8 | the two straight routes (along the bottom then up its column; up then along its row): shot | **2**, not won |
+| 13 | `cur3_13_lunger` | lunger, 3 hearts; you have 2 | never walks. You on its line within 3 cells: it winds up a turn, lunges 3 cells (2 hearts), **rests 2 turns** where it lands (3 before the third pass) | stand on its line, step off when it winds up: it lands on the cell you left, next to you. Two hits while it rests, the third as it winds up again (you act first) | 7 | walking up to it and hitting: two hits, then the lunge takes both hearts | not rated (was 3) |
+| 14 | `cur3_14_spitter` | spitter, 2 hearts; you have 1 | never walks. Spits along its row and column a turn after you step in; not at the cell next to it | come in by the staircase, to a cell diagonal to it, then next to it. Crossing a line in one turn is safe. **Its wind-up is drawn** (third pass): `!!` on the cells to where the spit stops | 8 | the two straight routes (along the bottom then up its column; up then along its row): shot | not rated (was **2**, not won) |
 | 15 | `cur3_15_coward` | coward, 2 hearts; you have 2 | backs away while you face it; comes and bites when you do not | walk at it until the wall stops it (9, no heart lost), or keep your back to it and hit when it arrives (7, one heart lost) | 9 | back turned and waiting: bitten twice | **3** |
-| 16 | `cur3_16_burrower` | burrower, 2 hearts; you have 2 | digs straight at you under the floor, where nothing reaches it; bites from below. Blocked by the crate for 2 turns, it comes up for 6 | stand so that the crate is between you; when it comes up, walk round the crate and hit twice | 14 | attacking it under the floor: nothing, and it bites | **1**, not won |
+| ~~16~~ | ~~`cur3_16_burrower`~~ | | **removed in the third pass** (rated **1**, not won: invented, with no source). The pack has 21 envs; the others keep their numbers and names | | | |
 | 17 | `cur3_17_only_wet` | ember, 2 hearts; you have 2 | walks at you, every other turn. Hurt only while **wet**: in the pool and 2 turns after | wait at the pool's edge: one hit while it stands in the water, one more before it steps | 9 | one cell further back: the wet is over after one hit. At the start: it arrives dry | **3** |
 | 18 | `cur3_18_only_on_ice` | stone, 2 hearts; you have 2 | walks at you. Hurt only while it **stands on ice**, and it slides across ice | stand where its slide ends: your body stops it on the ice. Two hits | 7 | one cell back: it slides off the ice, nothing hurts it | **3** |
 | 19 | `cur3_19_shell` | snail, 2 hearts; you have 2 | walks at you. Hurt only **without its shell** | the pick (range 2, rests 3) breaks the shell for good; then it is a walker: hit on its rest and before its step | 7 | the attack alone: nothing | **3** |
 | 20 | `cur3_20_off_post` | sentinel, 2 hearts; you have 2 | notices within 3, gives up beyond 4 and walks back. Hurt only **more than 2 cells from its post** (its ground is drawn) | draw it one step past its ground and wait there | 13 | fighting it on its ground: nothing, and it bites. Running: it is back on its post | **3** |
-| 21 | `cur3_21_from_behind` | watcher, 2 hearts; you have 1 | stands, sees 6 cells **ahead of it only**. Hurt only while it **has not noticed you** | the long way round ends at its back: two hits, it never turns | 15 | the short way walks into its sight: it comes, nothing hurts it | **2** |
-| 22 | `cur3_22_exam` | lunger, ember, spitter | two rooms; the three of envs 13, 17 and 14, met one after the other | bait the lunger, meet the ember at the pool's edge, reach the spitter through the pool, off its lines | 33 | up the spitter's row: shot | **4** |
+| 21 | `cur3_21_from_behind` ("THE WATCHER", rebuilt in the third pass) | watcher, 2 hearts; you have 1 | **two modes**: searching, it sees 6 cells along its row and its column; seeing you, it looks your way for good and walks at you (a bump: 1 heart), and that side is guarded. Hit from another side, it searches again. An open room 5 by 7 | be seen on its row, step up off it; it walks to where you were, looking left: hit it from above. It searches again, so bait it once more from the far end of its row, step up, and hit it from above when it comes | 17 | hitting the side it looks at: its guard takes it, and it bumps you; waiting on its path while it searches: it sees you above it, turns, bumps you | not rated (was **2**: the old watcher) |
+| 22 | `cur3_22_exam` | lunger, ember, spitter | two rooms; the three of envs 13, 17 and 14, met one after the other. The lunger rests 2 and the spit is drawn (third pass) | bait the lunger, meet the ember at the pool's edge, reach the spitter through the pool, off its lines | 33 | up the spitter's row: shot | not rated (was **4**) |
 
 Stated plainly, before the owner plays them:
 
@@ -165,9 +171,9 @@ Stated plainly, before the owner plays them:
 - **Env 19 is env 10 with a shell instead of a stun**: the skill opens the enemy for good, and
   the fight stays to be fought.
 - **Env 21 has a still watcher.** A watcher that walks a round, whose back has to be timed,
-  was not built.
+  was not built. (Second pass. The third pass rebuilt env 21 for the watcher's two modes.)
 - Being hit does not make an enemy notice its attacker: the watcher takes both hits without
-  turning.
+  turning. (Second pass. The third pass's watcher searches again when hurt.)
 - An enemy's wound-up skill is not called off: a spit already wound up hits a companion that
   has stepped next to the spitter on that line.
 
@@ -264,6 +270,29 @@ What the notes ask:
 - The exam of the second half is a 4: three enemies met one after the other, each with its own
   reading.
 
+## The third pass (2026-11-12)
+
+The owner's answers of 2026-11-12 to the notes above, as built:
+
+- **The lunger rests 2 turns** (envs 13 and 22). Found when replaying: the turn it winds up
+  again is a third hit (Ann acts first), so one bait still wins env 13, with no turn to spare.
+  The plan expected the fight to need a second bait; it does not. Whether 2 is right is the
+  owner's to say.
+- **Every enemy wind-up is drawn**, from its first turn and with its countdown (the Into the
+  Breach rule of the research note): the spitter's line (`!!` up to the cell where the spit
+  stops, the companion there marked struck), the charger's and the lunger's dash line, the
+  body they would end against. Tested in `Curriculum3Test.TheSpitsWindUpIsDrawn`.
+- **The watcher has two modes** (the owner's answer to "does not look up despite the companion
+  being immediately above"): searching it sees its four lines, seeing a companion it looks
+  that way for good, its looked-at side guarded, and a hit from another side sends it back to
+  searching. **A searching watcher cannot be hit alone**: whoever stands next to it is on one
+  of its lines, so it looks at them before the hit lands. Alone, the only way is to make it
+  look somewhere first. Env 21 is rebuilt as an open room: two baits, 17 turns. In a duo, one
+  companion can hold its gaze while the other hits its side (stage 4's brief).
+- **The burrower is removed** (env, game, pack, tests).
+- **The charger and the lunge are dashes with an impact** (the rush is retired): they fly over
+  holes. Envs 7, 13 and 22 have no hole on their lines; their wins are unchanged.
+
 ## Not built
 
 - **Keeps its first target or takes the closest.** It needs two companions: stage 4
@@ -272,6 +301,8 @@ What the notes ask:
   (`hurt_when.tag.<t>` reads any tag, a combo's result too); no env uses it, because one
   companion with one skill cannot make a combo.
 - **A watcher that walks a round** (see env 21).
+- **A replacement for the burrower** (an enemy whose protection something takes away): needs
+  a source first.
 
 ## Questions the stage is meant to answer
 
@@ -298,6 +329,13 @@ The owner's ratings and notes answer these. Nothing here is decided.
 
 ## What was checked, and what was not
 
+- Third pass: the replays of envs 7, 13, 14, 21 and 22 are tests (the curriculum's 63 tests
+  pass, with `TheSpitsWindUpIsDrawn` and env 21's new win and wrong ways); the pack of 21 is
+  played through. The env's 33 suites pass, with three new watcher tests
+  (`tests/test_behaviours.cc`). The game's suite: the 12 known failures, and 10 new ones
+  outside the curriculum (ElementsDuo's ram, which a dash now flies over the pit; ThreePaths,
+  parked). **Not checked: whether the drawn wind-ups and the watcher read well on screen**;
+  only the owner's play says that.
 - Second half (envs 13 to 22): each was played from key scripts, its winning way and its wrong
   ways are tests (`Curriculum3Test`, 10 more tests), and the pack of 22 is played through the
   pack player. The new env rules have 7 tests (`tests/test_behaviours.cc`); the env's 33

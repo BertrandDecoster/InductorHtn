@@ -1,7 +1,11 @@
 # Stage 1. One companion, no enemy: locomotion
 
-**State (2026-11-12, after the second ratings): every env is rated, 3 or 4.** The six reworked
-envs (4, 5, 6, 8, 9, 10) were played again and each is a 3. See "The second ratings".
+**State (2026-11-12, third pass): envs 3, 5 and 7 to rate again.** The exact teleport is
+retired (the owner: "Why is there blink and teleport, aren't they the same thing?"): a teleport
+now lands 2 cells away, else 1. What a wrong cast does in envs 3, 5 and 7 changed, so their
+ratings are reset. See "The third pass".
+After the second ratings, every env was rated 3 or 4: the six reworked envs (4, 5, 6, 8, 9, 10)
+were played again and each was a 3. See "The second ratings".
 State on 2026-11-11: built, not yet played by the owner. This brief was **not approved
 before the build**: the owner's instruction of 2026-11-11 was to build every stage in one go.
 Everything below is a proposal until the owner has played and rated the envs.
@@ -21,7 +25,7 @@ cell.**
 |---|---|---|
 | What it checks | every cell on a straight line | only the landing cell |
 | Obstacles | the first one stops it | ignored, but it cannot land on one |
-| Distance | "up to N, until stopped" | fixed |
+| Distance | "up to N, until stopped" | N, else closer (the furthest cell it can land on) |
 
 Where the ideas come from:
 
@@ -29,7 +33,7 @@ Where the ideas come from:
 |---|---|---|
 | A dash moves until an obstacle stops it | Crypt of the NecroDancer, Dash Spell | <https://necrodancer.miraheze.org/wiki/Spells> |
 | A lunge of 3 cells "unless stopped by a monster or wall" | NecroDancer, Boots of Lunging | <https://necrodancer.miraheze.org/wiki/Boots_of_Lunging> |
-| A leap reaches only the outer ring, never a neighbouring cell, so it is never a plain step | Hoplite | <https://the-art-of-x.writeas.com/game-breakdown-hoplite> |
+| A leap reaches only the outer ring, never a neighbouring cell, so it is never a plain step (the exact teleport; retired on 2026-11-12) | Hoplite | <https://the-art-of-x.writeas.com/game-breakdown-hoplite> |
 | Ice: slide in the last direction until stopped | NecroDancer | <https://necrodancer.miraheze.org/wiki/Floor_hazards> |
 | A pit that a jump crosses and a walk does not | Into the Breach (chasm), Hoplite (lava) | <https://www.ludo.guide/guide/into-the-breach/game-mechanics> |
 | A dash in 4 directions only is enough on a grid | Celeste (its designer wished for 4 instead of 8) | <https://en.wikipedia.org/wiki/Celeste_(video_game)> |
@@ -45,8 +49,8 @@ stage.
 | Rule | Borrowed from | HTN word it will serve | Env data | Exists or new |
 |---|---|---|---|---|
 | A walk is 1 cell in 4 directions. A wall, a hole or a body refuses it | NecroDancer | `linked(?a, ?b)` | grid cells | exists |
-| A dash goes up to 4 cells in a line. A wall or a body stops it before. It flies over holes and lands on the furthest cell it can stand on | NecroDancer Dash Spell | `reachable(?from, ?to, dash)` | skill `motion: "dash"`, `distance: 4` | exists |
-| A teleport lands exactly 2 cells away, whatever is between. If that cell is a wall, a hole or a body, nothing happens | Hoplite's leap ring | `reachable(?from, ?to, teleport)` | skill `motion: "teleport_exact"`, `distance: 2` | **new** (the env's older teleport falls back to a closer cell; it is unchanged) |
+| A dash goes up to 4 cells in a line. A wall, an enemy or a thing stops it before; it passes its allies. It flies over holes and lands on the furthest cell it can stand on | NecroDancer Dash Spell | `reachable(?from, ?to, dash)` | skill `motion: "dash"`, `distance: 4` | exists (passes its allies: **third pass**) |
+| A teleport lands 2 cells away, whatever is between, else 1: the furthest cell that is no wall and that it can stand on (a hole that swallows is a landing: it falls). None: nothing happens, the use is spent | the owner, 2026-11-12 | `reachable(?from, ?to, teleport)` | skill `motion: "teleport"`, `distance: 2` | **changed in the third pass** (it was exact: 2 cells or nothing, `teleport_exact`) |
 | So: a dash crosses a hole up to 3 wide, a teleport a hole 1 wide | | "dash ledge" | map | exists |
 | So: a teleport passes a wall 1 thick or a body; a dash passes neither | | "teleport ledge" | map | exists |
 | Ice: who moves onto it keeps going until a wall stops it or it leaves the ice. A hole stops a slide before it. A teleport does not slide | NecroDancer ice | `locationCanApplyTag(?l, ice)` | zone `slide: -1` | exists |
@@ -56,8 +60,9 @@ stage.
 | A crate is pushed by a walk and has hearts (2): hit twice, it breaks | the owner's note on env 10 | not in the vocabulary yet | agent `walk_pushed`, `health` | **new** (second pass) |
 
 The consequence that matters for the levels: **a dash cannot choose where it stops.** It stops
-on a cell only if a wall, a body or a hole ends its line there. A teleport always stops on the
-same cell.
+on a cell only if a wall, a body or a hole ends its line there. A teleport stops 2 cells away
+when it can; at a wall or a hole that does not swallow, it lands 1 short, which is no further
+than a walk.
 
 ## The envs
 
@@ -70,11 +75,11 @@ direction attacks, `.` waits.
 |---|---|---|---|---|---|
 | 1 | `cur1_01_walk` | the way round a hole | 9 | walking into the hole | 3 |
 | 2 | `cur1_02_dash_holes` | the wide hole is crossed only from its edge | 3 | walking into a hole; dashing from one cell short | 3 |
-| 3 | `cur1_03_teleport_walls` | the way goes where the wall is 1 thick | 7 | teleporting at a wall 2 thick; teleporting from 2 cells before the thin wall | 3 |
+| 3 | `cur1_03_teleport_walls` | the way goes where the wall is 1 thick | 7 | teleporting at a wall 2 thick; teleporting from 2 cells before the thin wall: it lands 1 short | not rated (was 3) |
 | 4 | `cur1_04_routes_dash` | the hole in front of the start leads into a pocket (a dead end); the dash's way is the long one, north, over the hole 3 wide | 9 | the dash into the pocket: a wall ends it | not rated (was 2) |
-| 5 | `cur1_05_routes_teleport` | the same map with the teleport: the thin wall beside the start opens on a corridor that a hole 2 wide cuts (a dead end); its way is north, down through a thin wall into the pocket, and out through the pocket's east wall | 9 | the teleport into the pocket from the start; the corridor's hole; the hole 3 wide | not rated (was 3) |
+| 5 | `cur1_05_routes_teleport` | the same map with the teleport: the thin wall beside the start opens on a corridor that a hole 2 wide cuts (a dead end); its way is north, down through a thin wall into the pocket, and out through the pocket's east wall | 9 | the teleport into the pocket from the start (it lands 1 short); the corridor's hole; the hole 3 wide | not rated (was 3) |
 | 6 | `cur1_06_dash_brake` | the exit is straight ahead and the only move is to dash at it: the dash flies over. The way that stops on it is round by the east, where a wall stands behind the exit | 4 | walking (a hole); dashing over the exit, there and back | not rated (was 2) |
-| 7 | `cur1_07_teleport_exact` | each jump is cast from the one cell that is 2 away from a landing | 6 | a jump onto a hole or a wall: nothing happens | 4 |
+| 7 | `cur1_07_teleport_exact` ("WHERE TO TELEPORT FROM") | each jump that gains ground is cast from the one cell that is 2 away from a landing | 6 | a jump onto a hole (it does not swallow here): it lands 1 short; onto a wall with a hole before it: nothing happens | not rated (was 4) |
 | 8 | `cur1_08_ice` | a dash that lands on ice slides on: 6 cells, then 7. The dash is needed twice: over the hole before the first lake, and over the hole in the second | 4 | walking into the hole before the ice; walking onto the second lake: the slide stops at the hole's edge | not rated (was 2) |
 | 9 | `cur1_09_ice_teleport` | slide to the far wall, teleport back 2 onto the exit. The map is the same; the frame's legend and the goal now say that the exit lies on the ice | 4 | sliding: it passes over the exit both ways | not rated (was 2) |
 | 10 | `cur1_10_crate` | three things to do with the crate: teleport past it (5 turns), break it with two hits (8 turns), or push it, which ends with the crate on the exit | 5, or 8 | walking only: the crate is pushed onto the exit and stays in the way | not rated (was 2) |
@@ -158,6 +163,24 @@ cannot be broken. With the attack working it can be.
 Every rework went from 2 to 3 and none to 4. What rates 4 in this stage is still env 7 (exact
 landings), env 11 (the tempting first move loses) and env 12 (the exam).
 
+## The third pass (2026-11-12)
+
+The owner's answers of 2026-11-12: a dash and a teleport are the only motions (the rush and the
+exact teleport were the same things), and one movement rule for every motion (stage 4's file
+has its detail). For this stage:
+
+- **The teleport lands 2 cells away, else 1.** A wall, or a hole that does not swallow (stage
+  1's holes do not), is no landing; a hole that swallows is one (it falls). With nowhere to
+  land it stays and the use is spent. Every teleport of the curriculum is 2 cells, so the
+  landing 1 short is a cell a walk reaches too: no env gains a route by it.
+- **The dash passes its allies.** Stage 1 has one companion, so nothing changes here.
+- Envs 3, 5 and 7: the wrong cast used to do nothing and now lands 1 short. Their wins are the
+  same scripts; their tests now say where the wrong cast lands. Env 7's idea stays (the cell
+  to cast from), and its title is now "WHERE TO TELEPORT FROM"; its name is kept, since the
+  ratings are keyed by it. It was a 4 for its "exact landings": **whether the idea survives a
+  teleport that is no longer exact is the owner's to say.**
+- Env 9 was searched for shorter wins: 3 turns (slide, then two teleports), as before this pass.
+
 ## Not built
 
 - **A floor that crumbles after one crossing.** The env's `max_weight` breaks a floor under
@@ -171,7 +194,8 @@ landings), env 11 (the tempting first move loses) and env 12 (the exam).
 The owner's ratings and notes answer these. Nothing here is decided.
 
 1. Does "exactly 2" make the teleport a different tool from the dash, or only a weaker one?
-   (Envs 3, 5, 7, 9.)
+   (Envs 3, 5, 7, 9.) **Answered on 2026-11-12: the owner retired it** (one teleport, 2 cells
+   else closer).
 2. Is "a dash cannot choose where it stops" a puzzle (env 6) or an annoyance?
 3. Is the ice fun on its own (env 8), and does the teleport on ice (env 9) read at once?
 4. Are a timer and a cooldown fun at this size (env 11)? A fall there loses the level.
