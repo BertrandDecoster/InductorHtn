@@ -58,7 +58,7 @@ only to the maps. Each stage's file has its ratings and notes.
 | 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs, rated 2026-11-12 (2 to 4); **six reworked the same day, to rate again** (4, 5, 6, 8, 9, 10) |
 | 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 2026-11-12 (1 to 4); **three reworked the same day, to rate again** (3, 5, 6) |
 | 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | 12 envs, rated 2026-11-12 (2 to 3); **all replayed with companions first and the attack, to rate again**; **ten more envs built the same day (13 to 22), not rated** |
-| 4 | Two companions, one multi-effect skill each | `4-duo-skills.md` | not built |
+| 4 | Two companions, one skill of several effects each (Ann's charge, Bob's blink) | `4-duo-skills.md` | **8 envs built 2026-11-12, not rated**; a pack that grows |
 
 A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
 rated". Each stage's file lists what was not built and the questions its ratings are meant to
@@ -103,12 +103,13 @@ pushed.
 From the `companions-loop` folder:
 
 ```bash
-./build/Release/companions_loop.exe --pack curriculum1     # stage 1; curriculum2, curriculum3
+./build/Release/companions_loop.exe --pack curriculum1     # stage 1; curriculum2, curriculum3, curriculum4
 ./build/Release/companions_loop.exe --level cur1_02_dash_holes   # one env
 ```
 
 A pack opens on its list, each env with its last rating. `Enter` or space plays the env under
-the cursor. In an env: `wasd` moves, `f` then a direction uses the skill, `.` waits; with two
+the cursor. In an env: `wasd` moves, `f` then a direction uses the skill, `x` then a direction
+attacks, `.` waits; with two
 companions each turn takes Ann's order, then Bob's. `N` next env, `B` the one before, `R`
 restart, `P` back to the list. The exit is drawn `<>`. After a win, or when leaving an env
 with `N`, the game asks for a rating: a key from `1` to `5`, then an optional note and Enter. Each rating is one line
@@ -141,7 +142,11 @@ the detail.
 | 2 | A door open only while its plate is held; a door that needs any one of its plates | game (gate data) |
 | 3 | The bump: a walk into an enemy hits it; an enemy's walk into a companion hits it; a companion walking into the cell an enemy steps into hits it there. **Withdrawn for companions on 2026-11-12**: only an enemy's walk into a companion still hits | env (agent param, one rule of the walk) |
 | 3 | A guarded front; hurt only while stunned; hurt only while resting after a strike | env (agent params) |
+| 3, second pass | **Companions first** (a level's turn order); **the attack** as a second action; a strike's **countdown**; a held door **crushes** | env (a level option, the second skill slot, a getter), game (gates, the `x` key, the frame) |
+| 3, second pass | **Hurt only when...** as one list (a status, a tag, no tag, a location's tag, a state, unaware, off its post); **sight by facing**; an enemy that **holds its post**, **rests after its skill**, has a **minimum range**, is **shy**, **burrows** | env (agent params: the `hurt_when.` family, `sight_facing`, `holds_post`, `skill_recovery`, `skill_min_range`, `shy`, `burrows`) |
+| 4 | none: the charge, the blink, the lock and the gates are data the env and the game already had | |
 
 The env's snapshot format went from version 10 to 11 for stage 2 (the agent params; older
-files still load). The rules of stage 3 are new params and changed no format. The game's
+files still load). The rules of stage 3 are new params and changed no format (the second pass
+too: the turn order is written only when it is not the default). The game's
 library went to Pure 1.17 for the bump's report.
