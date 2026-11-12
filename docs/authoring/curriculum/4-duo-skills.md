@@ -1,15 +1,140 @@
 # Stage 4. Two companions, one skill of several effects each
 
-**State (2026-11-12, third pass): a brief for the owner's approval, in its fourth version: the
-second came from a check against the game, the third and the fourth from the owner's answers.
-No env of it is built.** One rule of it is in the game already, because it changes an enemy
-of stage 3: a watcher that is hurt switches to the one that hurt it. The pack `curriculum4` still
-holds the first build (eight envs, rated 2 or 3, described under "The first build"), with the
-skills renamed: the charge is Ann's **dash**, the blink Bob's **teleport**. The brief below
-replaces envs 1 to 4, 6, 7 and the exam; env 5 stays. `crushing_door`, an env of the second
-version, is dropped (the owner: no env uses a door to crush).
+**State (2026-11-12): the brief below, in its fourth version, was approved by the owner, and
+its six envs are built. None is rated yet.** The pack `curriculum4` holds them; the first
+build's eight envs (rated 2 or 3, described under "The first build") are gone but env 5,
+`each_its_room`, which keeps its rating of 3.
 
-## The brief (for approval)
+Play it from the `companions-loop` folder:
+
+```bash
+./build/Release/companions_loop.exe --pack curriculum4
+```
+
+One human gives both companions' orders each turn (Ann's, then Bob's). Each has the attack
+(`x` then a direction) and one skill (`f` then a direction): Ann's dash, Bob's teleport.
+
+## As built (2026-11-12)
+
+The owner's answer to the brief's three open points: "1 yes 2 yes 3 it's ok, we'll figure out
+later". So: the brief is approved; `one_stun` keeps "hurt only while stunned"; the second
+word for the stun is not picked, and nothing here waits for it.
+
+### The envs
+
+Each env has a builder in companions-loop (`tools/levels/build_<env>.js`) and a test in
+`tests/integration/CurriculumTest.cpp` (`Curriculum4Test`). "Wins in" is a tested script in
+which no companion is hit. It is a way that works, not the least number of turns.
+
+| # | Env | Wins in | The ways (tested) | What must not work (tested) |
+|---|---|---|---|---|
+| 1 | `cur4_01_two_keys` | 18 | one: the rock dashed from above onto its plate, Ann dashes onto hers in the turn Bob lands next to the lock | the dash at hand, from where Ann starts: the rock ends against the east wall. Then Ann on her plate and the lock lit: "the gate needs every plate and lock at once" |
+| 2 | `cur4_05_each_its_room` | 14 | one, as first built | Bob in Ann's room: one plate at a time |
+| 3 | `cur4_02_two_sides` | 8 | one, and either may be seen first (two scripts): the other hits, the watcher turns on that one, the first hits | the one it looks at: "its guard takes the hit", 2 hearts left |
+| 4 | `cur4_03_one_stun` | 3 | one: both land in turn 2, both hit in turn 3 | Ann a turn late: the warden wakes with 1 heart, she goes down. No stun: nothing hurts it. Bob by the wall is not seen |
+| 5 | `cur4_04_shield_reforms` | 7 and 8 | **two.** The far end (7): Ann breaks the shield at the west end; both hit in the one turn it has no protection, Ann from the lower row, Bob from the alcove. The stun (8): Ann breaks it, Bob lands next to it on its way and hits it twice | a hit on the shield: nothing. Ann at the far end without Bob: one hit, and at its pylon it has 2 hearts again |
+| 6 | `cur4_09_exam` | 49 | envs 1, 4 and 5 in a row; the tested script takes the keeper by the far end | Ann at the warden without Bob: nothing hurts it |
+
+The maps as built (`1` Ann, `2` Bob, `e` an enemy, `r` a rock, `p` `q` plates, `L` a lock,
+`G` a gate, `R` the keeper's pylon, `_` a pit, `X` the exit):
+
+```
+1 two_keys                 3 two_sides        4 one_stun       5 shield_reforms
+################           ###########        ###########      ##########
+#.......########           #1...######        #1__.e.#.2#      #####.####
+#.......########           ####_######        ###########      #..e...R##
+#.1..r..#.L....#           ####_######                         #.....####
+#.......G....XX#           ####.######                         #1###2####
+#.q..p..########           ####e..#.2#                         ##########
+#########.2.####           ###########
+################
+
+6 exam
+##############################
+#.......#################.####
+#.......#######.....#..e...R##
+#.1..r..##L####.###.#.....####
+#.......G....__.e.#...###.####
+#.q..p..######################
+#########.2.........##########
+##############################
+```
+
+### No env is won by one companion: what the searches found
+
+Rule 2 of the brief, as a search in the real game. The kit builds each env twice more, with
+one companion taken out (`<env>_alone_ann`, `<env>_alone_bob`; not in the pack). The search
+(`tests/support/AloneSearch.hpp`) plays every order the one left can give (wait, 4 steps, 4
+attacks, 4 uses of the skill), turn after turn, each time from the env's start, and keeps
+one script per state of the env. The depth is the env's par plus 6, or more.
+
+| Env | Turns searched | Ann alone | Bob alone |
+|---|---|---|---|
+| `two_keys` | 24 | no win (48 466 states, 405 513 plays, 12 minutes) | no opening of the gate (7 472 states, 63 441 plays) |
+| `each_its_room` | 20 | no win (11 792 states, 94 068 plays) | no win (3 653 states, 28 350 plays) |
+| `two_sides` | 16 | no win (2 778 states, 33 202 plays) | no win (2 943 states, 31 434 plays) |
+| `one_stun` | 10 | no win (116 states, 1 365 plays) | no win (256 states, 2 977 plays) |
+| `shield_reforms` | 14 | no win (5 967 states, 57 785 plays) | no win (10 048 states, 103 597 plays) |
+
+What the searches are, and are not:
+
+- They are `Curriculum4AloneTest.DISABLED_*`: minutes each, so they are run by hand and not
+  with the suite. A change to an env's builder needs its two searches run again.
+- **The exam is not searched** (too large). Its three parts are, each in its own env, and
+  the exam's rooms are not cell for cell those envs.
+- In `two_keys` and `each_its_room` the search leaves out the attack: nothing there can be
+  defeated, and each heart taken off a rock (99 hearts) would be one more state.
+- In `two_keys` with Ann taken out, Bob stands on the exit's side of the gate. So that
+  search asks whether he opens the gate, not whether he reaches the exit.
+- Two scripts that leave the env in the same state count as one. The state is the env's;
+  what the game keeps on top (a gate that opened for good) shows in it as open cells.
+- The same search on stage 3's env 21 found its least: **9 turns** (its tested script takes
+  10).
+
+### What differs from the brief
+
+| The brief | As built | Why |
+|---|---|---|
+| env 1: Ann starts on the rock's row, 4 cells from it | she starts 2 cells from it | played: a dash that uses its whole distance slams nothing, so from 4 cells the rock did not move, and the move at hand was no trap |
+| env 4: the warden "sees within 3 cells (a wall hides Bob)" | it has sight (a wall stops it) | played: built with a range, it noticed Bob through the wall |
+| env 5: two corridors, an alcove above and one below | one corridor, an open row under it, one alcove | played: with two corridors Ann was one turn short of the far end's hit. She runs along the open row; Bob waits in the alcove |
+| env 5, the stun: "paused 2 turns, hit twice" by the two | Bob lands, and hits it twice himself; Ann's part is the break | played: the tested script. Whether Ann can take one of the two hits was not tried |
+| the keeper: "an FSM state and an agent param" | three agent params (`shield_protection`, `shield`, `protection`), and its round sends it to its first cell when the shield is broken | the smallest change to the env that does it (PufferLib `a19c8350`) |
+| rule 7: an enemy's protection shows its turns left | the keeper's line says "its shield holds", "shield broken, protection: N more turns" or "shield broken, no protection" | as asked. **No line in the log** says that the shield broke or is back: the keeper's line and "Ann slams into keeper." tell it |
+| rule 7: an open held door is drawn, and says it crushes | drawn `][`; its gate line says "let go, it closes as the turn ends and crushes what stands in it" | as asked. No env of this stage has one; it shows in stage 2 (`cur2_02_hold_door`) |
+| the exam: "the two keys open the hall, the warden, the keeper" | Bob goes back through the wall and round by a lower corridor to land east of the warden | the gate lets Ann through; Bob's side of the warden needed its own way in |
+
+### Stated plainly, before the owner plays them
+
+- **The word "shield" is on screen for two things**: the keeper's, and the front guard of
+  stage 3's env 8 ("shield left"). The owner's to settle.
+- **Env 4 is 3 turns long** and has one way. It is the pack's plainest env.
+- **In env 5's stun, Ann stands by after the break.** Both are needed (the search), but it
+  is "one after the other", and the second part is all Bob's.
+- **The exam is long (49 turns)** because of the walks between its rooms, and its tested
+  script waits 7 turns for the keeper to come round.
+- **Not tested as scripts**: breaking the keeper's shield near its pylon (it is whole again
+  before its protection ends), and standing in its way. The searches cover them for one
+  companion; two companions standing in its way were not tried.
+- **My readings of the watcher's rule** (a stunned watcher turns too; a walking one keeps
+  walking) decide nothing in env 3, as the brief said.
+
+### What was checked, and what was not
+
+- Every env is played in the real game from key scripts; the scripts are tests
+  (`Curriculum4Test`, 8 tests; `Curriculum2Test.AHeldDoorThatIsOpenIsDrawn`), and the pack is
+  played through the pack player (`CurriculumPackTest.Stage4PlaysThrough`). The game's suite:
+  936 tests, the same 22 known failures as before (`three_paths`, the lenses, the plan
+  validator, ElementsDuo's ram). The env's: 33 suites pass.
+- The env's new rule, the keeper, has its tests there (`tests/test_behaviours.cc`), and so
+  has the owner's rule that a tag counts down on a stunned enemy.
+- **Not checked: whether any env is fun.** Only the owner's rating says that.
+- Not checked: the colours on a real console, the live keyboard beyond the keys stages 1 to
+  3 already use, a blind play of any env.
+
+## The brief (approved 2026-11-12)
+
+Kept as it was approved. Where the build differs, the table above says so.
 
 ### What the check of the first version found
 
@@ -20,7 +145,7 @@ changed some of them again.
 
 | Found | How | What the second version did |
 |---|---|---|
-| **A held door crushes an enemy too**, and the first exam is won that way: Ann draws the warden back to the door Bob holds, Bob steps off the plate, the warden is crushed. No stun is used | played; `Curriculum4Test.AHeldDoorCrushesAnEnemy` (companions-loop) | env 2 rests on a tested rule; the exam's last enemy must not reach the door (or it is a second way: question 6) |
+| **A held door crushes an enemy too**, and the first exam is won that way: Ann draws the warden back to the door Bob holds, Bob steps off the plate, the warden is crushed. No stun is used | played; `Curriculum4Test.AHeldDoorCrushesAnEnemy` (companions-loop; gone with that exam, the rule stays in `ComboRulesTest.AGateOpenWhileHeldCrushesAnEnemyInItsDoorway`) | env 2 rests on a tested rule; the exam's last enemy must not reach the door (or it is a second way: question 6) |
 | **The door closes as the turn ends, after the enemies moved.** So the plate is let go in the turn the enemy **steps into** the doorway: when it is still drawn one cell before it, with its mark pointing in. An enemy that moves one turn in two is still in the doorway the turn after. A turn early, the door closes in front of it and nothing is lost | the same test | env 2's row says which turn; rule 5 |
 | **An open held door is drawn as plain floor.** The header says "door: OPEN (while held)", and nothing says that it crushes, or when | the frame the game prints | rule 5 |
 | **Between two companions the watcher narrows on the closest one, and of two equally close on the one it already had.** The first version said it turns to whoever hit it | `TestAWatcherBetweenTwoKeepsItsNarrowViewOnTheOneItHad` (the env) | env 3 has two ways, and neither has a step in the same turn |
@@ -81,11 +206,12 @@ shield (env 5 below); uses 2 and 3 are the pack's next envs, after these are rat
   is the owner's to pick (see "The two words", at the end of the brief).
 - **A step in the same turn, or a role held?** The owner asked for the question to be
   developed: see "The same turn, or a role held: what each entails".
-- Not answered: whether `one_stun` may keep "hurt only while stunned" (question 3 below).
+- Whether `one_stun` may keep "hurt only while stunned" (question 3 below): not answered
+  then; "yes" with the approval.
 
 What this changes: env 3 has one way, and it is a better one (each hit turns the watcher, so
 the next hit is the other companion's). Stage 3's env 21 is won in 10 turns with one bait
-(it was 17 with two).
+(it was 17 with two); the search of rule 2, run on it later, found 9.
 
 ### The rules for every env of this stage
 
@@ -256,8 +382,8 @@ change: they are the two plain roles held.
 2. Does the stun read as a pause? The frame has to show the keeper's protection counting
    down while it stands still.
 3. `one_stun` uses the older rule, "hurt only while stunned". Is it a fair first step towards
-   the keeper, or should a stun only ever be a pause? (Not answered yet. If it is only ever
-   a pause, env 4 goes, and the keeper is the stun's one env.)
+   the keeper, or should a stun only ever be a pause? (The owner, with the approval: it may
+   keep it.)
 
 ### The two words
 
@@ -269,7 +395,8 @@ The owner (2026-11-12): the stun is two things. Today `stunned` is one word for 
 | **The pause** | "what you can directly apply with a skill (assuming the target is not immune) and it pauses the NPC (no move, attack, skill) for X frames" | `stunned`; the env's status has that name (`tagStatus(electrified, stunned, 1)`), and the rulesets ask for "a skill that applies `stunned`" (`stunAndChill`, `stunAndSlow`) |
 | **The combo's result** | "the HTN combo, that requires another keyword" | also `stunned`: `wet` or `ice` + `chilled` (my reading of which combo is meant) |
 
-No word is picked. What I would propose, for the owner to take or leave:
+No word is picked (the owner, with the approval: "it's ok, we'll figure out later"). What I
+would propose, for the owner to take or leave:
 
 - **Keep `stunned` for the pause.** It is the word the env, the frame (`z stunned`) and the
   skill rules already use.
@@ -284,6 +411,8 @@ No word is picked. What I would propose, for the owner to take or leave:
 Nothing in this stage waits for the pick: its envs use the pause only.
 
 ### Stated plainly, before approval
+
+Written before the build. What the build found for each is under "As built".
 
 - **The keeper is new work in the env** (the owner: "ok"): a state (walk to the recharge
   point, be whole there) and its numbers. It is the first enemy of the curriculum with a
@@ -318,24 +447,17 @@ Nothing in this stage waits for the pick: its envs use the pause only.
 
 ## The first build (2026-11-12)
 
-The eight envs below are what the pack holds today. Their skills were renamed in the third
-pass (the charge is Ann's dash, the blink Bob's teleport); their maps and scripts are
-unchanged, and the tests pass under the one movement rule.
+The eight envs below are what the pack held until the brief above was built. Seven of them,
+their builders and their tests are gone from companions-loop (its history has them); env 5
+stays. Their skills had been renamed in the third pass (the charge is Ann's dash, the blink
+Bob's teleport).
 
 **State then (rated): eight envs, rated 2 or 3; envs 1 to 4 are soloed by one
 companion, and the exam was not won.** See "The owner's ratings". The owner approved this stage as a table in the plan of the second pass
 (2026-11-12): the pair of skills and the list of envs. There was no separate brief. The owner
 decided that this stage is **a pack that grows**, with one fixed pair of skills.
 
-Play it from the `companions-loop` folder:
-
-```bash
-./build/Release/companions_loop.exe --pack curriculum4
-```
-
-One human gives both companions' orders each turn (Ann's, then Bob's). Each companion has the
-attack (`x` then a direction) and one skill (`f` then a direction). The turn order is stage
-3's: the companions act first, then the enemies.
+The turn order is stage 3's: the companions act first, then the enemies.
 
 No research note: the pair of skills comes from the plan, and nothing here was checked against
 another game.

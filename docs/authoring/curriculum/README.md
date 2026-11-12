@@ -74,7 +74,8 @@ third pass:
   an enemy does after losing track of a companion, so the watcher's line said both at once.
 - **Every enemy wind-up is drawn** (the spitter's was not), **the lunger rests 2**, **the
   burrower is removed** (it had no source).
-- Stage 4: a brief for the owner's approval before its envs are rebuilt.
+- Stage 4: a brief for the owner's approval before its envs are rebuilt (approved and built
+  on 2026-11-12: below).
 
 Checked after the third pass (2026-11-12), before the owner rated again:
 
@@ -83,8 +84,8 @@ Checked after the third pass (2026-11-12), before the owner rated again:
   blink". They are rebuilt (companions-loop `6c5e02a`; text only, no map changed). **After
   changing a builder's words, rebuild the stage.**
 - A held door crushes an enemy too, and the door closes as the turn ends, after the enemies
-  moved (`Curriculum4Test.AHeldDoorCrushesAnEnemy`). The first exam of stage 4 is won that
-  way without its stun.
+  moved (`ComboRulesTest.AGateOpenWhileHeldCrushesAnEnemyInItsDoorway`). The first exam of
+  stage 4 was won that way without its stun.
 
 ## The owner's decisions (2026-11-12), on stage 4's brief
 
@@ -108,8 +109,8 @@ The owner's second answers, the same day, to the third version's questions:
 
 - **The watcher** "switches to the source of the damage (if it can)". Built: hurt, its narrow
   view turns at once to the one that hurt it, when that one is on its row or its column
-  (PufferLib `cc1b8a01`, companions-loop `2f7c066`). Stage 3's env 21 is won in 10 turns
-  with one bait since then, and is to rate with that.
+  (PufferLib `cc1b8a01`, companions-loop `2f7c066`). Stage 3's env 21 is won with one bait
+  since then (10 turns in its test; 9 at the least, by the search), and is to rate with that.
 - **The stun is two things and needs two words**: "what you can directly apply with a skill
   (assuming the target is not immune) and it pauses the NPC (no move, attack, skill) for X
   frames", and "the HTN combo, that requires another keyword". The second word is not picked
@@ -118,8 +119,14 @@ The owner's second answers, the same day, to the third version's questions:
   keeper is accepted as new work in the env.
 - The question "the same turn, or a role held" is developed in the brief, as the owner asked.
 
-Stage 4's brief is in its fourth version, from these answers (`4-duo-skills.md`). **It is not
-approved yet.**
+Stage 4's brief is in its fourth version, from these answers (`4-duo-skills.md`).
+
+**Approved and built the same day.** The owner, on the brief's three open points: "1 yes 2 yes
+3 it's ok, we'll figure out later": the brief is approved, `one_stun` keeps "hurt only while
+stunned", and the stun's second word waits. The six envs are built (PufferLib `a19c8350`: the
+keeper; companions-loop `d9de8d0`: the envs, the searches, the keeper's line, the held door
+drawn). Each env but the exam is searched with one companion taken out, in the real game: no
+win alone (`4-duo-skills.md`, "As built").
 
 ## The stages
 
@@ -129,7 +136,7 @@ approved yet.**
 | 1 | One companion, no enemy: locomotion (walk, dash, teleport, terrain) | `1-locomotion.md` | 12 envs. **To rate again: 3, 5, 7** (the teleport lands short now; env 7 was a 4). The others: 3 or 4 |
 | 2 | Two companions, no enemy: cooperation (plates, crates, pushes, bridges) | `2-duo.md` | 9 envs, rated 3 or 4. **To rate: 6 (reworked), 9 (the movement rule)** |
 | 3 | One companion, one enemy: the attack, a roster of enemies, when an enemy is vulnerable | `3-one-enemy.md` | **21 envs** (the burrower removed). Rated: 1 to 3, 15, 17 to 20. **To rate: 4 to 12, and 7, 13, 14, 21 (rebuilt), 22** |
-| 4 | Two companions, one skill of several effects each (Ann's dash, Bob's teleport; the charge and the blink until 2026-11-12) | `4-duo-skills.md` | 8 envs rated 2026-11-12, 2 or 3: **envs 1 to 4 soloed, the exam not won**. **A brief for their replacement waits for the owner's approval** (fourth version, 2026-11-12, after a check against the game and the owner's answers: two_keys, two_sides, one_stun, the keeper whose shield reforms, env 5 kept, a new exam) |
+| 4 | Two companions, one skill of several effects each (Ann's dash, Bob's teleport; the charge and the blink until 2026-11-12) | `4-duo-skills.md` | **6 envs, rebuilt 2026-11-12 from the approved brief** (two_keys, each_its_room, two_sides, one_stun, the keeper whose shield reforms, the exam). **To rate: all but `each_its_room`** (kept, a 3). The first build's 8 envs were rated 2 or 3: envs 1 to 4 soloed, the exam not won |
 
 A stage is done when the owner has rated its envs. An env that is reworked goes back to "not
 rated". Each stage's file lists what was not built and the questions its ratings are meant to

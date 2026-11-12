@@ -296,7 +296,8 @@ The owner's answers of 2026-11-12 to the notes above, as built:
   replaces what the third pass built (back to its broad view, then narrowing on the closest
   companion, a tie keeping the one it had). Between two companions, each hit turns it, so the
   next hit is the other's (stage 4's brief). **Env 21 changed with it: one bait and 10 turns,
-  where it was two baits and 17.** After the first hit its narrow view is on Ann, above it;
+  where it was two baits and 17.** (The least is 9: stage 4's search, run on this env,
+  found `s s s d w d xs s xa`. The tested script takes 10.) After the first hit its narrow view is on Ann, above it;
   it walks on to where it first saw her, and she comes at its side there. Shorter, and not
   rated: whether one bait is too little is the owner's to say.
 - **The words on its line** (fixed after the third pass): the first build said "searching"
