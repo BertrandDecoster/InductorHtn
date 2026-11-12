@@ -100,9 +100,11 @@ door open while its plate is held, `G` a gate that opens for good, `_` a pit, `X
 - **The pair 6 and 7 has the weakness of stage 3's pair 11 and 12, the other way round.** The
   careful script wins both; only the careless one tells them apart. And when both companions
   are equally close, which one the guard takes is not shown on screen.
-- **The exam's last room does not force the pair.** Bob alone could stun the warden twice
-  (env 3's way). That was not played. And the charge is not needed there: the plan's "one
-  skill sets up the other's" became "the blink sets up both attacks".
+- **The exam's last room does not force the pair.** Played: Bob alone stuns the warden twice
+  (env 3's way) and wins in 20 turns instead of 17, while Ann stands by and loses a heart.
+  The two hits in one stun are only the faster and unhurt way. This is not a test. And the
+  charge is not needed there: the plan's "one skill sets up the other's" became "the blink
+  sets up both attacks".
 - The log says "lock is stunned for 1 tick." when a lock is lit: true to the rule (the tag
   gives the status), and odd to read.
 
