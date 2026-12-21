@@ -17,6 +17,7 @@ Choose an example by the decision it models. See the [rubric](rubric.md).
 | P11 | Every binding with `allOf` | do it to each one that qualifies | **Combos 58-59** (a skill's tags), 92-93 (everyone at a location), 110-112 (every follower) |
 | P12 | Optional consequence with `try()` | a side effect that happens when it can | `language.md` section 5 (no rated game ruleset uses it now) |
 | P13 | Recursion that re-arms | a strategy that repairs its own precondition | TrunkThumper 296-300 |
+| P14 | A strategy names a chain of rules | the enemy can only be hurt in one of its states | **`components/rules/enemy_states`** (`bait`) |
 
 `Examples/Combos.htn` is the reference for game rulesets: it uses the vocabulary of `vocabulary.md`.
 Paths: `Examples/Combos.htn`, `Examples/Taxi.htn`, `Examples/TrunkThumper.htn`,
@@ -150,3 +151,23 @@ doTrunkSlam(?t, ?e) :- else, if(), do(opTelegraph(?t, ?e), opTrunkSlam(?t, ?e)).
 - **`try()`:** `do(opA, try(optional), opB)`. Remember that `try` commits (`language.md`).
 - **Re-arm recursion:** the strategy repairs its precondition, then calls the task again. The
   repair must make the recursive call take a different method, or it loops.
+
+## P14. A strategy names a chain of rules
+
+The enemy's states are facts in the level. The strategy binds them, so it serves every
+enemy with the same facts.
+
+```prolog
+% Level data
+attackTrigger(ogre, slam, melee).  hurtWhen(ogre, recovering).
+
+% Bait: it can only be hurt after its attack, and being close triggers it
+bait(?e) :-
+    if(enemy(?e), hurtWhen(?e, recovering), attackTrigger(?e, ?attack, ?range),
+       companion(?baiter), companion(?hitter), \==(?baiter, ?hitter)),
+    do(triggerAttack(?baiter, ?e, ?attack, ?range), escapeAttack(?baiter, ?attack),
+       attackWhile(?hitter, ?e, recovering)).
+```
+
+The kit matters inside the verbs: `escapeAttack` has one method for each way out. Write
+the strategy after a replay in the real game shows that the chain works.

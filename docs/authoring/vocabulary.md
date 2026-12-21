@@ -19,14 +19,19 @@ on the same target at the same time. If movement returns first, the target can
 move while attack and casting remain blocked. Timers keep running. A rule that
 only needs to prevent casting should check that restriction alone.
 
+**`stunned` is two concepts, to be two words** (2026-11-12). One is the pause a skill applies
+directly. The other is the result of a combo, which "requires another keyword". The second
+word is not picked: ask, do not coin one.
+
 **Implementation boundary.** The three restriction names are proposed.
 The executable rules use `stunned` directly. Keep `rooted` distinct where it
 also prevents forced displacement.
 
 **A push is transient.** Use
 `forceMove` when the actor follows the displaced target. A dash impact that
-pushes without following needs its own resolution in the game. There is no
-general push keyword in the skill declarations.
+pushes without following is a `push`: it moves its target and not its user.
+`pull` moves the target towards the user. Both are effects of a skill
+(`skillHasTag(?s, push)`), and either one breaks a shield (approved 2026-12-21).
 
 **Keep the list small.** Range, direction and duration are parameters.
 `slow` describes a cast in [Combos](../../Examples/Combos.htn).
@@ -42,6 +47,7 @@ Bait is the name for this sequence. The skill needs no bait keyword.
 
 ## HTN reference
 
+One word per concept. When a concept has no word here, ask the owner before coining one.
 Use the [turn rules](game-concepts.md) for timing. The tables below cover
 world facts, methods and operators as well as skill descriptions.
 
@@ -248,6 +254,27 @@ burning, ?t))`. A plan one companion can manage is too simple. The ones that def
 `stunAndSlow` is a setup: a stunned enemy is not out of the fight. A strategy has one method;
 an enemy that already has its combo's location tag is the lurer's `applyTag` already case, and
 only the caster moves: keep enemies off their combos in a level that must need two companions.
+
+## Enemy states (approved 2026-12-21)
+
+Facts about the enemy's state machine. They are level data; the strategies in
+`components/rules/enemy_states` bind them.
+
+| Fact | Meaning |
+|---|---|
+| `hurtWhen(?e, ?state)` | the enemy can only be hurt in that state |
+| `attackTrigger(?e, ?attack, ?range)` | a companion within that range (`melee`) sets off the attack |
+
+| State | Meaning |
+|---|---|
+| `windingUp` | its attack is announced, on a cell that no longer changes |
+| `recovering` | its attack has landed, and it does nothing for a few turns |
+
+| Verb | What it achieves |
+|---|---|
+| `triggerAttack(?a, ?e, ?attack, ?range)` | `?a` sets off the attack, and `?e` is `windingUp` |
+| `escapeAttack(?a, ?attack)` | `?a` is out of the attack's area when it lands |
+| `attackWhile(?a, ?e, ?state)` | `?a` hits `?e` while it is in that state |
 
 ## Proposed names
 

@@ -24,6 +24,10 @@ Judge the ruleset the way the rubric's owner would:
   a finding.
 - **The author chooses the plans (R4b):** optional "in case" branches, a simulator the planner
   searches, or "try every option, then confirm" are slop.
+- **Rules first (R8, R8b):** a level file holds facts only, so a method or an operator in it is
+  a finding. A strategy names a chain of world rules and binds the enemy's state facts
+  (`hurtWhen`, `attackTrigger`). One that would only work for a single enemy, room or
+  position was written backwards, from the strategy to the facts: high severity.
 - **Vocabulary (R3, R8):** plain game words, few of them, no invented ontology. Skills are
   chosen by their properties, never by name. No level specifics in reusable components.
 - **Structure (R2, R5, R6, R7):** reusable verbs whose methods are the different ways to

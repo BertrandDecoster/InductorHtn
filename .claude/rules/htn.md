@@ -14,6 +14,10 @@ the rubric, the patterns and the checks.
   does not guard: no `not()` stack for what the verbs check, no `first()` existence check, no
   "already" variant. Its `do()` lists the **states to achieve**, with generic verbs that other
   strategies share.
+- **Rules first:** enemy states, then world rules, then skills. A strategy is the name of a
+  chain they allow. It is written after a replay shows it works, and serves any enemy with the
+  same state facts (`docs/authoring/game-design.md`, "The order").
+- A file under `levels/` has facts only, no method or operator (`STY009`).
 - The author chooses the plans: write the expected plan set first (R4b).
 - What makes a level fun (several different ways, no solo, no skill that kills): `docs/authoring/game-design.md`.
 - A script of one-off helpers ("scout, deploy trap, hide, finish") is slop.

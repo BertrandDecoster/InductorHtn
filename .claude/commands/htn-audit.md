@@ -13,7 +13,10 @@ Change nothing. Report only.
    with `source .venv/Scripts/activate`). Classify each warning by `ruleset-policies.md` POL-7.
 3. **Plans:** `check <file> --goal "<goal>."` for each goal. For a level, compare the plans
    with the expected plans in its `design.md`.
-4. **Style:** have the `htn-reviewer` agent score the files.
+4. **Style:** have the `htn-reviewer` agent score the files. For a level, also check the order
+   (`game-design.md`, "The order"): the level file has facts only (`STY009`), each strategy
+   binds the enemy's state facts and would serve another enemy with the same ones, and each
+   declared way has a replay in the real game.
 5. **Fun** (levels only): `python -m htn_components gate <level>` (the `htn-level` skill)
    and its table, with any blind playthroughs it found. It answers the questions of
    `game-design.md`: at least two ways resting on different

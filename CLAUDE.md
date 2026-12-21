@@ -15,8 +15,11 @@ Always enter the Python venv first. On Windows: `source .venv/Scripts/activate`.
 - **Quality:** `docs/authoring/rubric.md`, the owner's rules. A strategy's `if()` binds what
   makes it possible (weakness, place, roles), and its `do()` lists the states to achieve with
   generic verbs. Imperative scripts, effect engines, guard stacks and invented jargon are slop.
-- **Fun:** `docs/authoring/game-design.md`: several different ways, no companion wins alone,
-  no skill kills. A level starts as a design brief the owner approves, before any HTN.
+- **Rules first:** `docs/authoring/game-design.md`, "The order": the enemy's states, the world's
+  rules, a pool of skills with several effects, and last the strategies, which are the names of
+  chains that worked in the real game. A level file has facts only.
+- **Fun:** same page: several different ways, no companion wins alone, no skill kills. A level
+  starts as a design brief the owner approves, before any HTN.
 - **Only the owner's rating says a ruleset is good.** Checks, metrics and the reviewer catch
   known failures; they are not the verdict.
 - **Vocabulary for game rulesets:** `docs/authoring/vocabulary.md`, one word per concept. Never

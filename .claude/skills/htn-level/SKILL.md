@@ -5,9 +5,13 @@ description: Use when designing, checking or playtesting a puzzle level (levels/
 
 # Level design loop and fun metrics
 
+Design rules first (`game-design.md`, "The order"): enemy states, world rules, skill pool, and
+the strategies last, as the names of chains that worked in the real game. `funWay` declares
+the ways you **found**.
+
 Iterate a level like this:
-1. One hypothesis, written as declarations (`funWay`, `funExpect`).
-2. One rule change.
+1. One hypothesis, about one enemy state, one rule or one skill effect.
+2. One change to the facts, the numbers or a skill's effects. Never a method for this level.
 3. `gate <level>`: the check. Fix what fails before going on.
 4. Blind playtest: run the `htn-playtester` agent on it, three sessions or more. It plays
    through the MCP level tools with `blind=true` and cannot read the level.
@@ -61,12 +65,12 @@ A SKIP on b means the design was never written down. Declare the ways.
 ## Declarations (facts in `level.htn`)
 
 ```prolog
-% The ways to win (design brief, row 4). A plan belongs to a way when it used that
+% The ways to win (found in play). A plan belongs to a way when it used that
 % method, task or operator. A plan that uses no declared way fails gate b.
 funWay(wet, wetAndFreeze).
 funWay(oil, oilAndBurn).
 
-% Kits (design brief, row 3): pick 1 of these; what each pick adds to the world.
+% Kits (design brief, part 4): pick 1 of these; what each pick adds to the world.
 funChoiceSpace(kit, 1).
 funChoice(kit, frostSkill).
 funChoiceFact(frostSkill, hasSkill(frost, frostSkill)).
@@ -75,7 +79,7 @@ funChoiceFact(frostSkill, hasSkill(frost, frostSkill)).
 funBlocker(gob).
 funBlockerGoal(gob, defeat(gob)).             % optional; else derived from goals()
 
-% What must not work (row 5), and the expected numbers (row 6).
+% What must not work (part 6), and the expected numbers.
 funIntended(combo, opUseSkill).               % every plan uses a member of `combo`
 funForbidden(opBribe).                        % no plan uses this
 funExpect(plan_count, equals, 4).             % checked by gate, fun and verify
