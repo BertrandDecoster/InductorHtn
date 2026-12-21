@@ -110,3 +110,21 @@ Frost. The others each lose at least one kit a win.
 
 **Left out:** an ogre with a free cell on each side can be beaten by almost any kit, so the
 ogre always stands where one cell touches it.
+
+## 8. Blind playtests
+
+One agent a room, playing the real game with only the text on screen. A check, not a rating.
+
+| Room | Won | Kit | How |
+|---|---|---|---|
+| 1 | run 12 of 40 | Spark + Hook | pulled the ogre out, both hit |
+| 2 | run 12 of 40 | Dash + Spark | spark, dash, spark: delayed until the protection ended |
+| 3 | run 20 of 50 | Dash + Hook | the slam broke the shield; then the hooked ogre's **body blocked** the keeper's way home |
+
+- **A chain the HTN lacks:** a body in the way keeps the keeper from its pylon.
+- **Fixed after them:** the texts did not say what breaks the shield, that a shock stuns, or that
+  the ogre's hearts come back.
+- **Still unclear on screen:** the ogre "chases" but never walks; the turns a skill needs to recharge
+  read as the attack's; "struck (-2)" is shown when a shield took the hit.
+- The three `htn-playtester` sessions before them could not win: the tool offered no action that
+  sets off a slam or attacks. The levels' gate fails on its row i for that reason.
