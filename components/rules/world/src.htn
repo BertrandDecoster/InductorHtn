@@ -34,8 +34,8 @@ escapeAttack(?a, ?attack) :- if(attackTrigger(?e, ?attack, melee), hasTag(?e, wi
     do(leapTo(?a, ?to, teleport), opChangeState(?e, windingUp, recovering)).
 % Pulled out by the partner, who waits there.
 escapeAttack(?a, ?attack) :- if(attackTrigger(?e, ?attack, melee), hasTag(?e, windingUp), at(?a, ?from), not(reachable(?from, ?any, all)),
-        companion(?partner), \==(?partner, ?a), hasSkill(?partner, ?s), skillHasTag(?s, pull), at(?partner, ?to), \==(?to, ?from)),
-    do(opUseSkill(?partner, ?s, ?a), opPull(?partner, ?a, ?from, ?to), opChangeState(?e, windingUp, recovering)).
+        companion(?partner), \==(?partner, ?a)),
+    do(pullOut(?partner, ?a), opChangeState(?e, windingUp, recovering)).
 
 % ?a hits ?e while it is in that state.
 attackWhile(?a, ?e, ?state) :- if(hasTag(?e, ?state)), do(goToSameLocation(?a, ?e), opAttack(?a, ?e)).
@@ -48,9 +48,9 @@ leapTo(?a, ?l, teleport) :- if(hasSkill(?a, ?s), skillHasTag(?s, teleport), at(?
 % ?a's skill stuns ?e where it stands: it does nothing for a turn, and its timers wait for nobody.
 stunTarget(?a, ?e) :- if(hasSkill(?a, ?s), stuns(?s, ?e)), do(opUseSkill(?a, ?s, ?e)).
 
-% ?e is out of its place, where ?puller stands.
-pullOut(?puller, ?e) :- if(at(?e, ?from), at(?puller, ?to), linked(?from, ?to), hasSkill(?puller, ?s), skillHasTag(?s, pull)),
-    do(opUseSkill(?puller, ?s, ?e), opPull(?puller, ?e, ?from, ?to)).
+% ?x, an enemy or the partner, is out of its place, where ?puller stands.
+pullOut(?puller, ?x) :- if(at(?x, ?from), at(?puller, ?to), linked(?from, ?to), hasSkill(?puller, ?s), skillHasTag(?s, pull)),
+    do(opUseSkill(?puller, ?s, ?x), opPull(?puller, ?x, ?from, ?to)).
 
 % === The shield ===
 % Any push or pull breaks it: ?a's skill pushes.
@@ -71,6 +71,9 @@ holdBack(?a, ?b, ?e) :- if(hasTag(?e, protected)), do(applyTag(?b, cannotMove, ?
 holdBack(?a, ?b, ?e) :- if(hasTag(?e, protected), hasSkill(?b, ?s), skillHasTag(?s, push), stuns(?s, ?e)), do(delay(?b, ?e), opChangeState(?e, protected, exposed)).
 % ?b delays it once, then ?a does.
 holdBack(?a, ?b, ?e) :- if(hasTag(?e, protected)), do(delay(?b, ?e), delay(?a, ?e), opChangeState(?e, protected, exposed)).
+% Its home is narrow, one cell leads to it: ?b pulls another enemy there, and that body blocks the way.
+holdBack(?a, ?b, ?e) :- if(hasTag(?e, protected), at(?e, ?l), home(?e, ?home), narrow(?home), enemy(?other), \==(?other, ?e), not(hasTag(?other, dead))),
+    do(goToLocation(?b, ?l), pullOut(?b, ?other), opChangeState(?e, protected, exposed)).
 
 % ?a's skill makes ?e lose time on its way.
 delay(?a, ?e) :- if(hasSkill(?a, ?s), delays(?s, ?e)), do(goToSameLocation(?a, ?e), opUseSkill(?a, ?s, ?e)).

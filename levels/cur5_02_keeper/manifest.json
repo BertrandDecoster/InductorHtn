@@ -16,7 +16,7 @@
     "linter": true,
     "tests_pass": true,
     "design_match": true,
-    "last_checked": "2026-12-21T22:34:53.862155"
+    "last_checked": "2026-12-21T22:46:13.468330"
   },
   "provides": [
     "at/2",

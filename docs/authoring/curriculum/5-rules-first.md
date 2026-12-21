@@ -68,6 +68,7 @@ Every skill does all its effects in one use, then waits 3 turns.
 | **Bait**, pulled out | The same bait. The hook pulls the ogre out of its alcove, and both hit it. |
 | **Open the shield**, stopped | A push or a pull breaks the shield. Frost keeps the keeper in place until its protection ends. Both hit. |
 | **Open the shield**, delayed | The partner stuns it or pushes it back, then the breaker does once more. Spark does both at once. |
+| **Open the shield**, blocked (room 3) | The shield breaks. The hook pulls the ogre onto the one cell that leads to the pylon, and the keeper waits behind its body until its protection ends. The ogre is then in the open, and both can hit it. |
 | **Open the shield with the slam** (room 3) | Draw the ogre's slam when the keeper walks past. It breaks the shield, and on an open keeper it takes 2 hearts. |
 
 The HTN is `components/rules/world` (verbs) and `components/rules/enemy_states` (`bait`,
@@ -81,14 +82,14 @@ Order does not matter: each pair gives the same answer either way round.
 |---|---|---|---|
 | Dash + Teleport | – | delayed | – |
 | Dash + Spark | – | delayed | – |
-| Dash + Hook | pulled out | – | pulled out |
+| Dash + Hook | pulled out | – | pulled out, blocked |
 | Dash + Frost | – | stopped | – |
 | Teleport + Spark | stunned twice | delayed | stunned twice |
-| Teleport + Hook | pulled out | – | pulled out |
+| Teleport + Hook | pulled out | – | pulled out, blocked |
 | Teleport + Frost | – | – | stunned twice, with the slam |
-| Spark + Hook | pulled out | delayed | pulled out |
+| Spark + Hook | pulled out | delayed | pulled out, blocked |
 | Spark + Frost | – | stopped | – |
-| Hook + Frost | pulled out | stopped | pulled out |
+| Hook + Frost | pulled out | stopped | pulled out, blocked |
 | **Pairs that win** | **5 of 10** | **7 of 10** | **6 of 10** |
 
 The planner says the same for the 60 assignments, and for 43 cases with
@@ -122,7 +123,9 @@ They played **before** the aggro of Dash and Hook was removed; the kit table was
 | 2 | run 12 of 40 | Dash + Spark | spark, dash, spark: delayed until the protection ended |
 | 3 | run 20 of 50 | Dash + Hook | the slam broke the shield; then the hooked ogre's **body blocked** the keeper's way home |
 
-- **A chain the HTN lacks:** a body in the way keeps the keeper from its pylon.
+- **A chain the player found first:** the ogre's body in the keeper's way. It is now a way of
+  `holdBack`. The four kits with a hook win with it and no other delay. Forbid moving the ogre
+  too, and no win was found for them in 40 turns (best 3000 positions of each turn).
 - **Fixed after them:** the texts did not say what breaks the shield, that a shock stuns, or that
   the ogre's hearts come back.
 - **Still unclear on screen:** the ogre "chases" but never walks; the turns a skill needs to recharge

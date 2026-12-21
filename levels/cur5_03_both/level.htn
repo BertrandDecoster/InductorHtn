@@ -4,12 +4,15 @@
 % === Map: the keeper's round passes under the ogre ===
 location(yard).
 location(alcove).
+narrow(alcove).
 location(round).
 location(pylon).
+narrow(pylon).
 linked(yard, alcove). linked(alcove, yard).
 linked(yard, round). linked(round, yard).
 linked(alcove, round). linked(round, alcove).
 reachable(alcove, yard, all).
+reachable(round, yard, all).
 locationCanApplyTag(alcove, wet).
 locationCombo(wet, chilled, stunned).
 

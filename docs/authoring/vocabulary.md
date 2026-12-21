@@ -289,6 +289,7 @@ each change of state (now `opChangeState`).
 
 | Fact | Meaning |
 |---|---|
+| `narrow(?l)` | one cell leads to `?l`: only one companion can hit an enemy that stands there, and one body blocks the way in |
 | `stuns(?s, ?e)`, `delays(?s, ?e)` | rules: the skill stuns `?e` where it stands; it makes `?e` late (a push or a stun; a pull too when `home` is more than 2 steps away) |
 
 | State | Meaning |
@@ -300,11 +301,11 @@ each change of state (now `opChangeState`).
 |---|---|
 | `defeatEveryone` | goal: every enemy is `dead`, in any order |
 | `openShield(?e)` | strategy: the shield is broken, and `?e` is held back until its protection ends |
-| `keepOpen(?a, ?b, ?e)` | the recovery is long enough: both stun it, or it is pulled out and both hit |
+| `keepOpen(?a, ?b, ?e)` | the recovery is long enough: both stun it, or it is pulled out and both hit, or it is already out |
 | `breakShield(?a, ?e)` | the shield is broken: by a push, by a pull, or by another enemy's attack |
-| `holdBack(?a, ?b, ?e)` | `?e` is still on its way when its protection ends: `?b` delays it, then the breaker `?a` can again |
+| `holdBack(?a, ?b, ?e)` | `?e` is still on its way when its protection ends: `?b` delays it, then the breaker `?a` can again; or `?b` blocks its way with another enemy's body |
 | `delay(?a, ?e)` | `?e` loses time on its way, by `?a`'s skill |
-| `leapTo(?a, ?l, ?means)`, `pullOut(?a, ?e)`, `stunTarget(?a, ?e)` | `?a` is at `?l` in one turn; `?e` is pulled to where `?a` stands; `?e` is stunned for a turn |
+| `leapTo(?a, ?l, ?means)`, `pullOut(?a, ?e)`, `stunTarget(?a, ?e)` | `?a` is at `?l` in one turn; `?e`, an enemy or the partner, is pulled to where `?a` stands; `?e` is stunned for a turn |
 
 | Operator | Effect |
 |---|---|

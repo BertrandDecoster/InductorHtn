@@ -4,6 +4,7 @@
 % === Map: the ogre stands in an alcove, and the wind-up leaves the time to walk out ===
 location(yard).
 location(alcove).
+narrow(alcove).
 linked(yard, alcove). linked(alcove, yard).
 reachable(alcove, yard, all).
 

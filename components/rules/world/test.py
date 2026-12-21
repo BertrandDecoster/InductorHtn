@@ -36,7 +36,7 @@ class WorldTest(HtnTestSuite):
             self.assert_plan_set("escapeAttack(ann, stomp).", [f"{op}(ann, cave, yard), {LANDS}"])
 
     def test_escape_pulled_by_the_partner(self):
-        self.set_state(AREA + ["hasSkill(bob, ropeSkill)", "skillHasTag(ropeSkill, pull)"])
+        self.set_state(AREA + ["linked(cave, yard)", "hasSkill(bob, ropeSkill)", "skillHasTag(ropeSkill, pull)"])
         self.assert_plan_set("escapeAttack(ann, stomp).",
                              [f"opUseSkill(bob, ropeSkill, ann), opPull(bob, ann, cave, yard), {LANDS}"])
 
@@ -75,6 +75,20 @@ class WorldTest(HtnTestSuite):
         self.set_state(world + ["home(guard, yard)", "moveCost(hall, yard, 3)"])
         self.assert_plan_set("holdBack(ann, bob, guard).", [
             "opStayInLocation(bob), opUseSkill(bob, ySkill, guard), opStayInLocation(ann), opUseSkill(ann, xSkill, guard), opChangeState(guard, protected, exposed)"])
+
+    def test_a_body_blocks_a_narrow_way_home(self):
+        """The partner pulls another enemy onto the one cell that leads home."""
+        world = SHIELD + ["hasTag(guard, protected)", "home(guard, yard)", "location(cave)", "linked(cave, hall)",
+                          "enemy(brute)", "at(brute, cave)", "hasSkill(bob, ropeSkill)", "skillHasTag(ropeSkill, pull)"]
+        self.set_state(world)
+        self.assert_no_plan("holdBack(ann, bob, guard).")
+        self.setup()
+        self.set_state(world + ["narrow(yard)", "hasTag(brute, dead)"])
+        self.assert_no_plan("holdBack(ann, bob, guard).")
+        self.setup()
+        self.set_state(world + ["narrow(yard)"])
+        self.assert_plan_set("holdBack(ann, bob, guard).", [
+            "opStayInLocation(bob), opUseSkill(bob, ropeSkill, brute), opPull(bob, brute, cave, hall), opChangeState(guard, protected, exposed)"])
 
 
 def run_tests():

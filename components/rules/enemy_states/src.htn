@@ -25,8 +25,10 @@ bait(?e) :-
 % The recovery is long enough. Both stun it, and the hitter leaps back in to have the time for every hit.
 keepOpen(?baiter, ?hitter, ?e) :- if(at(?e, ?l), skillHasTag(?s, ?means), hasSkill(?hitter, ?s)),
     do(leapTo(?hitter, ?l, ?means), stunTarget(?hitter, ?e), stunTarget(?baiter, ?e)).
-% Pulled out of its place, there is room for both to hit it.
-keepOpen(?baiter, ?hitter, ?e) :- if(companion(?puller)), do(pullOut(?puller, ?e), attackWhile(?baiter, ?e, recovering)).
+% In a narrow place one cell touches it, so one companion hits. Pulled out, there is room for both.
+keepOpen(?baiter, ?hitter, ?e) :- if(at(?e, ?l), narrow(?l), companion(?puller)), do(pullOut(?puller, ?e), attackWhile(?baiter, ?e, recovering)).
+% In the open, both can hit it: nothing to do first.
+keepOpen(?baiter, ?hitter, ?e) :- if(at(?e, ?l), not(narrow(?l))), do(attackWhile(?baiter, ?e, recovering)).
 
 % Open the shield: broken, it is protected until it is home; held back, it is exposed on the way.
 openShield(?e) :-

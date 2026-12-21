@@ -65,6 +65,15 @@ class Cur5BothTest(HtnTestSuite):
         assert not self._plans("teleport", "frost", ["skillHasTag(slam, push)"])
         assert not self._plans("teleport", "frost", ["locationCanApplyTag(alcove, wet)"])
 
+    def test_the_ogres_body_blocks_the_keepers_way(self):
+        """With a hook, the shield broken and the ogre pulled onto the one cell that leads to the pylon."""
+        def blocks(ann, bob, without=()):
+            way = r"opChangeState\(keeper, shielded, protected\)(?:(?!protected, exposed|keeper\)).)*opPull\(\w+, ogre, alcove, round\), opChangeState\(keeper, protected, exposed"
+            return any(re.search(way, p) for p in self._plans(ann, bob, without))
+        for ann, bob in permutations(POOL, 2):
+            assert blocks(ann, bob) == ("hook" in (ann, bob)), f"{ann}+{bob}"
+        assert not blocks("frost", "hook", ["narrow(pylon)"])
+
 
 def run_tests():
     """Run all tests in this file."""

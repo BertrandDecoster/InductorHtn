@@ -21,15 +21,24 @@ class EnemyStatesTest(HtnTestSuite):
         self.load_component("rules/enemy_states")
 
     def test_bait_and_pull_out(self):
-        self.set_state(WORLD + BAIT + ROPE)
+        self.set_state(WORLD + ["narrow(cave)"] + BAIT + ROPE)
         self.assert_plan_set("defeat(brute).", [
             f"opMoveTo({a}, camp, cave), opChangeState(brute, waiting, windingUp), opMoveTo({a}, cave, camp), "
             "opChangeState(brute, windingUp, recovering), opUseSkill(bob, ropeSkill, brute), opPull(bob, brute, cave, camp), "
             f"opStayInLocation({a}), opAttack({a}, brute), opStayInLocation({b}), opAttack({b}, brute), opApplyTag(dead, brute)"
             for a, b in (("ann", "bob"), ("bob", "ann"))])
 
-    def test_bait_without_a_way_to_keep_it_open(self):
+    def test_bait_when_it_is_already_out(self):
+        """In the open, both can hit it: no skill is needed."""
         self.set_state(WORLD + BAIT)
+        self.assert_plan_set("defeat(brute).", [
+            f"opMoveTo({a}, camp, cave), opChangeState(brute, waiting, windingUp), opMoveTo({a}, cave, camp), "
+            f"opChangeState(brute, windingUp, recovering), opMoveTo({a}, camp, cave), opAttack({a}, brute), "
+            f"opMoveTo({b}, camp, cave), opAttack({b}, brute), opApplyTag(dead, brute)"
+            for a, b in (("ann", "bob"), ("bob", "ann"))])
+
+    def test_bait_without_a_way_to_keep_it_open(self):
+        self.set_state(WORLD + ["narrow(cave)"] + BAIT)
         self.assert_no_plan("defeat(brute).")
 
     def test_bait_needs_an_enemy_hurt_while_it_recovers(self):
