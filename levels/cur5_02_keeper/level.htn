@@ -1,0 +1,48 @@
+% cur5_02_keeper: any push or pull breaks its shield, and it walks home to be whole again.
+% Facts only. The rules: components/rules. The game's room: companions-loop, --level cur5_02_keeper.
+
+% === Map ===
+location(yard).
+location(round).
+linked(yard, round). linked(round, yard).
+
+% === Companions ===
+companion(ann).
+companion(bob).
+at(ann, yard).
+at(bob, yard).
+
+% === The keeper's states ===
+enemy(keeper).
+at(keeper, round).
+hasTag(keeper, shielded).
+hurtWhen(keeper, exposed).
+
+% === The pool of skills: each companion has one ===
+skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push). skillHasTag(dashSkill, takesAggro).
+skillHasTag(teleportSkill, teleport). skillAppliesTag(teleportSkill, electrified).
+skillAppliesTag(sparkSkill, electrified). skillHasTag(sparkSkill, push).
+skillHasTag(hookSkill, pull). skillHasTag(hookSkill, takesAggro).
+skillAppliesTag(frostSkill, chilled). skillAppliesTag(frostSkill, cannotMove).
+tagStatus(electrified, stunned, 1).
+
+funChoiceSpace(kit, 2).
+funChoice(kit, dashSkill). funChoiceFact(dashSkill, ann, hasSkill(ann, dashSkill)). funChoiceFact(dashSkill, bob, hasSkill(bob, dashSkill)).
+funChoice(kit, teleportSkill). funChoiceFact(teleportSkill, ann, hasSkill(ann, teleportSkill)). funChoiceFact(teleportSkill, bob, hasSkill(bob, teleportSkill)).
+funChoice(kit, sparkSkill). funChoiceFact(sparkSkill, ann, hasSkill(ann, sparkSkill)). funChoiceFact(sparkSkill, bob, hasSkill(bob, sparkSkill)).
+funChoice(kit, hookSkill). funChoiceFact(hookSkill, ann, hasSkill(ann, hookSkill)). funChoiceFact(hookSkill, bob, hasSkill(bob, hookSkill)).
+funChoice(kit, frostSkill). funChoiceFact(frostSkill, ann, hasSkill(ann, frostSkill)). funChoiceFact(frostSkill, bob, hasSkill(bob, frostSkill)).
+
+% === The kit shown when none is chosen ===
+hasSkill(ann, dashSkill).
+hasSkill(bob, teleportSkill).
+
+% === Ways found in play ===
+funWay(stopped, applyTag).
+funWay(delayed, delay).
+
+funWin(hasTag(keeper, dead)).
+funBlocker(keeper).
+funBlockerGoal(keeper, defeat(keeper)).
+
+goals(defeat(keeper)).

@@ -11,8 +11,9 @@ rating per current layout. A changed mechanic or map needs a fresh rating.
 | [2](2-duo.md) | Joint movement and gates | 9 | 6, 9 |
 | [3](3-one-enemy.md) | Enemy intent and vulnerability | 21 | 4–14, 21, 22 |
 | [4](4-duo-skills.md) | Two companions with multi-effect skills | 6 | 1, 3–6 |
+| [5](5-rules-first.md) | Enemy states and a kit to choose | 3 | 1–3 |
 
-From `companions-loop`, run `./build/Release/companions_loop.exe --pack curriculum4`.
+From `companions-loop`, run `./build/Release/companions_loop.exe --pack curriculum5`.
 Select a room with Enter. Give Ann's order then Bob's. Use `wasd` to move,
 `x` or `f` then a direction to attack or use a skill, and `.` to wait.
 Use R to restart, N/B to change rooms and P for the list. Rate 1–5 and add a
