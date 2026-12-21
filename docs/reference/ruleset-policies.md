@@ -48,6 +48,7 @@ The one list. Other docs link here and don't restate it.
 | `TYP010` | **real** | reported only for provably different types |
 | `SEM001` | **real** | an undefined task |
 | `STY001`-`STY008` | **real** | the owner's style rules (`../authoring/rubric.md`); a new word (`STY008`) is a question for the owner |
+| `STY009` | **real** in a new level; the levels from before 2026-12-21 are reported, not rewritten | a level file holds facts only (rubric R8) |
 
 When the linter and the engine disagree, the engine is right (`check --goal` decides), but
 every accepted warning must match a row here or a POL-1 comment.

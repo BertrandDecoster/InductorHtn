@@ -411,7 +411,7 @@ class HtnLinter:
     """Linter for HTN/Prolog files"""
 
     def __init__(self, source: str, external_signatures: Optional[Set[str]] = None,
-                 game: Optional[bool] = None):
+                 game: Optional[bool] = None, level: bool = False):
         """
         Args:
             source: HTN source text.
@@ -424,6 +424,8 @@ class HtnLinter:
         self.source = source
         # True: a game ruleset (the vocabulary applies). None: decide from the words it uses.
         self.game = game
+        # True: a file under levels/, which holds facts only (STY009)
+        self.level = level
         self.external_signatures: Set[str] = set(external_signatures or ())
         self.rules: List[Rule] = []
         self.diagnostics: List[Diagnostic] = []
@@ -967,7 +969,18 @@ class HtnLinter:
         self.diagnostics.append(Diagnostic(line, 1, 10, 'warning', message, code))
 
     def _check_style(self):
-        """STY001-STY007. A strategy is a method whose if() binds two companions."""
+        """STY001-STY009. A strategy is a method whose if() binds two companions."""
+        # STY009: a level is facts. Reported once per method or operator name.
+        if self.level:
+            named: Set[str] = set()
+            for rule in self.rules:
+                key = f"{rule.head.name}/{len(rule.head.args)}"
+                if not (rule.is_method or rule.is_operator) or key in named:
+                    continue
+                named.add(key)
+                self._style_warn(rule.line, 'STY009',
+                    f"{'Method' if rule.is_method else 'Operator'} '{key}' in a level: a level file holds "
+                    f"facts only. Change its facts, or a shared rule in components/ (rubric R8)")
         vocab = load_vocabulary()
         used = {t.name for rule in self.rules for part in [rule.head] + list(rule.body)
                 for t in self._walk(part) if not t.is_variable}

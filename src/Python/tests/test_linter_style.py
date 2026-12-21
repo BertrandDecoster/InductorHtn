@@ -1,4 +1,4 @@
-"""The style checks (STY001-STY008) cite the owner's rubric and vocabulary on game rulesets."""
+"""The style checks (STY001-STY009) cite the owner's rubric and vocabulary on game rulesets."""
 
 import glob
 import os
@@ -7,6 +7,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "gui", "backend"))
+sys.path.insert(0, os.path.join(ROOT, "src", "Python"))
 
 from htn_linter import HtnLinter, load_vocabulary  # noqa: E402
 
@@ -39,6 +40,28 @@ defeatWithCombo(?t) :-
        companion(?lurer), companion(?caster), \\==(?lurer, ?caster)),
     do(bringEnemyTo(?lurer, ?t, ?location), applyTag(?caster, ?skillTag, ?t)).
 """
+
+
+def test_a_level_holds_facts_only():
+    source = """
+enemy(ogre).
+defeat(?e) :- if(enemy(?e)), do(opApplyTag(dead, ?e)).
+defeat(?e) :- if(enemy(?e)), do(opApplyTag(dead, ?e), opApplyTag(dead, ?e)).
+opApplyTag(?tag, ?t) :- del(), add(hasTag(?t, ?tag)).
+agent(?x) :- enemy(?x).
+"""
+    found = [d for d in HtnLinter(source, game=True, level=True).lint() if d.code == "STY009"]
+    assert [(d.line, d.message.split(" in a level")[0], d.severity) for d in found] == [
+        (3, "Method 'defeat/1'", "warning"), (5, "Operator 'opApplyTag/2'", "warning")]
+    assert "STY009" not in _codes(source, game=True)       # a component has both
+
+
+def test_the_check_command_knows_a_level_by_its_folder():
+    from htn_components.check import _lint
+    source = "defeat(?e) :- if(enemy(?e)), do(opX(?e)).\nopX(?e) :- del(), add().\n"
+    codes = lambda *p: [d.code for d in _lint(os.path.join(ROOT, *p), source, None)]
+    assert codes("levels", "x", "level.htn").count("STY009") == 2
+    assert "STY009" not in codes("components", "goals", "x", "src.htn")
 
 
 def test_the_rejected_strategy_is_flagged_three_ways():
