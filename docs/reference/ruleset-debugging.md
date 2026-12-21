@@ -59,6 +59,19 @@ indhtn_find_plans      "defeat(gob)."      # plan again from the new state
 `apply_operator`'s `preconditions_failed` is the signal that the plan is no longer valid. Plan
 again when the world changed by itself, not after your own operators' effects.
 
+## Measure before pruning
+
+Use the same build and snapshots for each comparison. Include both routes,
+each alone, neither, a mid-fight replan and extra irrelevant actors. Measure
+median and p95 time to first plan, time to exhaust failures, full enumeration
+time and plan counts per way. Track timeouts separately. Use resolution steps
+where the query API provides them.
+
+Change one condition or ordering at a time. Compare legal bindings and terminal
+states as well as speed. A faster first result can hide a lost alternative.
+Move a test earlier only if intervening effects cannot change its truth.
+See [HTN examples in games](../research/fun-cross-reference.md).
+
 ## Keeping the search small
 
 Measured on this engine by `prototypes/optimization-proofs/measure.py` (resolution steps for

@@ -1,9 +1,6 @@
 # HTN patterns, with where to see them
 
-Retrieve examples by **pattern**, not by subject. First decide which patterns the task needs,
-then read the lines listed for them. "Replenish ammo" looks like "replenish health" but is
-built like "acquire a skill" (P4). Every example below was rated 4-5★ by the owner (see
-`rubric.md`). Line numbers are for the current files.
+Choose an example by the decision it models. See the [rubric](rubric.md).
 
 | # | Pattern | Use when | Read |
 |---|---|---|---|
@@ -28,8 +25,7 @@ components: `components/gamehack/` (P2-P8) and `components/primitives/tags` (P5)
 
 ## P1. Strategy menu
 
-The need is a task. Each strategy is one plain method (no `else`), so `FindAllPlans` returns one
-plan per strategy that works.
+The need is a task. Each strategy is one plain method (no `else`), so every applicable strategy can contribute plans. Bindings may produce several variants.
 
 ```prolog
 defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(wetAndFreeze(?t)).
@@ -42,18 +38,6 @@ defeat(?t) :- if(enemy(?t), not(hasTag(?t, dead))), do(oilAndBurn(?t)).
 the skills **by property**, and the roles (distinct). It does not repeat what the verbs check
 (already tagged, immune, static): those are the verbs' own cases. `do()` only uses verbs that
 other strategies share. See rubric R1.
-
-Not this (rejected by the owner, 2026-09-26): a stack of guards, `first()` existence checks
-that hide a choice, and a second "already" method.
-
-```prolog
-defeatWithCombo(?t) :-
-    if(enemy(?t), vulnerableToLocationCombo(?t, ?lt, ?st), locationCombo(?lt, ?st),
-       not(hasTag(?t, ?lt)), not(hasTag(?t, ?st)), not(immune(?t, ?lt)), not(immune(?t, ?st)), not(static(?t)),
-       first(locationCanApplyTag(?l, ?lt)), first(skillAppliesTag(?s, ?st)),
-       companion(?lurer), companion(?caster), \==(?lurer, ?caster)),
-    do(applyTag(?lurer, ?lt, ?t), applyTag(?caster, ?st, ?t)).
-```
 
 This (`Examples/CombosLevel.htn`): the weakness, the place and the roles, each bound once and
 passed to a verb.
@@ -151,7 +135,7 @@ The caller's `if()` chooses the lurer. `goToLocation` moves every enemy after th
 ## P9. Variant selection with an `else` ladder
 
 When the methods are versions of **one** action rather than different strategies, an `else`
-ladder makes exactly one apply, so it doesn't multiply the plans:
+ladder expresses priority. A later failure can trigger backtracking into the fallback.
 
 ```prolog
 doTrunkSlam(?t, ?e) :- if(stamina(?t, ?s), >=(?s, 4)), do(opTaunt(?t, ?e), opPowerSlam(?t, ?e)).

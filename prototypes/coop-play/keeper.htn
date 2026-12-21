@@ -1,0 +1,92 @@
+% Two-heart enemy returning home. The game supplies approach costs and legal landings.
+% The time available to hit is travel time plus lost steps minus protection time.
+defeat(?e) :-
+    if(enemy(?e), hasTag(?e, shield(?duration)), home(?e, ?home),
+       moveCost(?end, ?home, ?travel), linked(?hit, ?home),
+       skillHasTag(?s, dash), hasSkill(?a, ?s), companion(?a), at(?a, ?start),
+       at(?e, ?patrol), companion(?b), \==(?a, ?b)),
+    do(breakShield(?a, ?s, ?start, ?e, ?patrol, ?end, ?duration),
+       attack(?a, ?b, ?e, ?end, ?hit, -(?travel, ?duration))).
+
+% Hit at the turn of the patrol, or drive it back there from the other side.
+breakShield(?a, ?s, ?from, ?e, ?patrol, ?end, ?d) :-
+    if(reachable(?from, ?end, dash), linked(?from, ?end)),
+    do(opBreakShield(?a, ?s, ?e, ?patrol, ?end, ?d)).
+breakShield(?a, ?s, ?from, ?e, ?patrol, ?end, ?d) :-
+    if(skillHasTag(?s, push(?distance)), moveCost(?patrol, ?end, ?distance), reachable(?from, ?lane, dash), linked(?lane, ?patrol)),
+    do(opDashTo(?a, ?from, ?lane), opBreakShield(?a, ?s, ?e, ?patrol, ?end, ?d)).
+
+% Two adjacent attackers can spend the same exposed turn.
+attack(?a, ?b, ?e, ?end, ?hit, ?turns) :-
+    if(at(?e, ?end), >=(?turns, 1),
+       at(?a, ?from), reachable(?from, ?side, ?means), linked(?side, ?hit),
+       at(?b, ?other), reachable(?other, ?second, all), linked(?second, ?hit),
+       \==(?side, ?second), \==(?means, teleport)),
+    do(reachLocation(?b, ?second), reachLocation(?a, ?side),
+       opReturn(?e, ?end, ?hit, ?turns), strikeTogether(?a, ?b, ?e)).
+
+% A lost step extends the interval even though the protection timer continues.
+attack(?a, ?b, ?e, ?end, ?hit, ?turns) :-
+    if(at(?e, ?end), >=(?turns, 1), at(?b, ?from),
+       skillAppliesTag(?s, ?tag), tagStatus(?tag, stunned, ?delay),
+       hasSkill(?b, ?s), skillHasTag(?s, teleport), reachable(?from, ?side, teleport),
+       linked(?side, ?hit), not(immune(?e, ?tag))),
+    do(leavePath(?a), opReturn(?e, ?end, ?hit, ?turns),
+       useSkillOnTarget(?b, ?s, ?e, ?side, ?tag, ?delay),
+       attackTwice(?b, ?e)).
+
+% Cast on arrival. Landing one turn early misses a moving target.
+useSkillOnTarget(?a, ?s, ?e, ?side, ?tag, ?delay) :-
+    if(hasSkill(?a, ?s), at(?a, ?from), at(?e, ?hit), linked(?side, ?hit),
+       hasTag(?e, returning(?turns)), skillAppliesTag(?s, ?tag)),
+    do(opDelayReturn(?a, ?from, ?side, ?tag, ?e, ?turns, +(?turns, ?delay))).
+
+% A breaker in the return lane must retreat before the keeper reaches it.
+leavePath(?a) :- if(at(?a, ?l), reachable(?l, ?side, all)), do(opMoveTo(?a, ?l, ?side)).
+leavePath(?a) :- if(at(?a, ?l), not(reachable(?l, ?side, all))), do().
+
+strikeTogether(?a, ?b, ?e) :-
+    if(hasTag(?e, returning(?turns)), at(?e, ?hit), at(?a, ?x), at(?b, ?y),
+       hasSkill(?a, ?attack), hasSkill(?b, ?attack), skillHasTag(?attack, melee),
+       linked(?x, ?hit), linked(?y, ?hit), \==(?x, ?y)),
+    do(opAttackTogether(?a, ?b, ?e, ?turns)).
+
+attackTwice(?a, ?e) :-
+    if(hasTag(?e, returning(?turns)), >=(?turns, 2), hasSkill(?a, ?attack), skillHasTag(?attack, melee),
+        at(?a, ?side), at(?e, ?hit), linked(?side, ?hit)),
+    do(opAttackTwice(?a, ?e, ?turns)).
+
+reachLocation(?a, ?to) :- if(at(?a, ?from), reachable(?from, ?to, all)), do(opMoveTo(?a, ?from, ?to)).
+reachLocation(?a, ?to) :- if(at(?a, ?from), reachable(?from, ?to, dash), hasSkill(?a, ?s), skillHasTag(?s, dash)),
+    do(opDashTo(?a, ?from, ?to)).
+
+opBreakShield(?a, ?s, ?e, ?patrol, ?end, ?d) :-
+    del(hasTag(?e, shield(?d)), at(?e, ?patrol)), add(at(?e, ?end)).
+opMoveTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opDashTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opDelayReturn(?a, ?from, ?side, ?tag, ?e, ?old, ?turns) :-
+    del(at(?a, ?from), hasTag(?e, returning(?old))), add(at(?a, ?side), hasTag(?e, returning(?turns))).
+opReturn(?e, ?end, ?hit, ?turns) :-
+    del(at(?e, ?end)), add(at(?e, ?hit), hasTag(?e, returning(?turns))).
+opAttackTogether(?a, ?b, ?e, ?turns) :- del(hasTag(?e, returning(?turns))), add(hasTag(?e, dead)).
+opAttackTwice(?a, ?e, ?turns) :- del(hasTag(?e, returning(?turns))), add(hasTag(?e, dead)).
+
+% cur4_04_shield_reforms. The interception point is the last cell before recharge.
+companion(ann). companion(bob). enemy(keeper).
+% The fixed X action occupies its own slot. Removing it tests who needs to hit.
+hasSkill(ann, attackSkill). hasSkill(bob, attackSkill). skillHasTag(attackSkill, melee).
+hasSkill(ann, dashSkill). skillHasTag(dashSkill, dash). skillHasTag(dashSkill, takesAggro).
+hasSkill(bob, teleportSkill). skillHasTag(teleportSkill, teleport).
+skillAppliesTag(teleportSkill, electrified). tagStatus(electrified, stunned, 1).
+hasTag(keeper, shield(4)). home(keeper, pylon). moveCost(west, pylon, 5).
+at(ann, lower). at(bob, entrance). at(keeper, patrol).
+linked(intercept, pylon). linked(lower, west). linked(lane, patrol). moveCost(patrol, west, 2).
+skillHasTag(dashSkill, push(2)).
+reachable(lower, lane, dash). reachable(lane, east, all).
+reachable(entrance, south, all). linked(east, intercept).
+reachable(lower, west, dash). reachable(lower, south, dash).
+reachable(entrance, alcove, all). reachable(entrance, south, teleport).
+linked(alcove, intercept). linked(south, intercept).
+goals(defeat(keeper)).
+funWay(paired, opAttackTogether). funWay(delay, opAttackTwice).
+funIntended(opening, opBreakShield). funExpect(plan_count, equals, 5).

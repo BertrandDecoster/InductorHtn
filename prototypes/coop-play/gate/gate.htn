@@ -1,0 +1,98 @@
+% The lock takes a one-turn charge. Where the caster ends the cast matters.
+everyoneReaches(?exit) :-
+    if(blockedLink(?bank, ?exit, door(?door)), locked(?door),
+       tagOpens(?lock, ?tag, ?door), skillAppliesTag(?skill, ?tag), hasSkill(?caster, ?skill),
+       companion(?caster), companion(?other), \==(?caster, ?other),
+       plateOpens(?far, ?door), at(?far, ?bank), plateOpens(?near, ?door), at(?near, ?yard),
+       blockedLink(?yard, ?bank, hole), object(?crate), at(?crate, ?yard),
+       at(?caster, ?yard), at(?other, ?yard)),
+    do(holdPlate(?caster, ?other, ?crate, ?near, ?yard, ?bank),
+       crossLink(?other, ?yard, ?bank), pressPlate(?other, ?far),
+       useSkillOnTarget(?caster, ?skill, ?lock, ?tag, ?near),
+       unlockDoor(?door, ?near, ?far, ?lock, ?tag),
+       leavePlate(?other, ?far), leavePlate(?caster, ?near), crossLink(?caster, ?yard, ?bank), reachLocation(?other, ?exit), reachLocation(?caster, ?exit)).
+
+% The team can walk the crate two cells or one companion can dash into it twice.
+forceMove(?a, ?b, ?c, ?target) :-
+    if(companion(?a), companion(?b), \==(?a, ?b), at(?c, ?from)),
+    do(opPushTogether(?a, ?b, ?c, ?from, ?target)).
+forceMove(?a, ?b, ?c, ?target) :-
+    if(at(?c, ?from), hasSkill(?b, ?s), skillHasTag(?s, dash), skillHasTag(?s, push(2))),
+    do(opDashInto(?b, ?s, ?c, ?from, toward(?target)), opDashInto(?b, ?s, ?c, toward(?target), ?target)).
+
+opPushTogether(?a, ?b, ?c, ?from, ?to) :- del(at(?c, ?from)), add(at(?c, ?to)).
+opDashInto(?a, ?s, ?c, ?from, ?to) :- del(at(?c, ?from)), add(at(?c, ?to)).
+
+% A placed crate stays on the plate. A consumed crate makes a permanent crossing.
+holdPlate(?a, ?b, ?c, ?p, ?from, ?to) :-
+    if(at(?a, ?from), at(?p, ?from)), do(pressPlate(?a, ?p)).
+holdPlate(?a, ?b, ?c, ?p, ?from, ?to) :-
+    if(at(?c, ?from), at(?p, ?from)), do(forceMove(?a, ?b, ?c, ?p), pressPlateWithCrate(?c, ?p)).
+holdPlate(?a, ?b, ?c, ?p, ?from, ?to) :-
+    if(canFillHole(?c), blockedLink(?from, ?to, hole), at(?c, ?from)),
+    do(forceMove(?a, ?b, ?c, hole), fillHole(?c, ?from, ?to), pressPlate(?a, ?p)).
+pressPlateWithCrate(?c, ?p) :- if(at(?c, ?p)), do(opPushOntoPlate(?c, ?p)).
+fillHole(?c, ?from, ?to) :- if(at(?c, hole), blockedLink(?from, ?to, hole)), do(opFillHole(?c, ?from, ?to)).
+pressPlate(?a, ?p) :- if(at(?p, ?l), at(?a, ?l)), do(opPressPlate(?a, ?p)).
+
+% Group equivalent crossings. Walking suffices once the pit is filled.
+crossLink(?a, ?from, ?to) :-
+    if(at(?a, ?from), linked(?from, ?to), not(blockedLink(?from, ?to, hole))),
+    do(opMoveTo(?a, ?from, ?to)).
+crossLink(?a, ?from, ?to) :-
+    if(at(?a, ?from), blockedLink(?from, ?to, hole), hasSkill(?a, ?s), skillHasTag(?s, dash)),
+    do(opDashTo(?a, ?from, ?to)).
+crossLink(?a, ?from, ?to) :-
+    if(at(?a, ?from), blockedLink(?from, ?to, hole), hasSkill(?a, ?s), skillHasTag(?s, teleport)),
+    do(opTeleportTo(?a, ?from, ?to)).
+
+% The plate is three cells from the lock. A teleport discharges only at its landing.
+useSkillOnTarget(?a, ?s, ?lock, ?tag, ?p) :-
+    if(onPlate(?a, ?p), skillHasTag(?s, range(?r)), moveCost(?p, ?lock, ?d), >=(?r, ?d)),
+    do(opCharge(?a, ?s, ?lock, ?tag)).
+useSkillOnTarget(?a, ?s, ?lock, ?tag, ?p) :-
+    if(onPlate(?c, ?p), object(?c), skillHasTag(?s, teleport), reachable(?p, ?lock, teleport)),
+    do(opCharge(?a, ?s, ?lock, ?tag)).
+unlockDoor(?door, ?near, ?far, ?lock, ?tag) :-
+    if(locked(?door), onPlate(?x, ?near), onPlate(?y, ?far), \==(?x, ?y), hasTag(?lock, ?tag)),
+    do(opUnlock(?door, ?lock, ?tag)).
+leavePlate(?a, ?p) :- if(onPlate(?a, ?p)), do(opLeavePlate(?a, ?p)).
+leavePlate(?a, ?p) :- if(not(onPlate(?a, ?p))), do().
+opLeavePlate(?a, ?p) :- del(onPlate(?a, ?p)), add().
+reachLocation(?a, ?exit) :-
+    if(at(?a, ?bank), blockedLink(?bank, ?exit, door(?d)), not(locked(?d))),
+    do(opMoveTo(?a, ?bank, ?exit)).
+
+opPushOntoPlate(?c, ?p) :- del(), add(onPlate(?c, ?p)).
+opFillHole(?c, ?from, ?to) :- del(at(?c, hole), blockedLink(?from, ?to, hole)), add().
+opPressPlate(?a, ?p) :- del(), add(onPlate(?a, ?p)).
+opMoveTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opDashTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opTeleportTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opCharge(?a, ?s, ?lock, ?tag) :- del(), add(hasTag(?lock, ?tag)).
+opUnlock(?door, ?lock, ?tag) :- del(locked(?door), hasTag(?lock, ?tag)), add().
+
+% Room and kit. Movement inside a bank is resolved on the grid.
+companion(ann). companion(bob). object(crate). canFillHole(crate).
+at(ann, yard). at(bob, yard). at(crate, yard).
+at(west, yard). at(east, bank). linked(yard, bank).
+blockedLink(yard, bank, hole). blockedLink(bank, exit, door(gate)).
+plateOpens(west, gate). plateOpens(east, gate). locked(gate).
+tagOpens(lock, electrified, gate). moveCost(west, lock, 3). reachable(west, lock, teleport).
+skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push(2)). skillHasTag(dashSkill, takesAggro).
+skillHasTag(teleportSkill, teleport). skillHasTag(teleportSkill, range(1)). skillAppliesTag(teleportSkill, electrified).
+skillHasTag(sparkSkill, range(3)). skillAppliesTag(sparkSkill, electrified).
+hasSkill(ann, dashSkill). hasSkill(bob, teleportSkill).
+goals(everyoneReaches(exit)).
+
+funWay(weight, opPushOntoPlate). funWay(bridge, opFillHole).
+funIntended(gate, opUnlock). funExpect(plan_count, atLeast, 1).
+funBlocker(gate). funBlockerGoal(gate, everyoneReaches(exit)).
+funChoiceSpace(kit, 2).
+funChoice(kit, dashSkill). funChoice(kit, teleportSkill). funChoice(kit, sparkSkill).
+funChoiceFact(dashSkill, ann, hasSkill(ann, dashSkill)).
+funChoiceFact(dashSkill, bob, hasSkill(bob, dashSkill)).
+funChoiceFact(teleportSkill, ann, hasSkill(ann, teleportSkill)).
+funChoiceFact(teleportSkill, bob, hasSkill(bob, teleportSkill)).
+funChoiceFact(sparkSkill, ann, hasSkill(ann, sparkSkill)).
+funChoiceFact(sparkSkill, bob, hasSkill(bob, sparkSkill)).

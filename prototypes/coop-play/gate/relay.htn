@@ -1,0 +1,136 @@
+% The Relay. Each companion has a single replaceable skill and a fixed attack.
+defeat(?enemy) :-
+    if(enemy(?enemy), at(?enemy, ?arena), companion(?a), companion(?b), \==(?a, ?b),
+       at(?a, ?yard), at(?b, ?yard), blockedLink(?yard, ?bank, hole), blockedLink(?bank, ?ledge, door(?gate)),
+       blockedLink(?ledge, ?arena, hole), tagOpens(?lock, ?tag, ?gate)),
+    do(unlockDoor(?a, ?b, ?gate, ?lock, ?tag), crossLink(?a, ?b, ?gate, ?yard, ?ledge, ?arena), attack(?a, ?b, ?enemy)).
+
+% Each station keeps its offer. A visit changes only the visitor's slot.
+getSkill(?a, ?s) :- if(hasSkill(?a, ?s)), do(opSkillAlreadyHeld(?a, ?s)).
+getSkill(?a, ?s) :-
+    if(at(?a, ?where), canGetSkillFrom(?station, ?s), at(?station, ?where),
+       hasSkill(?a, ?old), \==(?s, ?old)),
+    do(opLoad(?a, ?station, ?old, ?s)).
+opLoad(?a, ?station, ?old, ?s) :- del(hasSkill(?a, ?old)), add(hasSkill(?a, ?s)).
+opSkillAlreadyHeld(?a, ?s) :- del(), add().
+
+% The far plate can be reached over filled ground or by leaving the crate untouched.
+reachPlate(?a, ?b, ?gate, ?near) :-
+    if(at(?a, ?yard), blockedLink(?yard, ?bank, hole), canFillHole(?c), object(?c),
+       plateOpens(?far, ?gate), at(?far, ?bank), \==(?near, ?far)),
+    do(opFillHole(?a, ?b, ?c, ?yard, ?bank), opMoveTo(?a, ?yard, ?bank)).
+reachPlate(?a, ?b, ?gate, ?near) :-
+    if(at(?a, ?yard), blockedLink(?yard, ?bank, hole), skillHasTag(?s, dash),
+       plateOpens(?far, ?gate), at(?far, ?bank), \==(?near, ?far)),
+    do(getSkill(?a, ?s), opDashToFarPlate(?a, ?yard, ?bank)).
+opDashToFarPlate(?a, ?yard, ?bank) :- del(at(?a, ?yard)), add(at(?a, ?bank)).
+
+% The ranged caster stays on the near plate.
+unlockDoor(?a, ?b, ?gate, ?lock, ?tag) :-
+    if(locked(?gate), moveCost(?plate, ?lock, ?d), plateOpens(?plate, ?gate),
+       skillAppliesTag(?s, ?tag), skillHasTag(?s, range(?r)), >=(?r, ?d)),
+    do(reachPlate(?a, ?b, ?gate, ?plate), getSkill(?b, ?s), standTogether(?a, ?b, ?gate, ?plate),
+       opCharge(?b, ?s, ?lock, ?tag), openGate(?gate, ?lock, ?tag)).
+
+% Discharging away from the plate needs a weight. Both must still clear the pit.
+unlockDoor(?a, ?b, ?gate, ?lock, ?tag) :-
+    if(locked(?gate), object(?c), plateOpens(?plate, ?gate), moveCost(?plate, ?lock, ?d),
+       skillAppliesTag(?s, ?tag), skillHasTag(?s, teleport), skillHasTag(?s, range(?r)), <(?r, ?d),
+       skillHasTag(?move, dash)),
+    do(getSkill(?a, ?move), getSkill(?b, ?s), opPushOntoPlate(?a, ?b, ?c, ?plate),
+       reachOtherPlate(?a, ?plate, ?gate), opCharge(?b, ?s, ?lock, ?tag), openGate(?gate, ?lock, ?tag)).
+
+openGate(?gate, ?lock, ?tag) :-
+    if(locked(?gate), hasTag(?gate, held), hasTag(?lock, ?tag)), do(opUnlock(?gate, ?lock, ?tag)).
+opFillHole(?a, ?b, ?c, ?yard, ?bank) :- del(canFillHole(?c), blockedLink(?yard, ?bank, hole)), add().
+standTogether(?a, ?b, ?gate, ?plate) :-
+    if(plateOpens(?far, ?gate), \==(?far, ?plate), at(?far, ?bank), at(?a, ?bank)),
+    do(opSynchronizeOnPlates(?a, ?b, ?far, ?plate, ?gate)).
+opSynchronizeOnPlates(?a, ?b, ?far, ?plate, ?gate) :- del(), add(hasTag(?gate, held)).
+opPushOntoPlate(?a, ?b, ?c, ?p) :- del(), add(onPlate(?c, ?p)).
+reachOtherPlate(?a, ?plate, ?gate) :-
+    if(plateOpens(?far, ?gate), \==(?far, ?plate), onPlate(?c, ?plate), object(?c),
+       at(?a, ?yard), at(?far, ?bank), blockedLink(?yard, ?bank, hole), hasSkill(?a, ?s), skillHasTag(?s, dash)),
+    do(opDashTo(?a, ?yard, ?bank), opDashToPlate(?a, ?far, ?gate)).
+opDashToPlate(?a, ?far, ?gate) :- del(), add(hasTag(?gate, held)).
+opCharge(?b, ?s, ?lock, ?tag) :- del(), add(hasTag(?lock, ?tag)).
+opUnlock(?gate, ?lock, ?tag) :- del(locked(?gate), hasTag(?lock, ?tag), hasTag(?gate, held)), add().
+everyoneReaches(?a, ?b, ?gate, ?yard, ?ledge) :-
+    if(blockedLink(?bank, ?ledge, door(?gate)), not(locked(?gate)), at(?a, ?bank), at(?b, ?yard)),
+    do(crossPit(?b, ?yard, ?bank), opMoveTo(?a, ?bank, ?ledge), opMoveTo(?b, ?bank, ?ledge)).
+crossPit(?a, ?from, ?to) :-
+    if(at(?a, ?from), not(blockedLink(?from, ?to, hole))), do(opMoveTo(?a, ?from, ?to)).
+crossPit(?a, ?from, ?to) :-
+    if(at(?a, ?from), blockedLink(?from, ?to, hole), hasSkill(?a, ?s), skillHasTag(?s, teleport)),
+    do(opTeleportTo(?a, ?from, ?to)).
+crossPit(?a, ?from, ?to) :-
+    if(at(?a, ?from), blockedLink(?from, ?to, hole), hasSkill(?a, ?old),
+       skillHasTag(?old, range(?r)), >(?r, 1), skillHasTag(?move, dash)),
+    do(getSkill(?a, ?move), opDashTo(?a, ?from, ?to)).
+opMoveTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+
+% Both visitors can copy the same dash. Alternatively a teleport reaches the bridge switch.
+crossLink(?a, ?b, ?gate, ?yard, ?from, ?to) :-
+    if(skillHasTag(?s, dash), reachable(?from, ?to, dash)),
+    do(everyoneReaches(?a, ?b, ?gate, ?yard, ?from), getSkill(?a, ?s), opDashTo(?a, ?from, ?to), getSkill(?b, ?s), opDashTo(?b, ?from, ?to)).
+crossLink(?a, ?b, ?gate, ?yard, ?from, ?to) :-
+    if(skillHasTag(?s, teleport), skillHasTag(?move, dash),
+       plateOpens(?p, ?bridge), reachable(?from, ?p, teleport), linked(?bridge, ?to)),
+    do(getSkill(?b, ?s), everyoneReaches(?a, ?b, ?gate, ?yard, ?from), getSkill(?a, ?move),
+       opTeleportTo(?b, ?from, ?p), pressPlate(?b, ?p, ?bridge),
+       crossBridge(?a, ?from, ?to, ?bridge), opLeavePlate(?b, ?p, ?bridge, ?to)).
+pressPlate(?b, ?p, ?bridge) :- if(at(?b, ?p)), do(opPressPlate(?b, ?bridge)).
+crossBridge(?a, ?from, ?to, ?bridge) :-
+    if(at(?a, ?from), hasTag(?bridge, held)), do(opMoveTo(?a, ?from, ?to)).
+opDashTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opTeleportTo(?a, ?from, ?p) :- del(at(?a, ?from)), add(at(?a, ?p)).
+opPressPlate(?b, ?bridge) :- del(), add(hasTag(?bridge, held)).
+opLeavePlate(?b, ?p, ?bridge, ?to) :- del(at(?b, ?p), hasTag(?bridge, held)), add(at(?b, ?to)).
+
+% Two-heart keeper. Five steps to recharge, four protected. See keeper.htn for positioning.
+breakShield(?a, ?e) :-
+    if(at(?e, ?l), at(?a, ?l), hasSkill(?a, ?s), skillHasTag(?s, dash),
+       hasTag(?e, shield(?n)), home(?e, ?home), reachable(?l, ?west, dash), moveCost(?west, ?home, ?steps)),
+    do(opBreakShield(?a, ?e, ?west, ?n, -(?steps, ?n))).
+attack(?a, ?b, ?e) :-
+    if(at(?e, ?l), at(?a, ?l), at(?b, ?l)),
+    do(breakShield(?a, ?e), strikeTogether(?a, ?b, ?e)).
+strikeTogether(?a, ?b, ?e) :-
+    if(hasTag(?e, returning(?n)), >=(?n, 1), at(?e, ?l), reachable(?l, ?x, dash), reachable(?l, ?y, all), linked(?x, ?hit), linked(?y, ?hit), \==(?x, ?y)),
+    do(opAttackTogether(?a, ?b, ?e, ?n)).
+attack(?a, ?b, ?e) :-
+    if(at(?e, ?l), at(?b, ?l),
+       skillAppliesTag(?s, ?tag), skillHasTag(?s, teleport), tagStatus(?tag, stunned, ?pause)),
+    do(getSkill(?b, ?s), breakShield(?a, ?e), delayReturn(?b, ?s, ?e, ?pause)).
+delayReturn(?b, ?s, ?e, ?pause) :-
+    if(hasTag(?e, returning(?n)), at(?e, ?l), reachable(?l, ?side, teleport), linked(?side, ?hit), home(?e, ?h), linked(?hit, ?h), is(?window, +(?n, ?pause)), >=(?window, 2)),
+    do(opDelayReturn(?b, ?s, ?e, ?n, ?window), opAttackTwice(?b, ?e, ?window)).
+opBreakShield(?a, ?e, ?west, ?n, ?window) :- del(hasTag(?e, shield(?n))), add(hasTag(?e, returning(?window))).
+opDelayReturn(?b, ?s, ?e, ?n, ?window) :- del(hasTag(?e, returning(?n))), add(hasTag(?e, returning(?window))).
+opAttackTogether(?a, ?b, ?e, ?n) :- del(hasTag(?e, returning(?n))), add(hasTag(?e, dead)).
+opAttackTwice(?b, ?e, ?n) :- del(hasTag(?e, returning(?n))), add(hasTag(?e, dead)).
+
+companion(ann). companion(bob). at(ann, yard). at(bob, yard).
+hasSkill(ann, nothing). hasSkill(bob, nothing).
+at(coil, yard). canGetSkillFrom(coil, spark).
+at(pad, yard). canGetSkillFrom(pad, teleport).
+at(runway, yard). canGetSkillFrom(runway, dash).
+at(ledgePad, ledge). canGetSkillFrom(ledgePad, dash).
+at(arenaPad, arena). canGetSkillFrom(arenaPad, teleport).
+skillHasTag(dash, dash). skillHasTag(dash, push(2)). skillHasTag(dash, takesAggro).
+skillHasTag(teleport, teleport). skillHasTag(teleport, range(1)).
+skillAppliesTag(teleport, electrified). skillAppliesTag(spark, electrified).
+skillHasTag(spark, range(3)). tagStatus(electrified, stunned, 1).
+object(crate). canFillHole(crate). locked(gate). blockedLink(yard, bank, hole). blockedLink(bank, ledge, door(gate)). at(east, bank).
+plateOpens(west, gate). plateOpens(east, gate). moveCost(west, lock, 3).
+tagOpens(lock, electrified, gate). blockedLink(ledge, arena, hole).
+reachable(ledge, arena, dash). reachable(ledge, north, teleport).
+plateOpens(north, bridge). linked(bridge, arena).
+enemy(keeper). at(keeper, arena). hasTag(keeper, shield(4)).
+home(keeper, pylon). moveCost(turnaround, pylon, 5).
+reachable(arena, turnaround, dash). reachable(arena, south, dash).
+reachable(arena, alcove, all). reachable(arena, south, teleport).
+linked(south, intercept). linked(alcove, intercept). linked(intercept, pylon).
+goals(defeat(keeper)).
+funWay(reload, opDashToFarPlate). funWay(weight, opPushOntoPlate). funWay(fill, opFillHole).
+funIntended(gate, opUnlock). funIntended(shield, opBreakShield).

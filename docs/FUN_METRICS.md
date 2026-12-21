@@ -130,9 +130,7 @@ in silent, plausible ways if either is got wrong.
 ### A solution's tree is read by its operators
 
 `GetDecompositionTree(i)` returns solution *i*'s tasks, each with the method taken and the methods
-tried before it (`triedMethods`, with the reason each was left). Until the planner fix of
-2026-09 it returned every node created up to solution *i*, and used raw it made every plan look as
-if it used every strategy. The extraction never trusted the tree's extent, and still does not: a
+tried before it (`triedMethods`, with the reason each was left). A
 plan's ground operators must appear as operator nodes in the tree in order; matching them
 **backwards, preferring the highest-numbered node at each step**, selects the occurrence that
 belongs to this solution. The decomposition is the union of those operators' ancestor chains.
@@ -178,9 +176,7 @@ code.
 
 F1–F6 grade the solution space. F7 is different: it checks the level against its author's declared
 intent, fails outright, and carries no composite weight. The family verdicts are warnings. What is
-hard is the gate (section 4a), which reads the same numbers. The literature behind the metrics added on
-2026-09-23 (uniqueness, landmarks, world chains, solution information, F7, `funExpect`) is in
-[`research/fun-cross-reference.md`](research/fun-cross-reference.md).
+hard is the gate (section 4a), which reads the same numbers. See the [design evidence](research/fun-cross-reference.md).
 
 ## 4a. The gate
 
@@ -583,29 +579,6 @@ The `shared_linchpin` pair of tests is the load-bearing one for ablation: the fi
 **passes** observationally (distance 0.86, three classes, distinct operators), the second that it
 **fails** under `--ablate`. If the first ever starts failing, the second stops proving anything.
 
-### The real levels and examples — 2026-11-10
-
-`gate` on each, none of them declaring ways, kits or intent (b, f and g SKIP everywhere):
-
-| ruleset | plans | classes | a | c | d | e | h | gate |
-|---------|------:|--------:|---|---|---|---|---|------|
-| `gamehack_gh4` | 4 | 1 | pass | pass | FAIL (one way) | pass (4) | pass | FAIL |
-| `gamehack_gh7` | 12 | 2 | pass | pass | pass | pass (4) | pass | pass |
-| `gamehack_multipath` | 48 | 2 | pass | pass | pass | pass (4) | pass | pass |
-| `gamehack_mvp` | 1 | 1 | pass | pass | FAIL (one way) | pass (4) | pass | FAIL |
-| `puzzle1` | 1 | 1 | pass | pass | FAIL (one way) | pass (9) | pass | FAIL |
-| `Examples/Combos.htn` | 8 | 3 | pass | pass | pass | pass (4) | pass | pass |
-| `Examples/CombosLevel.htn` | 6 | 2 | pass | pass | pass | pass (4) | pass | pass |
-| `Examples/CrissCross.htn` | 5 | 3 | pass | pass | FAIL | pass (3) | pass | FAIL |
-
-Two of these readings are the fallback fingerprint's, not the level's:
-
-- `Combos` has three classes because the fallback splits `oilAndBurn` by whether the caster holds
-  the fire skill or fetches it. By the owner's rule that is one way.
-- `CrissCross` fails d because its classes are mixes of crossing ways (a dash; a dash plus a
-  crate on the plate), and one mix rests on everything the other does. Declaring the ways
-  (`funWay`) replaces the mixes by the ways themselves.
-
 ## 8. Usage
 
 ```bash
@@ -708,29 +681,11 @@ Two small additions were made outside the package, both additive:
   the test suite. This closes the two standing "TODO: implement intermediate state tracking"
   comments.
 
-## 11. Status
+## 11. Limitations
 
-Implemented: the seven families, the gate (2026-11-10), declared ways, the solo probe, `funExpect`,
-the rating log, the counterfactual harness with tri-state probes and dependency-aware caching,
-encounter feasibility with slots and dominance, the agency metrics, the plan trie, narration, and
-the player-perspective MCP loop. Tests: `python -m pytest tests` (`test_fun_metrics.py`,
-`test_fun_gate.py`, `test_fun_counterfactual.py`, `test_fun_agency.py`, `test_replay_sources.py`,
-`test_narrate.py`) and `mcp-server/tests/test_level_tools.py`.
-
-Two older systems were removed on 2026-11-10, their useful checks moved here: the loadout-sweep
-harness and DAG tool that lived beside the MCP server (the `indhtn_quality` package: dominance, choke points and the both-orders
-sweep are now in F4, causal depth is F3), and `htn_evaluator.py` with the `evaluate` and
-`library-coverage` commands.
-
-Not done, deliberately: the gate is not wired into `certify`; there is no GUI panel. Known gaps:
-the causal graph does not see a deletion that enables a `not(...)` condition (F3 blind spot); the
-planner reports no resolution-step count for `FindAllPlans`, so the budget is wall-clock time and
-tree nodes. Backlog, ranked by evidence × computability in
-`research/fun-cross-reference.md` §5.5: the catch (tempting dead-end prefixes, from method-failure
-tracking), campaign novelty and difficulty steps, noisy-policy leniency, persona spread; also
-telegraphed enemy intent (`intends/3`), a cost model (`funCost/2`) for nondominated approaches
-across time/risk/resources, companion inclinations, and playthrough-derived metrics (observed
-decision breadth, recovery after a mistake) once `.playthroughs/` holds data.
+Run the gate separately from certification. F3 misses deletions that enable
+a negated condition. `FindAllPlans` exposes no resolution-step count, so use
+elapsed time and tree nodes for that budget.
 
 ## 12. Design recommendations
 
