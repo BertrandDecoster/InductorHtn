@@ -11,7 +11,7 @@ AREA = ["location(yard)", "location(cave)", "companion(ann)", "companion(bob)", 
         "enemy(brute)", "at(brute, cave)", "attackTrigger(brute, stomp, melee)", "hasTag(brute, windingUp)"]
 SHIELD = ["location(yard)", "location(hall)", "companion(ann)", "companion(bob)", "at(ann, hall)", "at(bob, hall)",
           "enemy(guard)", "at(guard, hall)", "tagStatus(electrified, stunned, 1)"]
-LANDS = "opAttackLands(brute, stomp)"
+LANDS = "opChangeState(brute, windingUp, recovering)"
 
 
 class WorldTest(HtnTestSuite):
@@ -21,9 +21,9 @@ class WorldTest(HtnTestSuite):
         self.load_component("rules/world")
 
     def test_being_close_sets_off_the_attack(self):
-        self.set_state([f for f in AREA if "windingUp" not in f and f != "at(ann, cave)"] + ["at(ann, yard)"])
+        self.set_state([f for f in AREA if "windingUp" not in f and f != "at(ann, cave)"] + ["at(ann, yard)", "hasTag(brute, waiting)"])
         self.assert_plan_set("triggerAttack(ann, brute, stomp, melee).",
-                             ["opMoveTo(ann, yard, cave), opTriggerAttack(ann, brute, stomp)"])
+                             ["opMoveTo(ann, yard, cave), opChangeState(brute, waiting, windingUp)"])
 
     def test_escape_on_foot(self):
         self.set_state(AREA + ["reachable(cave, yard, all)"])
@@ -54,7 +54,7 @@ class WorldTest(HtnTestSuite):
             self.setup()
             self.set_state(SHIELD + ["hasTag(guard, shielded)", "hasSkill(ann, xSkill)", f"skillHasTag(xSkill, {effect})"])
             self.assert_plan_set("breakShield(ann, guard).",
-                                 ["opStayInLocation(ann), opUseSkill(ann, xSkill, guard), opBreakShield(guard)"])
+                                 ["opStayInLocation(ann), opUseSkill(ann, xSkill, guard), opChangeState(guard, shielded, protected)"])
 
     def test_a_stun_does_not_break_a_shield(self):
         self.set_state(SHIELD + ["hasTag(guard, shielded)", "hasSkill(ann, xSkill)", "skillAppliesTag(xSkill, electrified)"])
@@ -66,15 +66,15 @@ class WorldTest(HtnTestSuite):
         self.assert_no_plan("holdBack(ann, bob, guard).")
         self.assert_no_plan("holdBack(bob, ann, guard).")
 
-    def test_a_pull_delays_on_a_long_way_back_only(self):
+    def test_a_pull_delays_when_home_is_far(self):
         world = SHIELD + ["hasTag(guard, protected)", "hasSkill(ann, xSkill)", "skillHasTag(xSkill, pull)",
                           "hasSkill(bob, ySkill)", "skillHasTag(ySkill, push)"]
-        self.set_state(world)
+        self.set_state(world + ["home(guard, yard)", "moveCost(hall, yard, 2)"])
         self.assert_no_plan("holdBack(ann, bob, guard).")
         self.setup()
-        self.set_state(world + ["longWayBack(guard)"])
+        self.set_state(world + ["home(guard, yard)", "moveCost(hall, yard, 3)"])
         self.assert_plan_set("holdBack(ann, bob, guard).", [
-            "opStayInLocation(bob), opUseSkill(bob, ySkill, guard), opStayInLocation(ann), opUseSkill(ann, xSkill, guard), opProtectionEnds(guard)"])
+            "opStayInLocation(bob), opUseSkill(bob, ySkill, guard), opStayInLocation(ann), opUseSkill(ann, xSkill, guard), opChangeState(guard, protected, exposed)"])
 
 
 def run_tests():

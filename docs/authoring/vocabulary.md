@@ -9,7 +9,7 @@ picks a limited set of skills and decides where and when to use each one.
 | Lifetime | Keywords | What the game resolves |
 |---|---|---|
 | Transient | `dash`, `teleport` | Move the user once. A leap is a dash. Teleport can cross a wall. |
-| Transient | `takesAggro` | Change the enemy's target once. The result persists as `hasAggro`. |
+| Transient | `takesAggro` | Older rulesets only (see Threat). Change the enemy's target once. The result persists as `hasAggro`. |
 | Persistent | `wet`, `oil`, `ice` | Terrain gives an occupant a tag. It lasts two turns after leaving. |
 | Persistent | `burning`, `chilled`, `electrified` | Apply an elemental tag. Resolve immediate reactions on application. |
 | Persistent | `cannotMove`, `cannotAttack`, `cannotCast` | Block the corresponding action while the restriction lasts. |
@@ -96,7 +96,7 @@ blocker. A hole can be dashed over, teleported over, or filled; a door opens whi
 |---|---|---|
 | `hasSkill(?who, ?s)` | an agent holds a skill | `knows`, `skill(wet)` |
 | `skillAppliesTag(?s, ?tag)` | using the skill puts that tag on the target | `canApplyTag` (spell out `hasSkill` + `skillAppliesTag` in each `if()`), `skillApplyEffect` |
-| `skillHasTag(?s, ?property)` | a property of the skill itself: `dash`, `teleport` (it moves its user), `takesAggro` (the enemy it is used on is after its user from now on) | `skillKind` |
+| `skillHasTag(?s, ?property)` | a property of the skill itself: `dash`, `teleport` (it moves its user), `takesAggro` (older rulesets only, see Threat: the enemy it is used on is after its user from now on) | `skillKind` |
 | `canGetSkillFrom(?o, ?s)` | object `?o` grants the skill to a companion who reaches it; it stays for the next one | `canGetSkillAtLocation` |
 | `hasMana(?a, ?m)`, `manaCost(?s, ?cost)` | a skill's resource cost (not used by any ruleset yet) | `effort` |
 
@@ -104,7 +104,7 @@ Skill constants end in `Skill`: `iceBlastSkill`, `fireballSkill`. Skills are nev
 rules (rubric R8). Ask for the required effect, such as `chilled`.
 
 **One skill plus an attack.** A skill applies all its effects in one use.
-A shield bash can dash, push and take aggro together.
+A shield bash can dash, push and stun together.
 
 ## Tags: status of agents and places
 
@@ -168,10 +168,14 @@ teleport) in the turn the skill lands; a walk leaves it next to the place, still
 |---|---|---|
 | `hasAggro(?e, ?target)` | enemy `?e` is after `?target` and follows it | `aggro`, `taunted`, `lured` |
 
-**Aggro is taken once and kept**. An enemy on patrol is after nobody; it
-takes aggro on the first companion it notices, and keeps it. Another companion takes it only with
-a skill that has that effect (`skillHasTag(?s, takesAggro)`). An enemy that cannot reach the
-companion it is after gives up and walks back home.
+**Distance decides aggro, not a skill** (the owner, 2026-12-21). A dash or a hook has no aggro
+effect of its own: it moves units, that changes the distances, and the distances change who an
+enemy is after. Do not give a new skill `takesAggro`. In stage 5 an enemy goes after the closest
+companion, and keeps the one it has when both are as close.
+
+Older rulesets and stages 1 to 4 keep the earlier rule: aggro goes to the first companion
+noticed, and only a skill with `takesAggro` moves it. An enemy that cannot reach the companion it
+is after gives up and walks back home.
 
 ## Doors
 
@@ -276,19 +280,20 @@ Facts about the enemy's state machine. They are level data; the strategies in
 | `escapeAttack(?a, ?attack)` | `?a` is out of the attack's area when it lands |
 | `attackWhile(?a, ?e, ?state)` | `?a` hits `?e` while it is in that state |
 
-## Proposed names · enemy states (2026-12-21)
+## Enemy states: the words the chains needed
 
-Written for `components/rules`. The owner approved the words of the section above; these are
-the extra ones the chains needed. Rename or refuse any of them.
+**The owner's test (2026-12-21): an extra word is good if it is used in multiple contexts.** A
+word that serves one enemy, one room or one line is written with existing words instead. Seven were
+cut that way: `longWayBack` (now `home` and `moveCost`), `landsAs`, and five operators, one for
+each change of state (now `opChangeState`).
 
-| Fact | Meaning | Why no existing word |
-|---|---|---|
-| `longWayBack(?e)` | after its shield breaks, the enemy is far from where it returns, so a pull delays it too | `moveCost` is a number, this is a yes or no |
-| `landsAs(?tag, ?e, ?result)` | a rule: what the tag becomes where `?e` stands (`chilled` in water: `stunned`) | |
-| `stuns(?s, ?e)`, `delays(?s, ?e)` | rules: the skill stuns `?e` where it stands; it makes `?e` late (a push or a stun; a pull too on a long way back) | |
+| Fact | Meaning |
+|---|---|
+| `stuns(?s, ?e)`, `delays(?s, ?e)` | rules: the skill stuns `?e` where it stands; it makes `?e` late (a push or a stun; a pull too when `home` is more than 2 steps away) |
 
 | State | Meaning |
 |---|---|
+| `waiting` | its attack is neither announced nor just landed |
 | `shielded`, `protected`, `exposed` | the shield is whole; it broke and nothing hurts the enemy for some turns; that protection is over and the shield is not back |
 
 | Verb | What it achieves |
@@ -303,10 +308,9 @@ the extra ones the chains needed. Rename or refuse any of them.
 
 | Operator | Effect |
 |---|---|
-| `opTriggerAttack(?a, ?e, ?attack)`, `opAttackLands(?e, ?attack)`, `opRecover(?e)` | `windingUp`; then `recovering`; then neither |
+| `opChangeState(?e, ?old, ?new)` | `?e` leaves one state for the next, whatever the state machine |
 | `opAttack(?a, ?e)` | no state change; the engine plays the attack |
 | `opPull(?a, ?x, ?from, ?to)` | `?a` pulls an agent, and stays where it is |
-| `opBreakShield(?e)`, `opProtectionEnds(?e)` | `shielded` becomes `protected`; `protected` becomes `exposed` |
 
 ## Proposed names
 

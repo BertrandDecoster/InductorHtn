@@ -18,15 +18,15 @@ gate or a team exit. Check the actual objective after executing a plan.
 | Movement | A vacated cell is available. Walkers cannot swap. A contested landing goes to teleport, then dash, then walk. Within one type the shorter move wins. Equal ties back off. |
 | Dash and teleport | Dash passes allies. Teleport chooses the furthest legal cell in range. A failed teleport spends the use. Check pits and occupied landings. |
 | Attack | Melee targets the adjacent cell for one heart. Walking pushes a crate. Attacking can break it. A heavy crate needs two aligned walkers pushing together. |
-| Skill | Apply all its effects together. A dash may push and take aggro. A teleport may stun a neighbor and light a lock. |
+| Skill | Apply all its effects together. A dash may push and stun. A teleport may stun a neighbor and light a lock. |
 | Stun | Movement, attacks and skills pause. Tags and protection count down. A keeper that reaches its pylon recovers its hearts and shield. |
 | Watcher | Broad view covers the four cardinal directions. Seeing a companion fixes a guarded direction. A hit from another side turns the guard toward the attacker when aligned. |
 | Gates | Check whether a gate latches or requires continued pressure. A body can hold a plate. Locks must be lit together when the gate requires all of them. |
 
 ## Check the level data
 
-- **Pursuit.** A patrol that keeps its first target can be redirected by a
-  skill that takes aggro. Check its leash and return path. A rooted body blocks passage.
+- **Pursuit.** Distance decides who an enemy is after. A skill turns it only by moving
+  someone. (Stages 1 to 4 have a skill that takes aggro.) Check its leash and return path. A rooted body blocks passage.
 - **Location combos.** A pool's tag persists for two turns after leaving.
   A combo reaches occupants and adjacent carriers of that tag. A vulnerability
   requiring the location still needs the target there. Include friendly fire.

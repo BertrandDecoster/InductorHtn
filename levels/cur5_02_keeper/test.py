@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "src", "Python"))
 from htn_test_framework import HtnTestSuite  # noqa: E402
 from indhtnpy import findAllPlansResultToPrologStringList  # noqa: E402
 
-GOAL = "defeat(keeper)."
+GOAL = "defeatEveryone."
 POOL = ("dash", "teleport", "spark", "hook", "frost")
 WINS = {frozenset(p.split("+")) for p in (
     "dash+teleport", "dash+spark", "dash+frost", "teleport+spark", "spark+hook", "spark+frost", "hook+frost")}
@@ -35,8 +35,6 @@ EFFECTS = [
     ("skillAppliesTag(sparkSkill, electrified)", "spark+frost", True),
     ("skillHasTag(hookSkill, pull)", "spark+hook", False),
     ("skillHasTag(hookSkill, pull)", "hook+frost", False),
-    ("skillHasTag(hookSkill, takesAggro)", "hook+frost", True),
-    ("skillHasTag(hookSkill, takesAggro)", "spark+hook", True),
     ("skillAppliesTag(frostSkill, cannotMove)", "dash+frost", False),
     ("skillAppliesTag(frostSkill, cannotMove)", "spark+frost", False),
     ("skillAppliesTag(frostSkill, cannotMove)", "hook+frost", False),
@@ -44,8 +42,6 @@ EFFECTS = [
     ("skillAppliesTag(frostSkill, chilled)", "spark+frost", True),
     ("skillHasTag(dashSkill, dash)", "dash+teleport", True),
     ("skillHasTag(dashSkill, dash)", "dash+frost", True),
-    ("skillHasTag(dashSkill, takesAggro)", "dash+teleport", True),
-    ("skillHasTag(dashSkill, takesAggro)", "dash+spark", True),
 ]
 
 

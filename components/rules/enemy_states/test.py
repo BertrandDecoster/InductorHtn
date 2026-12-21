@@ -10,7 +10,7 @@ from htn_test_framework import HtnTestSuite  # noqa: E402
 # Another enemy with the same state facts, in another place: the strategies are not the ogre's or the keeper's
 WORLD = ["location(camp)", "location(cave)", "linked(camp, cave)", "linked(cave, camp)", "reachable(cave, camp, all)",
          "companion(ann)", "companion(bob)", "at(ann, camp)", "at(bob, camp)", "enemy(brute)", "at(brute, cave)"]
-BAIT = ["attackTrigger(brute, stomp, melee)", "hurtWhen(brute, recovering)"]
+BAIT = ["hasTag(brute, waiting)", "attackTrigger(brute, stomp, melee)", "hurtWhen(brute, recovering)"]
 ROPE = ["hasSkill(bob, ropeSkill)", "skillHasTag(ropeSkill, pull)"]
 
 
@@ -23,8 +23,8 @@ class EnemyStatesTest(HtnTestSuite):
     def test_bait_and_pull_out(self):
         self.set_state(WORLD + BAIT + ROPE)
         self.assert_plan_set("defeat(brute).", [
-            f"opMoveTo({a}, camp, cave), opTriggerAttack({a}, brute, stomp), opMoveTo({a}, cave, camp), "
-            "opAttackLands(brute, stomp), opUseSkill(bob, ropeSkill, brute), opPull(bob, brute, cave, camp), "
+            f"opMoveTo({a}, camp, cave), opChangeState(brute, waiting, windingUp), opMoveTo({a}, cave, camp), "
+            "opChangeState(brute, windingUp, recovering), opUseSkill(bob, ropeSkill, brute), opPull(bob, brute, cave, camp), "
             f"opStayInLocation({a}), opAttack({a}, brute), opStayInLocation({b}), opAttack({b}, brute), opApplyTag(dead, brute)"
             for a, b in (("ann", "bob"), ("bob", "ann"))])
 
@@ -33,15 +33,15 @@ class EnemyStatesTest(HtnTestSuite):
         self.assert_no_plan("defeat(brute).")
 
     def test_bait_needs_an_enemy_hurt_while_it_recovers(self):
-        self.set_state(WORLD + BAIT[:1] + ROPE)
+        self.set_state(WORLD + BAIT[:2] + ROPE)
         self.assert_no_plan("defeat(brute).")
 
     def test_open_shield(self):
         self.set_state(WORLD + ROPE + ["hurtWhen(brute, exposed)", "hasTag(brute, shielded)",
                                        "hasSkill(ann, coldSkill)", "skillAppliesTag(coldSkill, cannotMove)"])
         self.assert_plan_set("defeat(brute).", [
-            "opMoveTo(bob, camp, cave), opUseSkill(bob, ropeSkill, brute), opBreakShield(brute), opMoveTo(ann, camp, cave), "
-            "opUseSkill(ann, coldSkill, brute), opApplyTag(cannotMove, brute), opProtectionEnds(brute), opStayInLocation(bob), opAttack(bob, brute), "
+            "opMoveTo(bob, camp, cave), opUseSkill(bob, ropeSkill, brute), opChangeState(brute, shielded, protected), opMoveTo(ann, camp, cave), "
+            "opUseSkill(ann, coldSkill, brute), opApplyTag(cannotMove, brute), opChangeState(brute, protected, exposed), opStayInLocation(bob), opAttack(bob, brute), "
             "opStayInLocation(ann), opAttack(ann, brute), opApplyTag(dead, brute)"])
 
 

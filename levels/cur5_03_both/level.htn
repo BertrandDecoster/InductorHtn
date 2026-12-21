@@ -5,12 +5,12 @@
 location(yard).
 location(alcove).
 location(round).
+location(pylon).
 linked(yard, alcove). linked(alcove, yard).
 linked(yard, round). linked(round, yard).
 linked(alcove, round). linked(round, alcove).
 reachable(alcove, yard, all).
 locationCanApplyTag(alcove, wet).
-locationCombo(wet, electrified, electrified).
 locationCombo(wet, chilled, stunned).
 
 % === Companions ===
@@ -25,20 +25,22 @@ at(ogre, alcove).
 attackTrigger(ogre, slam, melee).
 skillHasTag(slam, push).
 hurtWhen(ogre, recovering).
+hasTag(ogre, waiting).
 hasTag(ogre, wet).
 
 % === The keeper's states ===
 enemy(keeper).
 at(keeper, round).
+home(keeper, pylon).
+moveCost(round, pylon, 3).
 hasTag(keeper, shielded).
 hurtWhen(keeper, exposed).
-longWayBack(keeper).
 
 % === The pool of skills: each companion has one ===
-skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push). skillHasTag(dashSkill, takesAggro).
+skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push).
 skillHasTag(teleportSkill, teleport). skillAppliesTag(teleportSkill, electrified).
 skillAppliesTag(sparkSkill, electrified). skillHasTag(sparkSkill, push).
-skillHasTag(hookSkill, pull). skillHasTag(hookSkill, takesAggro).
+skillHasTag(hookSkill, pull).
 skillAppliesTag(frostSkill, chilled). skillAppliesTag(frostSkill, cannotMove).
 tagStatus(electrified, stunned, 1).
 

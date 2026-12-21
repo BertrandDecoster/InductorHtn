@@ -31,6 +31,8 @@ They are the same in the three rooms.
 - An attack is announced on a locked cell, lands, then its owner recovers.
 - A stun pauses what an enemy does, not its timers. It lengthens a recovery, and it makes
   an enemy late.
+- An enemy goes after the closest companion. No skill takes its aggro: a dash or a hook turns it
+  only by moving someone.
 - Any push or pull breaks a shield. An enemy's attack counts.
 - A slam hits everyone, the other enemy included.
 - In water, a shock or a chill stuns everyone there for 1 turn.
@@ -41,10 +43,10 @@ Every skill does all its effects in one use, then waits 3 turns.
 
 | Skill | Effects |
 |---|---|
-| Dash | move 3, over holes · push 2 · take aggro |
+| Dash | move 3, over holes · push 2 |
 | Teleport | move 2, through walls · electrify the 4 cells around the landing |
 | Spark | at range 3: electrify a cross · push it outward 1 |
-| Hook | at range 3: pull 1 · take aggro |
+| Hook | at range 3: pull 1 |
 | Frost | at range 2: chill · `cannotMove` for 2 turns |
 
 ## 4. Effect × rule
@@ -57,7 +59,6 @@ Every skill does all its effects in one use, then waits 3 turns.
 | pull | out of its alcove, room for two | breaks it | takes it back, on a long way only | |
 | chill | in water, 1 more turn | | | stuns everyone in it |
 | `cannotMove` | | | stops it | |
-| take aggro | | | | |
 
 ## 5. The strategies found
 
@@ -100,12 +101,11 @@ it saw every position that can be reached, so the kit cannot win.
 
 | | Room 1 | Room 2 | Room 3 |
 |---|---|---|---|
-| A – above | closed, both orders | closed, both orders | **not proven**: none found in 22 to 34 turns, keeping the best 2500 to 12000 positions of each turn |
-| One companion alone, each skill | closed, no win | closed for the five skills; attack only: none in 80 turns | none found in 67 to 100 turns, two of the searches cut short |
+| A – above | closed, both orders | closed, both orders | **not proven**: none found in 33 to 36 turns, both orders, keeping the best 3000 positions of each turn |
+| One companion alone, each skill | closed, no win | closed for the five skills; attack only: none in 80 turns | none found in 61 to 100 turns, three of the searches cut short |
 
 **Effects that decide nothing.** Removing one effect at a time in rooms 1 and 2, these lost
-no win: the aggro of Dash, the aggro of Hook, and the length of Dash (1 cell does as well
-as 3). Frost's chill only counts in room 3: without it, no win was found for Teleport +
+no win: the length of Dash (1 cell does as well as 3). Frost's chill only counts in room 3: without it, no win was found for Teleport +
 Frost. The others each lose at least one kit a win.
 
 **Left out:** an ogre with a free cell on each side can be beaten by almost any kit, so the
@@ -114,6 +114,7 @@ ogre always stands where one cell touches it.
 ## 8. Blind playtests
 
 One agent a room, playing the real game with only the text on screen. A check, not a rating.
+They played **before** the aggro of Dash and Hook was removed; the kit table was measured again after.
 
 | Room | Won | Kit | How |
 |---|---|---|---|

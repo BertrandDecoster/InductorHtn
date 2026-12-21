@@ -61,7 +61,7 @@ class Cur5BothTest(HtnTestSuite):
         """Neither skill moves anything: the slam breaks the shield, and the chill stuns in the water."""
         plans = self._plans("teleport", "frost")
         for p in plans:
-            assert p.index("opAttackLands(ogre, slam)") < p.index("opBreakShield(keeper)"), p
+            assert p.index("opChangeState(ogre, windingUp, recovering)") < p.index("opChangeState(keeper, shielded, protected)"), p
         assert not self._plans("teleport", "frost", ["skillHasTag(slam, push)"])
         assert not self._plans("teleport", "frost", ["locationCanApplyTag(alcove, wet)"])
 

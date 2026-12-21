@@ -19,12 +19,13 @@ at(ogre, alcove).
 attackTrigger(ogre, slam, melee).
 skillHasTag(slam, push).
 hurtWhen(ogre, recovering).
+hasTag(ogre, waiting).
 
 % === The pool of skills: each companion has one ===
-skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push). skillHasTag(dashSkill, takesAggro).
+skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push).
 skillHasTag(teleportSkill, teleport). skillAppliesTag(teleportSkill, electrified).
 skillAppliesTag(sparkSkill, electrified). skillHasTag(sparkSkill, push).
-skillHasTag(hookSkill, pull). skillHasTag(hookSkill, takesAggro).
+skillHasTag(hookSkill, pull).
 skillAppliesTag(frostSkill, chilled). skillAppliesTag(frostSkill, cannotMove).
 tagStatus(electrified, stunned, 1).
 
@@ -47,4 +48,4 @@ funWin(hasTag(ogre, dead)).
 funBlocker(ogre).
 funBlockerGoal(ogre, defeat(ogre)).
 
-goals(defeat(ogre)).
+goals(defeatEveryone).

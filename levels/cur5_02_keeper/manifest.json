@@ -16,7 +16,7 @@
     "linter": true,
     "tests_pass": true,
     "design_match": true,
-    "last_checked": "2026-12-21T22:20:37.491276"
+    "last_checked": "2026-12-21T22:34:53.862155"
   },
   "provides": [
     "at/2",
@@ -31,9 +31,11 @@
     "funWin/1",
     "hasSkill/2",
     "hasTag/2",
+    "home/2",
     "hurtWhen/2",
     "linked/2",
     "location/1",
+    "moveCost/3",
     "skillAppliesTag/2",
     "skillHasTag/2",
     "tagStatus/3"

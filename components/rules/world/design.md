@@ -20,6 +20,8 @@ effects (`skillHasTag`, `skillAppliesTag`).
 ## Properties
 
 - A stun does not break a shield. One delay does not hold an enemy back.
-- A pull delays an enemy only on a long way back.
+- A pull delays an enemy only when its `home` is more than 2 steps away.
+- No skill takes aggro: distance decides who an enemy is after, and skills move units.
+- `opChangeState` is the one operator for every change of an enemy's state.
 - Dash, teleport and the partner's pull are used in `escapeAttack` only when walking is too slow.
   The game's three rooms always leave the time to walk; the other ways are tested here only.

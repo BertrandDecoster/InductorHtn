@@ -14,7 +14,7 @@
     "linter": true,
     "tests_pass": true,
     "design_match": true,
-    "last_checked": "2026-12-21T22:20:26.304167"
+    "last_checked": "2026-12-21T22:35:51.092425"
   },
   "provides": [
     "attackWhile/3",
@@ -23,17 +23,12 @@
     "delays/2",
     "escapeAttack/2",
     "holdBack/3",
-    "landsAs/3",
     "leapTo/3",
     "opAttack/2",
-    "opAttackLands/2",
-    "opBreakShield/1",
+    "opChangeState/3",
     "opDashTo/3",
-    "opProtectionEnds/1",
     "opPull/4",
-    "opRecover/1",
     "opTeleportTo/3",
-    "opTriggerAttack/3",
     "pullOut/2",
     "signature/2",
     "stunTarget/2",

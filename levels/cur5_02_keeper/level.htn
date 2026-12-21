@@ -4,6 +4,7 @@
 % === Map ===
 location(yard).
 location(round).
+location(pylon).
 linked(yard, round). linked(round, yard).
 
 % === Companions ===
@@ -15,14 +16,16 @@ at(bob, yard).
 % === The keeper's states ===
 enemy(keeper).
 at(keeper, round).
+home(keeper, pylon).
+moveCost(round, pylon, 2).
 hasTag(keeper, shielded).
 hurtWhen(keeper, exposed).
 
 % === The pool of skills: each companion has one ===
-skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push). skillHasTag(dashSkill, takesAggro).
+skillHasTag(dashSkill, dash). skillHasTag(dashSkill, push).
 skillHasTag(teleportSkill, teleport). skillAppliesTag(teleportSkill, electrified).
 skillAppliesTag(sparkSkill, electrified). skillHasTag(sparkSkill, push).
-skillHasTag(hookSkill, pull). skillHasTag(hookSkill, takesAggro).
+skillHasTag(hookSkill, pull).
 skillAppliesTag(frostSkill, chilled). skillAppliesTag(frostSkill, cannotMove).
 tagStatus(electrified, stunned, 1).
 
@@ -45,4 +48,4 @@ funWin(hasTag(keeper, dead)).
 funBlocker(keeper).
 funBlockerGoal(keeper, defeat(keeper)).
 
-goals(defeat(keeper)).
+goals(defeatEveryone).

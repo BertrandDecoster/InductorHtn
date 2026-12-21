@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "src", "Python"))
 from htn_test_framework import HtnTestSuite  # noqa: E402
 from indhtnpy import findAllPlansResultToPrologStringList  # noqa: E402
 
-GOAL = "defeat(ogre)."
+GOAL = "defeatEveryone."
 POOL = ("dash", "teleport", "spark", "hook", "frost")
 WINS = {frozenset(p.split("+")) for p in (
     "dash+hook", "teleport+hook", "spark+hook", "hook+frost", "teleport+spark")}
@@ -27,10 +27,6 @@ EFFECTS = [
     ("skillHasTag(sparkSkill, push)", "teleport+spark", True),
     ("skillHasTag(hookSkill, pull)", "hook+dash", False),
     ("skillHasTag(hookSkill, pull)", "hook+frost", False),
-    ("skillHasTag(hookSkill, takesAggro)", "hook+dash", True),
-    ("skillHasTag(hookSkill, takesAggro)", "hook+teleport", True),
-    ("skillHasTag(hookSkill, takesAggro)", "hook+spark", True),
-    ("skillHasTag(hookSkill, takesAggro)", "hook+frost", True),
     ("skillHasTag(dashSkill, dash)", "hook+dash", True),
     ("skillHasTag(dashSkill, push)", "hook+dash", True),
     ("skillHasTag(teleportSkill, teleport)", "hook+teleport", True),
