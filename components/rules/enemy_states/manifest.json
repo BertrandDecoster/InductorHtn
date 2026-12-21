@@ -1,0 +1,39 @@
+{
+  "name": "enemy_states",
+  "version": "0.1.0",
+  "layer": "strategy",
+  "description": "Strategies bound to the facts of an enemy's states: bait and openShield",
+  "dependencies": [
+    "primitives/locomotion",
+    "primitives/tags",
+    "primitives/aggro",
+    "primitives/skills",
+    "rules/world"
+  ],
+  "certified": true,
+  "certification": {
+    "linter": true,
+    "tests_pass": true,
+    "design_match": true,
+    "last_checked": "2026-12-21T22:20:26.755190"
+  },
+  "provides": [
+    "bait/1",
+    "defeat/1",
+    "defeatEveryone/0",
+    "keepOpen/3",
+    "openShield/1",
+    "signature/2"
+  ],
+  "requires": [
+    "attackWhile/3",
+    "breakShield/2",
+    "escapeAttack/2",
+    "holdBack/3",
+    "landTag/2",
+    "leapTo/3",
+    "pullOut/2",
+    "stunTarget/2",
+    "triggerAttack/4"
+  ]
+}

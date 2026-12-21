@@ -97,10 +97,10 @@ defeat(?t) :- if(enemy(?t), status(?t, alive)), do(opHit(?t)).
 def test_a_word_the_vocabulary_lacks():
     source = """
 companion(hero).
-defeat(?t) :- if(enemy(?t), exposed(?t), blockedLink(?a, ?b, door(?d))), do(opHit(?t)).
+defeat(?t) :- if(enemy(?t), unguarded(?t), blockedLink(?a, ?b, door(?d))), do(opHit(?t)).
 """
     messages = [m for code, m in _style(source) if code == "STY008"]
-    assert len(messages) == 1 and "'exposed'" in messages[0]      # door(?d) is data inside a fact
+    assert len(messages) == 1 and "'unguarded'" in messages[0]      # door(?d) is data inside a fact
 
 
 def test_skills_and_the_player_are_never_named_in_a_rule():

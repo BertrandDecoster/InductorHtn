@@ -276,6 +276,38 @@ Facts about the enemy's state machine. They are level data; the strategies in
 | `escapeAttack(?a, ?attack)` | `?a` is out of the attack's area when it lands |
 | `attackWhile(?a, ?e, ?state)` | `?a` hits `?e` while it is in that state |
 
+## Proposed names · enemy states (2026-12-21)
+
+Written for `components/rules`. The owner approved the words of the section above; these are
+the extra ones the chains needed. Rename or refuse any of them.
+
+| Fact | Meaning | Why no existing word |
+|---|---|---|
+| `longWayBack(?e)` | after its shield breaks, the enemy is far from where it returns, so a pull delays it too | `moveCost` is a number, this is a yes or no |
+| `landsAs(?tag, ?e, ?result)` | a rule: what the tag becomes where `?e` stands (`chilled` in water: `stunned`) | |
+| `stuns(?s, ?e)`, `delays(?s, ?e)` | rules: the skill stuns `?e` where it stands; it makes `?e` late (a push or a stun; a pull too on a long way back) | |
+
+| State | Meaning |
+|---|---|
+| `shielded`, `protected`, `exposed` | the shield is whole; it broke and nothing hurts the enemy for some turns; that protection is over and the shield is not back |
+
+| Verb | What it achieves |
+|---|---|
+| `defeatEveryone` | goal: every enemy is `dead`, in any order |
+| `openShield(?e)` | strategy: the shield is broken, and `?e` is held back until its protection ends |
+| `keepOpen(?a, ?b, ?e)` | the recovery is long enough: both stun it, or it is pulled out and both hit |
+| `breakShield(?a, ?e)` | the shield is broken: by a push, by a pull, or by another enemy's attack |
+| `holdBack(?a, ?b, ?e)` | `?e` is still on its way when its protection ends: `?b` delays it, then the breaker `?a` can again |
+| `delay(?a, ?e)` | `?e` loses time on its way, by `?a`'s skill |
+| `leapTo(?a, ?l, ?means)`, `pullOut(?a, ?e)`, `stunTarget(?a, ?e)` | `?a` is at `?l` in one turn; `?e` is pulled to where `?a` stands; `?e` is stunned for a turn |
+
+| Operator | Effect |
+|---|---|
+| `opTriggerAttack(?a, ?e, ?attack)`, `opAttackLands(?e, ?attack)`, `opRecover(?e)` | `windingUp`; then `recovering`; then neither |
+| `opAttack(?a, ?e)` | no state change; the engine plays the attack |
+| `opPull(?a, ?x, ?from, ?to)` | `?a` pulls an agent, and stays where it is |
+| `opBreakShield(?e)`, `opProtectionEnds(?e)` | `shielded` becomes `protected`; `protected` becomes `exposed` |
+
 ## Proposed names
 
 The linter recognizes these spellings. Confirm them before extending their use.

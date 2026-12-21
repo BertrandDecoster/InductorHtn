@@ -1,0 +1,103 @@
+% world - Primitive: what companions and enemies do to each other, one method for each way the world allows.
+% Depends on: locomotion (goToSameLocation), skills (applyTag, opUseSkill).
+% No enemy, skill or level is named here. Skills are found by their effects.
+
+% === Signatures (for the TYP001 linter) ===
+signature(triggerAttack, [agent, agent, attack, range]).
+signature(escapeAttack, [agent, attack]).
+signature(attackWhile, [agent, agent, state]).
+signature(leapTo, [agent, location, means]).
+signature(pullOut, [agent, agent]).
+signature(stunTarget, [agent, agent]).
+signature(breakShield, [agent, agent]).
+signature(holdBack, [agent, agent, agent]).
+signature(opTriggerAttack, [agent, agent, attack]).
+signature(opAttackLands, [agent, attack]).
+signature(opRecover, [agent]).
+signature(opAttack, [agent, agent]).
+signature(opPull, [agent, agent, location, location]).
+signature(opDashTo, [agent, location, location]).
+signature(opTeleportTo, [agent, location, location]).
+signature(delay, [agent, agent]).
+signature(opBreakShield, [agent]).
+signature(opProtectionEnds, [agent]).
+
+% === The heavy attack ===
+% ?e winds up on ?a: ?a stands next to it.
+triggerAttack(?a, ?e, ?attack, melee) :- if(not(hasTag(?e, windingUp)), not(hasTag(?e, recovering))),
+    do(goToSameLocation(?a, ?e), opTriggerAttack(?a, ?e, ?attack)).
+
+% ?a is out of the area when the attack lands: on foot when the wind-up leaves the time.
+escapeAttack(?a, ?attack) :- if(attackTrigger(?e, ?attack, melee), hasTag(?e, windingUp), at(?a, ?from), reachable(?from, ?to, all)),
+    do(goToLocation(?a, ?to), opAttackLands(?e, ?attack)).
+% Too fast to walk out: with a dash.
+escapeAttack(?a, ?attack) :- if(attackTrigger(?e, ?attack, melee), hasTag(?e, windingUp), at(?a, ?from), reachable(?from, ?to, dash)),
+    do(leapTo(?a, ?to, dash), opAttackLands(?e, ?attack)).
+% With a teleport.
+escapeAttack(?a, ?attack) :- if(attackTrigger(?e, ?attack, melee), hasTag(?e, windingUp), at(?a, ?from), reachable(?from, ?to, teleport)),
+    do(leapTo(?a, ?to, teleport), opAttackLands(?e, ?attack)).
+% Pulled out by the partner, who waits there.
+escapeAttack(?a, ?attack) :- if(attackTrigger(?e, ?attack, melee), hasTag(?e, windingUp), at(?a, ?from), not(reachable(?from, ?any, all)),
+        companion(?partner), \==(?partner, ?a), hasSkill(?partner, ?s), skillHasTag(?s, pull), at(?partner, ?to), \==(?to, ?from)),
+    do(opUseSkill(?partner, ?s, ?a), opPull(?partner, ?a, ?from, ?to), opAttackLands(?e, ?attack)).
+
+% ?a hits ?e while it is in that state.
+attackWhile(?a, ?e, ?state) :- if(hasTag(?e, ?state)), do(goToSameLocation(?a, ?e), opAttack(?a, ?e)).
+
+% === Leap, stun, pull ===
+% ?a is at ?l in one turn, by that means: a dash or a teleport.
+leapTo(?a, ?l, dash) :- if(hasSkill(?a, ?s), skillHasTag(?s, dash), at(?a, ?from), \==(?from, ?l)), do(opDashTo(?a, ?from, ?l)).
+leapTo(?a, ?l, teleport) :- if(hasSkill(?a, ?s), skillHasTag(?s, teleport), at(?a, ?from), \==(?from, ?l)), do(opTeleportTo(?a, ?from, ?l)).
+
+% ?a's skill stuns ?e where it stands: it does nothing for a turn, and its timers wait for nobody.
+stunTarget(?a, ?e) :- if(hasSkill(?a, ?s), stuns(?s, ?e)), do(opUseSkill(?a, ?s, ?e)).
+
+% ?e is out of its place, where ?puller stands.
+pullOut(?puller, ?e) :- if(at(?e, ?from), at(?puller, ?to), linked(?from, ?to), hasSkill(?puller, ?s), skillHasTag(?s, pull)),
+    do(opUseSkill(?puller, ?s, ?e), opPull(?puller, ?e, ?from, ?to)).
+
+% === The shield ===
+% Any push or pull breaks it: ?a's skill pushes.
+breakShield(?a, ?e) :- if(hasTag(?e, shielded), hasSkill(?a, ?s), skillHasTag(?s, push)),
+    do(goToSameLocation(?a, ?e), opUseSkill(?a, ?s, ?e), opBreakShield(?e)).
+% ?a's skill pulls.
+breakShield(?a, ?e) :- if(hasTag(?e, shielded), hasSkill(?a, ?s), skillHasTag(?s, pull)),
+    do(goToSameLocation(?a, ?e), opUseSkill(?a, ?s, ?e), opBreakShield(?e)).
+% Another enemy's attack pushes: ?a sets it off when ?e is next to it, and gets out.
+breakShield(?a, ?e) :- if(hasTag(?e, shielded), at(?e, ?l), attackTrigger(?other, ?attack, ?range), skillHasTag(?attack, push),
+        \==(?other, ?e), not(hasTag(?other, dead)), at(?other, ?place), linked(?place, ?l)),
+    do(triggerAttack(?a, ?other, ?attack, ?range), escapeAttack(?a, ?attack), opBreakShield(?e), opRecover(?other)).
+
+% ?e is late: its protection ends before it is back where its shield returns. ?b covers the time until
+% the breaker ?a can use its skill again. ?b makes it unable to move.
+holdBack(?a, ?b, ?e) :- if(hasTag(?e, protected)), do(applyTag(?b, cannotMove, ?e), opProtectionEnds(?e)).
+% ?b stuns it and pushes it back at once.
+holdBack(?a, ?b, ?e) :- if(hasTag(?e, protected), hasSkill(?b, ?s), skillHasTag(?s, push), stuns(?s, ?e)), do(delay(?b, ?e), opProtectionEnds(?e)).
+% ?b delays it once, then ?a does.
+holdBack(?a, ?b, ?e) :- if(hasTag(?e, protected)), do(delay(?b, ?e), delay(?a, ?e), opProtectionEnds(?e)).
+
+% ?a's skill makes ?e lose time on its way.
+delay(?a, ?e) :- if(hasSkill(?a, ?s), delays(?s, ?e)), do(goToSameLocation(?a, ?e), opUseSkill(?a, ?s, ?e)).
+
+% === What a skill's tag does where its target stands ===
+% With the tag of the place, the combo's result; else the tag itself.
+landsAs(?tag, ?e, ?result) :- at(?e, ?l), locationCanApplyTag(?l, ?base), locationCombo(?base, ?tag, ?result).
+landsAs(?tag, ?e, ?tag) :- at(?e, ?l), not(locationCanApplyTag(?l, ?base), locationCombo(?base, ?tag, ?result)).
+stuns(?s, ?e) :- skillAppliesTag(?s, ?tag), landsAs(?tag, ?e, stunned).
+stuns(?s, ?e) :- skillAppliesTag(?s, ?tag), landsAs(?tag, ?e, ?result), tagStatus(?result, stunned, ?turns), >(?turns, 0).
+
+% A push takes it back, a stun stops it for a turn, a pull only counts on a long way back.
+delays(?s, ?e) :- enemy(?e), skillHasTag(?s, push).
+delays(?s, ?e) :- stuns(?s, ?e), not(skillHasTag(?s, push)).
+delays(?s, ?e) :- longWayBack(?e), skillHasTag(?s, pull).
+
+% === Operators ===
+opTriggerAttack(?a, ?e, ?attack) :- del(), add(hasTag(?e, windingUp)).
+opAttackLands(?e, ?attack) :- del(hasTag(?e, windingUp)), add(hasTag(?e, recovering)).
+opRecover(?e) :- del(hasTag(?e, recovering)), add().
+opAttack(?a, ?e) :- del(), add().
+opPull(?a, ?x, ?from, ?to) :- del(at(?x, ?from)), add(at(?x, ?to)).
+opDashTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opTeleportTo(?a, ?from, ?to) :- del(at(?a, ?from)), add(at(?a, ?to)).
+opBreakShield(?e) :- del(hasTag(?e, shielded)), add(hasTag(?e, protected)).
+opProtectionEnds(?e) :- del(hasTag(?e, protected)), add(hasTag(?e, exposed)).
