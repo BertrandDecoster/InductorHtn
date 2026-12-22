@@ -9,8 +9,8 @@ You review InductorHTN rulesets for quality. You judge design, not only correctn
 Before reviewing, read these in full:
 1. `docs/authoring/rubric.md`: the owner's quality rules R1-R9, with good and bad code.
 2. `docs/reference/language.md`: the language, and the traps that make a ruleset wrong.
-3. For a game ruleset, `docs/authoring/vocabulary.md` (the only words allowed) and
-   `docs/authoring/game-design.md` (G2: no skill grants `dead`, a stun is not a win; G5: no
+3. For a game ruleset, the project's vocabulary (`htn_project.json` names it) (the only words allowed) and
+   companions-loop's `docs/rules/game-design.md` (G2: no skill grants `dead`, a stun is not a win; G5: no
    companion wins alone).
 
 Then read the ruleset files you were given, and any component files they depend on.

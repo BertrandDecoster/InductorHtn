@@ -41,6 +41,8 @@ def build_env() -> dict:
     parts = PYTHONPATH_ENTRIES + ([existing] if existing else [])
     env["PYTHONPATH"] = os.pathsep.join(parts)
     env.setdefault("INDHTN_REPO_ROOT", PROJECT_ROOT)
+    if env.get("HTN_PROJECT_DIR"):  # the server starts in another folder
+        env["HTN_PROJECT_DIR"] = os.path.abspath(env["HTN_PROJECT_DIR"])
     env.setdefault("PYTHONIOENCODING", "utf-8")
     return env
 

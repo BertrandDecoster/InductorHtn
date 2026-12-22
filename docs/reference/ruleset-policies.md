@@ -2,7 +2,7 @@
 
 Recorded rulings for calls that come up again and again, so a run applies the ruling instead
 of asking. The owner's rules for style are in `../authoring/rubric.md`, and for what makes a
-level fun in `../authoring/game-design.md`; where a policy here disagrees with them, they win.
+level fun in companions-loop's `docs/rules/game-design.md`; where a policy here disagrees with them, they win.
 The IDs are stable (POL-2, POL-4 and POL-6 were retired on 2026-11-10: they contradicted the
 owner's later rules, or the rubric now covers them).
 
@@ -25,7 +25,7 @@ appears in nearly every winning kit.
 
 - Precedent (2026-06-10): a method that gave one pair of skills 72 full plans, against 6 to 24
   for every other pair, was removed.
-- See `../authoring/game-design.md` G2 ("no always-on answer").
+- See companions-loop's `docs/rules/game-design.md` G2 ("no always-on answer").
 
 ## POL-5. ASCII only in .htn sources
 
@@ -38,7 +38,7 @@ The one list. Other docs link here and don't restate it.
 
 | Code | Status | When it is acceptable |
 |---|---|---|
-| `HTN005` | acceptable | an empty `do()` that is a "nothing to do" fallback, guarded by the negated condition (`../authoring/vocabulary.md`) |
+| `HTN005` | acceptable | an empty `do()` that is a "nothing to do" fallback, guarded by the negated condition (`components/vocabulary.md`) |
 | `HTN006` | acceptable | an operator with no state change that the game engine performs (`opUseSkill`, `opSynchronize`) or that shows an already-true state (rubric R6) |
 | `SEM002` | acceptable | a predicate only an operator's `add()` produces, or a fact the level provides (`hasTag/2`, `immune/2`, `hasAggro/2`, `static/1` in a component) |
 | `SEM004`/`SEM005` | sometimes | only for (a) a declared latent mechanic (POL-1), and (b) a task a level or another file calls. Anything else is dead code |

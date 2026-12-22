@@ -1,5 +1,5 @@
 % WIP (owner-rated 4/5): good architecture - named strategies with their roles bound in if(),
-% and small reusable verbs. Rewritten in docs/authoring/vocabulary.md and its tag system; the
+% and small reusable verbs. Rewritten in components/vocabulary.md and its tag system; the
 % verbs are Examples/Combos.htn's (the originals are in archive/pre-vocabulary/ and
 % archive/pre-tag-system/).
 

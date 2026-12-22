@@ -24,6 +24,8 @@ from typing import Optional, List, Tuple
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
+from htn_project import TOOLS_ROOT, project_root, use_project  # noqa: E402
+
 from .manifest import (
     Manifest, CertificationStatus, ManifestValidationError,
     find_component_root, resolve_component_path,
@@ -31,22 +33,12 @@ from .manifest import (
 )
 
 
-def find_project_root() -> str:
-    """Find the project root (contains components/ and src/)."""
-    current = os.path.dirname(os.path.abspath(__file__))
-    while current != os.path.dirname(current):
-        if os.path.exists(os.path.join(current, "components")):
-            return current
-        current = os.path.dirname(current)
-    # Fallback
-    return os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+def components_root() -> str:
+    return os.path.join(project_root(), "components")
 
-
-PROJECT_ROOT = find_project_root()
-COMPONENTS_ROOT = os.path.join(PROJECT_ROOT, "components")
 
 # Make the GUI backend importable so we can reuse HtnLinter for assemble verification.
-_BACKEND_DIR = os.path.join(PROJECT_ROOT, "gui", "backend")
+_BACKEND_DIR = os.path.join(TOOLS_ROOT, "gui", "backend")
 if _BACKEND_DIR not in sys.path:
     sys.path.insert(0, _BACKEND_DIR)
 
@@ -304,7 +296,7 @@ def cmd_new(args) -> int:
         return 1
 
     # Create component directory
-    full_path = os.path.join(COMPONENTS_ROOT, component_path)
+    full_path = os.path.join(components_root(), component_path)
 
     if os.path.exists(full_path):
         print(f"Error: Component already exists at {full_path}")
@@ -353,7 +345,7 @@ def cmd_new(args) -> int:
 def cmd_test(args) -> int:
     """Run tests for a component."""
     try:
-        component_path = resolve_component_path(args.component, COMPONENTS_ROOT)
+        component_path = resolve_component_path(args.component, components_root())
     except FileNotFoundError as e:
         print(f"Error: {e}")
         return 1
@@ -407,7 +399,7 @@ def cmd_test(args) -> int:
 def cmd_certify(args) -> int:
     """Certify a component (runs all checks and marks as certified)."""
     try:
-        component_path = resolve_component_path(args.component, COMPONENTS_ROOT)
+        component_path = resolve_component_path(args.component, components_root())
     except FileNotFoundError as e:
         print(f"Error: {e}")
         return 1
@@ -515,7 +507,7 @@ def cmd_certify(args) -> int:
 
 def cmd_status(args) -> int:
     """List all components with their certification status."""
-    components = list_all_components(COMPONENTS_ROOT)
+    components = list_all_components(components_root())
 
     if not components:
         print("No components found in components/")
@@ -756,7 +748,7 @@ def cmd_assemble(args) -> int:
     if os.path.isabs(level_path):
         full_path = level_path
     else:
-        full_path = os.path.join(PROJECT_ROOT, "levels", level_path)
+        full_path = os.path.join(project_root(), "levels", level_path)
 
     if not os.path.isdir(full_path):
         print(f"Error: Level not found at {full_path}")
@@ -787,7 +779,7 @@ def cmd_assemble(args) -> int:
             return
 
         try:
-            comp_path = resolve_component_path(comp_name, COMPONENTS_ROOT)
+            comp_path = resolve_component_path(comp_name, components_root())
         except FileNotFoundError:
             print(f"  Warning: Dependency not found: {comp_name}")
             return
@@ -851,7 +843,7 @@ def cmd_assemble(args) -> int:
         print(f"\nAssembled to: {output_path}")
     else:
         level_name = os.path.basename(level_path.rstrip("/\\"))
-        out_dir = os.path.join(PROJECT_ROOT, "assembled", level_name)
+        out_dir = os.path.join(project_root(), "assembled", level_name)
         os.makedirs(out_dir, exist_ok=True)
 
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
@@ -875,7 +867,7 @@ def _pick_solution(full_path: str, solutions: list, args) -> Tuple[int, str]:
     of the strategy class `--class LABEL` names (substring, case-insensitive)."""
     label = getattr(args, "class_label", None)
     if label:
-        py_dir = os.path.join(PROJECT_ROOT, "src", "Python")
+        py_dir = os.path.join(TOOLS_ROOT, "src", "Python")
         if py_dir not in sys.path:
             sys.path.insert(0, py_dir)
         from htn_metrics.canonical import classify
@@ -914,7 +906,7 @@ def cmd_play(args) -> int:
     if os.path.isabs(level_path):
         full_path = level_path
     else:
-        full_path = os.path.join(PROJECT_ROOT, "levels", level_path)
+        full_path = os.path.join(project_root(), "levels", level_path)
 
     if not os.path.isdir(full_path):
         print(f"Error: Level not found at {full_path}")
@@ -933,7 +925,7 @@ def cmd_play(args) -> int:
     print("=" * len(level_name))
 
     # Import planner
-    py_dir = os.path.join(PROJECT_ROOT, "src", "Python")
+    py_dir = os.path.join(TOOLS_ROOT, "src", "Python")
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
     from indhtnpy import HtnPlanner
@@ -944,7 +936,7 @@ def cmd_play(args) -> int:
 
     # Load dependencies + level.htn via central loader (enforces dup-op + contracts)
     from htn_components.loader import ComponentLoader, LoadError
-    loader = ComponentLoader(planner, PROJECT_ROOT)
+    loader = ComponentLoader(planner, project_root())
     try:
         loader.load_level_htn(full_path)
         loader.verify_contracts()
@@ -1058,7 +1050,7 @@ def play_interactive(planner, operators: list, initial_facts: list, goal: str,
         d     - Show state diff from initial
         q     - Quit
     """
-    py_dir = os.path.join(PROJECT_ROOT, "src", "Python")
+    py_dir = os.path.join(TOOLS_ROOT, "src", "Python")
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
     from htn_metrics.extract import ground_solution, normalize_fact, replay_with_check
@@ -1303,7 +1295,7 @@ def play_interactive(planner, operators: list, initial_facts: list, goal: str,
 
 def format_fact_narrative(fact: str) -> str:
     """Convert a fact to a readable narrative (delegates to htn_metrics.narrate)."""
-    py_dir = os.path.join(PROJECT_ROOT, "src", "Python")
+    py_dir = os.path.join(TOOLS_ROOT, "src", "Python")
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
     from htn_metrics.narrate import narrate_fact
@@ -1330,7 +1322,7 @@ def format_operator(op: dict) -> str:
 
 def format_operator_narrative(op_str: str) -> str:
     """Convert an operator to a readable narrative (delegates to htn_metrics.narrate)."""
-    py_dir = os.path.join(PROJECT_ROOT, "src", "Python")
+    py_dir = os.path.join(TOOLS_ROOT, "src", "Python")
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
     from htn_metrics.narrate import narrate_operator
@@ -1347,7 +1339,7 @@ def cmd_trace(args) -> int:
     if os.path.isabs(level_path):
         full_path = level_path
     else:
-        full_path = os.path.join(PROJECT_ROOT, "levels", level_path)
+        full_path = os.path.join(project_root(), "levels", level_path)
 
     if not os.path.isdir(full_path):
         print(f"Error: Level not found at {full_path}")
@@ -1362,14 +1354,14 @@ def cmd_trace(args) -> int:
         level_manifest = json.load(f)
 
     # Import planner
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from indhtnpy import HtnPlanner
 
     planner = HtnPlanner(False)
 
     # Load dependencies + level.htn via central loader (enforces dup-op + contracts)
     from htn_components.loader import ComponentLoader, LoadError
-    loader = ComponentLoader(planner, PROJECT_ROOT)
+    loader = ComponentLoader(planner, project_root())
     try:
         loader.load_level_htn(full_path)
         loader.verify_contracts()
@@ -1781,7 +1773,7 @@ def cmd_test_all(args) -> int:
     """Run tests for all components."""
     layer_filter = args.layer
 
-    components = list_all_components(COMPONENTS_ROOT)
+    components = list_all_components(components_root())
 
     if not components:
         print("No components found")
@@ -1816,7 +1808,7 @@ def cmd_test_all(args) -> int:
         print(f"\n{comp_path}:", end=" ")
 
         try:
-            full_path = resolve_component_path(comp_path, COMPONENTS_ROOT)
+            full_path = resolve_component_path(comp_path, components_root())
             test_path = os.path.join(full_path, "test.py")
 
             if os.path.exists(test_path):
@@ -1856,7 +1848,7 @@ def cmd_verify(args) -> int:
     if os.path.isabs(level_path):
         full_path = level_path
     else:
-        full_path = os.path.join(PROJECT_ROOT, "levels", level_path)
+        full_path = os.path.join(project_root(), "levels", level_path)
 
     if not os.path.isdir(full_path):
         print(f"Error: Level not found at {full_path}")
@@ -1882,7 +1874,7 @@ def cmd_verify(args) -> int:
 
     for dep in dependencies:
         try:
-            dep_path = resolve_component_path(dep, COMPONENTS_ROOT)
+            dep_path = resolve_component_path(dep, components_root())
             dep_manifest = get_component_manifest(dep_path)
 
             if dep_manifest.certified:
@@ -1910,12 +1902,12 @@ def cmd_verify(args) -> int:
     print("\n[3/4] Verifying plan generation...")
 
     # Import and run a quick plan check
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from indhtnpy import HtnPlanner
 
     planner = HtnPlanner(False)
     from htn_components.loader import ComponentLoader, LoadError
-    loader = ComponentLoader(planner, PROJECT_ROOT)
+    loader = ComponentLoader(planner, project_root())
     try:
         loader.load_level_htn(full_path)
         loader.verify_contracts()
@@ -1986,7 +1978,7 @@ def cmd_verify(args) -> int:
 def cmd_coverage(args) -> int:
     """Check design-to-test coverage for a component."""
     try:
-        component_path = resolve_component_path(args.component, COMPONENTS_ROOT)
+        component_path = resolve_component_path(args.component, components_root())
     except FileNotFoundError as e:
         print(f"Error: {e}")
         return 1
@@ -2038,7 +2030,7 @@ def run_linter(htn_path: str, component_path: str = None) -> bool:
     """
     try:
         # Import linter from gui backend
-        sys.path.insert(0, os.path.join(PROJECT_ROOT, "gui", "backend"))
+        sys.path.insert(0, os.path.join(TOOLS_ROOT, "gui", "backend"))
         from htn_linter import HtnLinter
 
         with open(htn_path, 'r', encoding='utf-8') as f:
@@ -2095,7 +2087,7 @@ def _collect_external_signatures(component_path: str) -> set:
             return
         seen.add(dep_name)
         try:
-            dep_path = resolve_component_path(dep_name, COMPONENTS_ROOT)
+            dep_path = resolve_component_path(dep_name, components_root())
             dep_manifest = get_component_manifest(dep_path)
         except FileNotFoundError:
             return
@@ -2116,7 +2108,10 @@ def run_tests(test_path: str, verbose: bool = False) -> bool:
             [sys.executable, test_path],
             capture_output=not verbose,
             text=True,
-            cwd=os.path.dirname(test_path)
+            cwd=os.path.dirname(test_path),
+            # A project's tests import the framework from this repo
+            env=dict(os.environ, PYTHONPATH=os.pathsep.join(
+                p for p in (os.path.join(TOOLS_ROOT, "src", "Python"), os.environ.get("PYTHONPATH")) if p)),
         )
 
         if verbose or result.returncode != 0:
@@ -2331,7 +2326,7 @@ def verify_design_coverage(design_path: str, test_path: str, verbose: bool = Fal
 
 def _fun_profile(level: str, ablate: bool, loadouts: bool, verbose: bool = False):
     """Build one level's fun profile, running counterfactuals if asked for."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from htn_metrics.profile import profile_level
 
     progress = (lambda msg: print(f"  {msg}", file=sys.stderr)) if verbose else None
@@ -2340,7 +2335,7 @@ def _fun_profile(level: str, ablate: bool, loadouts: bool, verbose: bool = False
 
 def cmd_fun(args) -> int:
     """Score one level's solution-space shape against the fun metrics."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from htn_metrics.extract import ExtractError
     from htn_metrics.report import render_json, render_markdown, render_terminal
 
@@ -2394,7 +2389,7 @@ def _gate_source_row(source: str, test_path: Optional[str]):
             passed = run_tests(test_path, verbose=False)
         tests = "tests pass"
         if not passed:
-            problems.append(f"{os.path.relpath(test_path, PROJECT_ROOT)} fails")
+            problems.append(f"{os.path.relpath(test_path, project_root())} fails")
     return GateRow(
         "a", "compiles, lints, tests pass", FAILED if problems else PASS,
         "; ".join(problems) if problems
@@ -2404,7 +2399,7 @@ def _gate_source_row(source: str, test_path: Optional[str]):
 
 def cmd_gate(args) -> int:
     """The hard gates for one level: one table, one exit code."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from htn_metrics.extract import ExtractError, _resolve_ruleset_file, load_level_spec
     from htn_metrics.gate import DEFAULT_BUDGET_MS, evaluate, render, unchecked
     from htn_metrics.playthroughs import summarize
@@ -2436,7 +2431,7 @@ def cmd_gate(args) -> int:
         profile = profile_level(args.level, ablate=True, loadouts=True, progress=progress)
         # Blind playthroughs, if any were logged: the playtester's sessions only,
         # or every blind log when none carries that label.
-        root = os.path.join(PROJECT_ROOT, ".playthroughs")
+        root = os.path.join(project_root(), ".playthroughs")
         play = summarize(spec.level_id, root=root, player=getattr(args, "player", None))
         report = evaluate(profile, source_row, budget_ms=budget_ms, play=play)
     except ExtractError as exc:
@@ -2450,7 +2445,7 @@ def cmd_gate(args) -> int:
 
 
 def _discover_levels() -> List[str]:
-    levels_dir = os.path.join(PROJECT_ROOT, "levels")
+    levels_dir = os.path.join(project_root(), "levels")
     if not os.path.isdir(levels_dir):
         return []
     return sorted(
@@ -2461,7 +2456,7 @@ def _discover_levels() -> List[str]:
 
 def cmd_fun_all(args) -> int:
     """Score every level and print a comparison table."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from htn_metrics.extract import ExtractError
     from htn_metrics.report import render_comparison
 
@@ -2501,7 +2496,7 @@ def cmd_fun_all(args) -> int:
 
 def cmd_fun_compare(args) -> int:
     """Diff two levels' profiles side by side."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from htn_metrics.extract import ExtractError
     from htn_metrics.report import render_diff
 
@@ -2524,7 +2519,7 @@ def _gate_for_rating(profile) -> dict:
     from htn_metrics.gate import FAILED, PASS, GateRow, evaluate
     from htn_metrics.playthroughs import summarize
 
-    play = summarize(profile.level_id, root=os.path.join(PROJECT_ROOT, ".playthroughs"))
+    play = summarize(profile.level_id, root=os.path.join(project_root(), ".playthroughs"))
     report = evaluate(profile, GateRow("a", "source", PASS, "not checked by fun-rate"), play=play)
     rows = {row.key: row.status for row in report.rows if row.key != "a"}
     metrics = {"gate.failed_rows": sum(1 for status in rows.values() if status == FAILED)}
@@ -2538,7 +2533,7 @@ def _gate_for_rating(profile) -> dict:
 
 def cmd_fun_rate(args) -> int:
     """Record a human rating of a level next to its scorecard."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from htn_metrics.calibration import append_rating, default_log_path, rating_record
     from htn_metrics.extract import ExtractError, load_level_spec
 
@@ -2558,7 +2553,7 @@ def cmd_fun_rate(args) -> int:
     extra = _gate_for_rating(profile)
     record["gate"] = extra["gate"]
     record["metrics"].update(extra["gate_metrics"])
-    path = args.log or default_log_path(PROJECT_ROOT)
+    path = args.log or default_log_path(project_root())
     append_rating(path, record)
     print(f"Rated {profile.level_id} {args.rating}/5 "
           f"({len(record['metrics'])} metrics recorded) -> {path}")
@@ -2567,12 +2562,12 @@ def cmd_fun_rate(args) -> int:
 
 def cmd_fun_calibrate(args) -> int:
     """Correlate recorded human ratings with every numeric metric."""
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
     from htn_metrics.calibration import (
         MIN_RATINGS, correlate, default_log_path, load_ratings,
     )
 
-    path = args.log or default_log_path(PROJECT_ROOT)
+    path = args.log or default_log_path(project_root())
     records = load_ratings(path)
     if len(records) < MIN_RATINGS:
         print(f"{len(records)} rating(s) in {path}; need at least {MIN_RATINGS} "
@@ -2625,6 +2620,10 @@ Examples:
   python -m htn_components gate Examples/Combos.htn --json
 """
     )
+
+    parser.add_argument("--project", metavar="DIR",
+                        help="The folder with components/ and levels/ to work on "
+                             "(default: HTN_PROJECT_DIR, else this repo's samples)")
 
     subparsers = parser.add_subparsers(dest="command", help="Command to run")
 
@@ -2778,6 +2777,11 @@ Examples:
     check_parser.set_defaults(func=_cmd_check)
 
     args = parser.parse_args()
+    if args.project:
+        try:
+            use_project(args.project)
+        except FileNotFoundError as exc:
+            parser.error(str(exc))
 
     if not args.command:
         parser.print_help()

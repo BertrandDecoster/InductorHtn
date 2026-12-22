@@ -178,7 +178,7 @@ Numeric literals (`5`, `-3`, `2.5`) carry no sort and are never type-checked.
 
 The puzzle1 path (`components/primitives/`, `components/strategies/`,
 `components/goals/`) and the gamehack path (`components/gamehack/`) are
-**separate trees**. Both use the words of `docs/authoring/vocabulary.md` and
+**separate trees**. Both use the words of `components/vocabulary.md` and
 define some of the same verbs (`goToLocation`, `bringEnemyTo`, `opMoveTo`), so
 they are not meant to co-assemble into a single level: a level depends on one
 tree.
@@ -218,7 +218,7 @@ def test_property_p2_no_double_tags(self):        # Matches Property P2
 
 ### Words
 The facts, verbs and operators are the ones in
-[`../authoring/vocabulary.md`](../authoring/vocabulary.md): `hasTag(?agent, burning)`,
+[`components/vocabulary.md`](../../components/vocabulary.md): `hasTag(?agent, burning)`,
 `locationCanApplyTag(?l, oil)`, `hasAggro(?enemy, ?target)` (enemies follow their target;
 `bringEnemyTo` lures them), `locationCombo(oil, burning)`.
 
@@ -286,7 +286,7 @@ suite.assert_plan_complexity("goal.", min_operators=2, max_operators=10)
 
 ## Current Components
 
-Both trees use the words and the tag system of `docs/authoring/vocabulary.md`: four location
+Both trees use the words and the tag system of `components/vocabulary.md`: four location
 tags, three location combos, `vulnerableToLocationCombo`. The earlier versions are in
 `archive/pre-vocabulary/` and `archive/pre-tag-system/`.
 

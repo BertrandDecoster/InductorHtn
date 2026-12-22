@@ -1,6 +1,6 @@
 % locomotion - Primitive: agents walk, and the enemies after them follow; arriving lands the location's tag.
 % Depends on: tags (landLocationTag).
-% One step per move: the game engine finds the path (docs/authoring/vocabulary.md).
+% One step per move: the game engine finds the path (components/vocabulary.md).
 
 % === Signatures (for the TYP001 linter) ===
 signature(goToLocation, [agent, location]).

@@ -18,8 +18,10 @@ import re
 import subprocess
 import sys
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-PY_DIR = os.path.join(PROJECT_ROOT, "src", "Python")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from htn_project import TOOLS_ROOT, project_root  # noqa: E402
+
+PY_DIR = os.path.join(TOOLS_ROOT, "src", "Python")
 
 
 def _dependency_sources(path):
@@ -31,7 +33,7 @@ def _dependency_sources(path):
     from htn_components.loader import ComponentLoader
     from htn_components.manifest import Manifest
     deps = Manifest.load(manifest).dependencies
-    loader = ComponentLoader(None, PROJECT_ROOT)
+    loader = ComponentLoader(None, project_root())
     return [text for _, text in loader.resolve_sources(deps)], os.path.dirname(os.path.abspath(path))
 
 
@@ -110,14 +112,14 @@ def _locate_compile_error(source, msg):
 
 
 def _lint(path, source, component_dir):
-    sys.path.insert(0, os.path.join(PROJECT_ROOT, "gui", "backend"))
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "gui", "backend"))
     from htn_linter import HtnLinter
     external = set()
     if component_dir:
         from htn_components.cli import _collect_external_signatures
         external = _collect_external_signatures(component_dir)
     norm = os.path.abspath(path).replace("\\", "/")
-    root = PROJECT_ROOT.replace("\\", "/").rstrip("/")
+    root = project_root().replace("\\", "/").rstrip("/")
     level = norm.startswith(root + "/levels/")
     game = True if (level or norm.startswith(root + "/components/")) else None
     return HtnLinter(source, external_signatures=external, game=game, level=level).lint()
@@ -125,7 +127,7 @@ def _lint(path, source, component_dir):
 
 def run_check(path, goal=None, max_plans=5, fast=False, out=print):
     """Print diagnostics for `path`; return the number of errors."""
-    rel = os.path.relpath(path, PROJECT_ROOT) if os.path.isabs(path) else path
+    rel = os.path.relpath(path, project_root()) if os.path.isabs(path) else path
     source = open(path, encoding="utf-8").read()
     errors = 0
     try:

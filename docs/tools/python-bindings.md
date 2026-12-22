@@ -18,7 +18,7 @@ src/Python/
 
 C++ side:
 ```
-src/FXPlatform/PythonInterface.cpp  # DLL exports
+src/Python/PythonInterface.cpp  # DLL exports
 ```
 
 ## Adding a New Python Function

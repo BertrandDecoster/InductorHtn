@@ -2,7 +2,7 @@
 
 The families (F1-F7) describe a level's plan space and mostly warn. The gate
 keeps only what the owner's rules make non-negotiable
-(`docs/authoring/game-design.md`) and reads it off a profile built with the
+(companions-loop's `docs/rules/game-design.md`) and reads it off a profile built with the
 ablation, the solo probe and, when kits are declared, the loadout sweep:
 
     a. source    compiles, lints without errors, its tests pass

@@ -43,8 +43,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.abspath(os.path.join(_HERE, "..", ".."))
-for _p in (os.path.join(PROJECT_ROOT, "src", "Python"),):
+for _p in (os.path.abspath(os.path.join(_HERE, "..", "..", "src", "Python")),):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -71,10 +70,11 @@ from htn_metrics.narrate import (  # noqa: E402
     parse_term,
 )
 from htn_metrics.playthroughs import summarize_logs  # noqa: E402
+from htn_project import project_root  # noqa: E402
 from htn_metrics.trie import FINISHED, Choice, PlanTrie  # noqa: E402
 
 WAIT = "wait"
-DEFAULT_PLAYTHROUGH_DIR = os.path.join(PROJECT_ROOT, ".playthroughs")
+DEFAULT_PLAYTHROUGH_DIR = os.path.join(project_root(), ".playthroughs")
 
 
 # --------------------------------------------------------------------------
@@ -635,7 +635,7 @@ BLIND_CAPS: Dict[str, Any] = {
     "state_cache_size": 50000,
 }
 
-# The verbs a player does, from docs/authoring/vocabulary.md, each with the
+# The verbs a player does, from the vocabulary, each with the
 # if() that lists its candidate arguments (?x1.. are the verb's arguments).
 # Operators are effect-only and a verb checks only its own state, so who may
 # be the actor (a companion) and what kind of thing each argument is are

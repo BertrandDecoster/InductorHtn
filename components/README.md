@@ -1,9 +1,13 @@
-# Components
+# Components: the tools' samples
+
+**Frozen (2026-12-22).** The game's rulesets are in companions-loop, `rulesets/`. What is here, and in
+`levels/`, is what this repo's tests and docs run on. To work on the game's, run its
+`tools/htn.py`, or pass `--project <companions-loop>/rulesets`.
 
 Reusable HTN building blocks: primitives → strategies → goals → levels (see
 `docs/reference/component-system.md`). The owner rated both trees 3-4★: the architecture is
 right, but they are work in progress. On 2026-09-25 both were rewritten in the words and tag system
-of `docs/authoring/vocabulary.md` (earlier versions: `archive/pre-vocabulary/`, `archive/pre-tag-system/`). For a clean
+of `components/vocabulary.md` (earlier versions: `archive/pre-vocabulary/`, `archive/pre-tag-system/`). For a clean
 example of the same ideas, read `Examples/Combos.htn`.
 
 | Tree | What it is | Still rough |

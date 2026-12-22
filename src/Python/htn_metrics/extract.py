@@ -30,7 +30,8 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 # --------------------------------------------------------------------------
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.abspath(os.path.join(_HERE, "..", "..", ".."))
+sys.path.insert(0, os.path.join(_HERE, ".."))
+from htn_project import TOOLS_ROOT, project_root  # noqa: E402
 
 # Bump when the meaning of anything a cached probe records changes (what a
 # fingerprint is, how effects are grounded, how truncation is reported).
@@ -47,7 +48,7 @@ _LAYER_SINGULAR_TO_PLURAL = {
 
 
 def _import_parse_htn():
-    backend = os.path.join(PROJECT_ROOT, "gui", "backend")
+    backend = os.path.join(TOOLS_ROOT, "gui", "backend")
     if backend not in sys.path:
         sys.path.insert(0, backend)
     from htn_parser import parse_htn  # type: ignore
@@ -55,7 +56,7 @@ def _import_parse_htn():
 
 
 def _import_planner():
-    py_dir = os.path.join(PROJECT_ROOT, "src", "Python")
+    py_dir = os.path.join(TOOLS_ROOT, "src", "Python")
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
     from indhtnpy import HtnPlanner, termToString  # type: ignore
@@ -174,7 +175,7 @@ def _resolve_ruleset_file(level_path: str) -> Optional[str]:
     holding its rules, its world and its goals(), with no manifest."""
     if not level_path.endswith(".htn"):
         return None
-    for candidate in (level_path, os.path.join(PROJECT_ROOT, level_path)):
+    for candidate in (level_path, os.path.join(project_root(), level_path)):
         if os.path.isfile(candidate):
             return os.path.abspath(candidate)
     return None
@@ -238,10 +239,10 @@ def _resolve_level_dir(level_path: str) -> str:
     if os.path.isabs(level_path) and os.path.isdir(level_path):
         return level_path
     for candidate in (
-        os.path.join(PROJECT_ROOT, level_path),
-        os.path.join(PROJECT_ROOT, "levels", level_path),
-        os.path.join(PROJECT_ROOT, "levels", os.path.basename(level_path)),
-        os.path.join(PROJECT_ROOT, "tests", "fun_fixtures", level_path),
+        os.path.join(project_root(), level_path),
+        os.path.join(project_root(), "levels", level_path),
+        os.path.join(project_root(), "levels", os.path.basename(level_path)),
+        os.path.join(TOOLS_ROOT, "tests", "fun_fixtures", level_path),
         os.path.abspath(level_path),
     ):
         if os.path.isdir(candidate):
@@ -524,14 +525,14 @@ class LevelPlanner:
               goals: Optional[Sequence[str]] = None):
         """Return (planner, loader) with components + level source compiled."""
         HtnPlanner, _ = _import_planner()
-        sys.path.insert(0, os.path.join(PROJECT_ROOT, "src", "Python"))
+        sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
         from htn_components.loader import ComponentLoader, LoadError  # type: ignore
 
         planner = HtnPlanner(False)
         if self.memory_budget:
             planner.SetMemoryBudget(self.memory_budget)
 
-        loader = ComponentLoader(planner, PROJECT_ROOT, warn=lambda _m: None)
+        loader = ComponentLoader(planner, project_root(), warn=lambda _m: None)
         try:
             for dep in self.spec.dependencies:
                 loader.load(dep)

@@ -3,7 +3,7 @@
 ## Purpose
 
 A locked door opens when a companion stands on the single plate that opens it. Gates, switches
-and doors are one concept: a door (`docs/authoring/vocabulary.md`). Two-plate doors, where two
+and doors are one concept: a door (`components/vocabulary.md`). Two-plate doors, where two
 companions must stand on two plates at the same moment, are `components/gamehack`'s `gh_doors`.
 
 ## Layer

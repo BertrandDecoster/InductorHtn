@@ -16,20 +16,20 @@ only interestingness assertions in the whole repo were two hand-written lines in
 (`levels/gamehack_multipath/test.py`: `>= 10` plans plus a complexity bound). The design intent lived
 in prose:
 
-- `docs/game-design/GDD.md` §2 Core Pillars — *"Challenges are designed to be solvable in several distinct
+- companions-loop `docs/game-design/GDD.md` §2 Core Pillars — *"Challenges are designed to be solvable in several distinct
   ways"*; *"No single entity can overcome significant challenges alone"*; *"the player is crucial for
   initiating, enabling, and finalizing key actions."*
-- `docs/game-design/GDD.md` §3.6 Core Gameplay Principles — 2-3 ways per enemy; plans neither too long nor too
+- companions-loop `docs/game-design/GDD.md` §3.6 Core Gameplay Principles — 2-3 ways per enemy; plans neither too long nor too
   short (*"is 'I cast fireball and everyone dies' a satisfying plan?"*); no single companion can solo
   the map, whoever controls it. The human's companion standing idle is a lesser, seat-level concern.
-- `docs/game-design/puzzle-ideas.md` — complexity comes from **depth** (combining existing rules), not
+- companions-loop `docs/game-design/puzzle-ideas.md` — complexity comes from **depth** (combining existing rules), not
   **width** (adding new rules); no ambiguity; no frustration mechanics.
 
 This document turns that prose into a scorecard a human can read, disagree with, and iterate on.
 
 There is one metric system, `src/Python/htn_metrics`, and one command that says pass or fail:
 `python -m htn_components gate <level>` (section 4a). Its hard checks are the owner's rules in
-[`authoring/game-design.md`](authoring/game-design.md). Everything else here is a warning. Passing
+companions-loop's `docs/rules/game-design.md`. Everything else here is a warning. Passing
 the gate does not make a level good: only the owner's rating does (G7).
 
 ## 2. What we actually measure

@@ -9,7 +9,7 @@ Choose an example by the decision it models. See the [rubric](rubric.md).
 | P3 | A strategy is its roles and the states to achieve | a combo is "get A, then get B" | **Combos 14-24** (`applyTag` once per role) |
 | P4 | A verb whose methods are the ways | several ways to reach one state | **Combos 39-44** (`applyTag`: already, a skill, a lure onto a location), 46-49 (`prepareToUseSkill`), 114-117 (`getAggro`); Taxi 9-12 (`travel-to`) |
 | P5 | Already-done case first | a verb may find its state already true | **Combos 40** (`applyTag`), 82-85 (`landTag`), 105-108 (`goToLocation`), 119-122 (`bringEnemyTo`) |
-| P6 | Movement | going somewhere | game rulesets: one step, **Combos 102-112** (the engine pathfinds, `vocabulary.md`; arriving lands the location's tag); other domains: `pathNext` recursion, TrunkThumper 233-242 |
+| P6 | Movement | going somewhere | game rulesets: one step, **Combos 102-112** (the engine pathfinds, `components/vocabulary.md`; arriving lands the location's tag); other domains: `pathNext` recursion, TrunkThumper 233-242 |
 | P7 | Lure: aggro, then walk, and it follows | moving an enemy that won't go by itself | **Combos 119-122** (`bringEnemyTo`), 114-117 (`getAggro`), 110-112 (`enemiesFollow`) |
 | P8 | Distinct actors, synchronized | two companions must act together | **Combos 14-33** (every strategy binds two companions with `\==`; `stunAndSlow` adds `opSynchronize`) |
 | P9 | Variant selection with an `else` ladder | pick one version of an action, by priority | TrunkThumper 280-286, Game 62-70 |
@@ -17,9 +17,9 @@ Choose an example by the decision it models. See the [rubric](rubric.md).
 | P11 | Every binding with `allOf` | do it to each one that qualifies | **Combos 58-59** (a skill's tags), 92-93 (everyone at a location), 110-112 (every follower) |
 | P12 | Optional consequence with `try()` | a side effect that happens when it can | `language.md` section 5 (no rated game ruleset uses it now) |
 | P13 | Recursion that re-arms | a strategy that repairs its own precondition | TrunkThumper 296-300 |
-| P14 | A strategy names a chain of rules | the enemy can only be hurt in one of its states | **`components/rules/enemy_states`** (`bait`) |
+| P14 | A strategy names a chain of rules | the enemy can only be hurt in one of its states | companions-loop **`rulesets/components/rules/enemy_states`** (`bait`) |
 
-`Examples/Combos.htn` is the reference for game rulesets: it uses the vocabulary of `vocabulary.md`.
+`Examples/Combos.htn` is the reference for game rulesets: it uses the vocabulary of `components/vocabulary.md`.
 Paths: `Examples/Combos.htn`, `Examples/Taxi.htn`, `Examples/TrunkThumper.htn`,
 `Examples/CombatLevel1_GreaseTrap.htn`, `Examples/Game.htn`. The same ideas as reusable
 components: `components/gamehack/` (P2-P8) and `components/primitives/tags` (P5).

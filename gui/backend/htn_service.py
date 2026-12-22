@@ -11,10 +11,10 @@ from utils import pretty_solution
 from failure_analyzer import FailureAnalyzer, analyze_planning_trace
 
 # Add paths for indhtnpy module and DLL
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-python_dir = os.path.join(project_root, 'src', 'Python')
-build_dir = os.path.join(project_root, 'build', 'Release')
-build_debug_dir = os.path.join(project_root, 'build', 'Debug')
+tools_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+python_dir = os.path.join(tools_root, 'src', 'Python')
+build_dir = os.path.join(tools_root, 'build', 'Release')
+build_debug_dir = os.path.join(tools_root, 'build', 'Debug')
 
 # Add Python directory to sys.path for indhtnpy.py import
 if python_dir not in sys.path:
@@ -29,6 +29,8 @@ if sys.platform == 'win32':
         os.add_dll_directory(build_dir)
     if os.path.exists(build_debug_dir):
         os.add_dll_directory(build_debug_dir)
+
+from htn_project import project_root  # noqa: E402
 
 # Import the Python bindings
 try:
@@ -64,8 +66,7 @@ class HtnService:
         try:
             # Resolve to absolute path if relative
             if not os.path.isabs(file_path):
-                project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-                absolute_path = os.path.join(project_root, file_path)
+                absolute_path = os.path.join(project_root(), file_path)
             else:
                 absolute_path = file_path
 

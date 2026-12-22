@@ -5,11 +5,15 @@ Analyzes parsed HTN rules for common errors and warnings.
 
 import os
 import re
+import sys
 from typing import List, Dict, Set, Optional, Tuple
 from dataclasses import dataclass, field
 from collections import defaultdict
 
 from htn_parser import parse_htn, Rule, Term, Diagnostic
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "Python"))
+from htn_project import vocabulary_path  # noqa: E402
 
 
 # The built-in predicates the InductorHTN engine actually implements: the
@@ -350,23 +354,21 @@ class TypeInference:
 
 
 # ---------------------------------------------------------------------------
-# The owner's vocabulary (docs/authoring/vocabulary.md), read once. The style
+# The project's vocabulary (htn_project.json names it), each file read once. The style
 # checks (STY0xx) cite the rubric; they only run on game rulesets.
 # ---------------------------------------------------------------------------
-_VOCABULARY_PATH = os.path.abspath(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "authoring", "vocabulary.md"))
-_VOCABULARY_CACHE: Optional[Dict[str, Dict[str, str]]] = None
+_VOCABULARY_CACHE: Dict[str, Dict[str, Dict[str, str]]] = {}
 _IDENT = re.compile(r"`([A-Za-z_]\w*)")
 
 
-def load_vocabulary(path: str = _VOCABULARY_PATH) -> Dict[str, Dict[str, str]]:
+def load_vocabulary(path: Optional[str] = None) -> Dict[str, Dict[str, str]]:
     """{'words': {forbidden word: the word to use}, 'tags': {forbidden tag: ''},
     'agents': {the words, allowed or not, for the three kinds of agent: ''},
     'allowed': {every fact, verb and operator the vocabulary lists: ''}}. Empty when the file
     is missing. A ruleset that uses one of the 'agents' words is a game ruleset."""
-    global _VOCABULARY_CACHE
-    if path == _VOCABULARY_PATH and _VOCABULARY_CACHE is not None:
-        return _VOCABULARY_CACHE
+    path = path or vocabulary_path()
+    if path in _VOCABULARY_CACHE:
+        return _VOCABULARY_CACHE[path]
     words: Dict[str, str] = {}
     tags: Dict[str, str] = {}
     agents: Dict[str, str] = {}
@@ -402,8 +404,7 @@ def load_vocabulary(path: str = _VOCABULARY_PATH) -> Dict[str, Dict[str, str]]:
     for w in allowed | {"player", "if", "do", "del", "add", "not", "first"}:
         words.pop(w, None)
     vocab = {"words": words, "tags": tags, "agents": agents, "allowed": {w: "" for w in allowed}}
-    if path == _VOCABULARY_PATH:
-        _VOCABULARY_CACHE = vocab
+    _VOCABULARY_CACHE[path] = vocab
     return vocab
 
 
@@ -1065,11 +1066,11 @@ class HtnLinter:
                         seen.add(t.name)
                         self._style_warn(rule.line, 'STY004',
                             f"'{t.name}' is not in the vocabulary: write '{vocab['words'][t.name]}' "
-                            f"(docs/authoring/vocabulary.md, rubric R3)")
+                            f"(the project's vocabulary, rubric R3)")
                     if not t.args and t.name in vocab["tags"] and t.name not in seen:
                         seen.add(t.name)
                         self._style_warn(rule.line, 'STY004',
-                            f"'{t.name}' is not a tag of the vocabulary (docs/authoring/vocabulary.md, "
+                            f"'{t.name}' is not a tag of the vocabulary (the project's vocabulary, "
                             f"\"The tags\")")
                     if rule.is_fact or t.args:
                         continue
@@ -1082,7 +1083,7 @@ class HtnLinter:
                         seen.add("player")
                         self._style_warn(rule.line, 'STY006',
                             f"'{rule.head.name}' names 'player': companions are interchangeable; bind "
-                            f"companion(?c) (docs/authoring/vocabulary.md)")
+                            f"companion(?c) (the project's vocabulary)")
 
         # STY008: a state word (a fact, a condition, an effect) the vocabulary doesn't have.
         exempt = re.compile(r'^(fun[A-Z]|goals$|signature$|type$)')
@@ -1123,7 +1124,7 @@ class HtnLinter:
                 reported.add(name)
                 self._style_warn(rule.line, 'STY008',
                     f"'{name}' is not in the vocabulary: use its words, or ask the owner before adding "
-                    f"one (docs/authoring/vocabulary.md, rubric R3)")
+                    f"one (the project's vocabulary, rubric R3)")
 
         # STY007: an "already true" case with an empty do() (it needs its no-op operator).
         for key, rules in by_task.items():
@@ -1139,7 +1140,7 @@ class HtnLinter:
                     continue
                 self._style_warn(rule.line, 'STY007',
                     f"'{rule.head.name}': the state is already true and do() is empty: do the no-op "
-                    f"operator named after the state, so the plan shows it (docs/authoring/vocabulary.md)")
+                    f"operator named after the state, so the plan shows it (the project's vocabulary)")
 
     def _check_singleton_variables(self):
         """Check for variables that appear only once (typo warning)"""

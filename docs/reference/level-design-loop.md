@@ -2,9 +2,9 @@
 
 ## 1. Write a brief
 
-Follow [the order](../authoring/game-design.md): enemy states, world rules, skills, and
+Follow the order (companions-loop `docs/rules/game-design.md`): enemy states, world rules, skills, and
 only then strategies. Get the owner's approval before implementing. A
-[teaching room](../authoring/curriculum/README.md) only needs the mechanic, winning and
+teaching room (companions-loop `docs/rules/curriculum/`) only needs the mechanic, winning and
 failing replays, and one HTN concept.
 
 The brief has these parts, in this order:
@@ -54,14 +54,12 @@ goals and the level in dependency order. Declare classes with `funWay`,
 required alternatives with `funIntended`, exclusions with `funForbidden`,
 thresholds with `funExpect` and custom victory facts with `funWin`.
 
-From the repository root in an activated PowerShell environment, replace
-`<level>` with the level name.
+For a level of the game, from companions-loop:
 
-```powershell
-$env:PYTHONPATH = "src/Python"
-python -m htn_components certify levels/<level>
-python -m htn_components gate <level>
-python -m htn_components fun <level> --ablate --loadouts -v
+```bash
+python tools/htn.py certify levels/<level>
+python tools/htn.py gate <level>
+python tools/htn.py fun <level> --ablate --loadouts -v
 ```
 
 The [gate](../FUN_METRICS.md) checks the modeled solutions, including causal

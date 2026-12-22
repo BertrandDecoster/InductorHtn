@@ -31,8 +31,10 @@ sessions = {}
 import json
 import datetime
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-DEFAULT_HTN_FOLDER = os.path.join(PROJECT_ROOT, 'Examples')
+from htn_project import TOOLS_ROOT, project_root
+
+DEFAULT_HTN_FOLDER = (os.path.join(TOOLS_ROOT, 'Examples') if project_root() == TOOLS_ROOT
+                      else os.path.join(project_root(), 'levels'))
 FOLDER_CONFIG_PATH = os.path.join(os.path.dirname(__file__), 'htn_folder.json')
 FOLDER_LOG_PATH = os.path.join(os.path.dirname(__file__), 'htn_folder.log')
 
@@ -117,8 +119,7 @@ def get_file_content():
 
     try:
         # Resolve relative to project root
-        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-        full_path = os.path.join(project_root, file_path)
+        full_path = os.path.join(project_root(), file_path)
 
         with open(full_path, 'r', encoding='utf-8') as f:
             content = f.read()
@@ -141,8 +142,7 @@ def save_file():
 
     try:
         # Resolve relative to project root
-        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-        full_path = os.path.join(project_root, file_path)
+        full_path = os.path.join(project_root(), file_path)
 
         with open(full_path, 'w', encoding='utf-8') as f:
             f.write(content)
@@ -349,8 +349,7 @@ def lint_content():
             diagnostics = lint_htn(data['content'])
         elif 'file_path' in data:
             # Resolve relative to project root
-            project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-            full_path = os.path.join(project_root, data['file_path'])
+            full_path = os.path.join(project_root(), data['file_path'])
             diagnostics = lint_file(full_path)
         else:
             return jsonify({'error': 'Must provide either "content" or "file_path"'}), 400
@@ -382,12 +381,11 @@ def lint_batch():
     if not file_paths:
         return jsonify({'error': 'Must provide "file_paths" array'}), 400
 
-    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
     results = {}
 
     for file_path in file_paths:
         try:
-            full_path = os.path.join(project_root, file_path)
+            full_path = os.path.join(project_root(), file_path)
             diagnostics = lint_file(full_path)
             results[file_path] = {'diagnostics': diagnostics}
         except FileNotFoundError:
@@ -427,8 +425,7 @@ def analyze_content():
         if 'content' in data:
             result = analyze_htn(data['content'], invariants)
         elif 'file_path' in data:
-            project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-            full_path = os.path.join(project_root, data['file_path'])
+            full_path = os.path.join(project_root(), data['file_path'])
             result = analyze_file(full_path, invariants)
         else:
             return jsonify({'error': 'Must provide either "content" or "file_path"'}), 400
@@ -460,13 +457,12 @@ def analyze_batch():
     if not file_paths:
         return jsonify({'error': 'Must provide "file_paths" array'}), 400
 
-    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
     invariants = get_enabled_invariants()
     results = {}
 
     for file_path in file_paths:
         try:
-            full_path = os.path.join(project_root, file_path)
+            full_path = os.path.join(project_root(), file_path)
             result = analyze_file(full_path, invariants)
             results[file_path] = result
         except FileNotFoundError:
@@ -549,8 +545,7 @@ def get_callgraph():
         if 'content' in data:
             result = analyze_htn(data['content'])
         elif 'file_path' in data:
-            project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-            full_path = os.path.join(project_root, data['file_path'])
+            full_path = os.path.join(project_root(), data['file_path'])
             result = analyze_file(full_path)
         else:
             return jsonify({'error': 'Must provide either "content" or "file_path"'}), 400

@@ -1,6 +1,6 @@
 % WIP (owner-rated 4/5): the right architecture - a strategy menu, feasibility in if(),
 % verbs whose methods are the ways. The cleaned-up version is Examples/Combos.htn; copy that.
-% Rewritten in the vocabulary and tag system of docs/authoring/vocabulary.md; the originals are in
+% Rewritten in the vocabulary and tag system of components/vocabulary.md; the originals are in
 % archive/pre-vocabulary/ and archive/pre-tag-system/. Commented-out facts are the owner's toggles.
 
 companion(player).

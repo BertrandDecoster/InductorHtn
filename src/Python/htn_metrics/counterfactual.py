@@ -45,11 +45,12 @@ from .config import Config
 from .structure import declared_args
 from .extract import (
     EXTRACTOR_VERSION,
-    PROJECT_ROOT,
+    TOOLS_ROOT,
     ExtractError,
     LevelSpec,
     extract_plan_space,
     normalize_fact,
+    project_root as current_project,
 )
 
 CACHE_DIRNAME = ".htn_metrics_cache"
@@ -121,16 +122,16 @@ class ProbeResult:
 # Cache identity
 # ==========================================================================
 
-def dependency_sources(spec: LevelSpec, project_root: str = PROJECT_ROOT) -> List[Tuple[str, str]]:
+def dependency_sources(spec: LevelSpec, project_root: Optional[str] = None) -> List[Tuple[str, str]]:
     """The (component, source text) of every transitive dependency, in load
     order. Read through the same loader that compiles them, so the identity
     tracks exactly what the planner would see."""
-    py_dir = os.path.join(project_root, "src", "Python")
+    py_dir = os.path.join(TOOLS_ROOT, "src", "Python")
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
     from htn_components.loader import ComponentLoader, LoadError  # type: ignore
 
-    loader = ComponentLoader(None, project_root, warn=lambda _m: None)
+    loader = ComponentLoader(None, project_root or current_project(), warn=lambda _m: None)
     try:
         return loader.resolve_sources(list(spec.dependencies))
     except LoadError as exc:
@@ -138,7 +139,7 @@ def dependency_sources(spec: LevelSpec, project_root: str = PROJECT_ROOT) -> Lis
         return [("<unresolved>", str(exc))]
 
 
-def world_hash(spec: LevelSpec, cfg: Config, project_root: str = PROJECT_ROOT) -> str:
+def world_hash(spec: LevelSpec, cfg: Config, project_root: Optional[str] = None) -> str:
     """Everything a cached probe's answer depends on, in one hash.
 
     Level source (its `funWay` and `companion` facts included), dependency
@@ -171,7 +172,7 @@ class CounterfactualHarness:
         spec: LevelSpec,
         cfg: Config,
         cache_dir: Optional[str] = None,
-        project_root: str = PROJECT_ROOT,
+        project_root: Optional[str] = None,
     ):
         self.spec = spec
         self.cfg = cfg
@@ -181,7 +182,7 @@ class CounterfactualHarness:
         self.identity = world_hash(spec, cfg, project_root)
         self.companions = companions_in(spec.facts)
 
-        self._cache_dir = cache_dir or os.path.join(project_root, CACHE_DIRNAME)
+        self._cache_dir = cache_dir or os.path.join(project_root or current_project(), CACHE_DIRNAME)
         self._cache_path = os.path.join(
             self._cache_dir, f"{spec.level_id}-{self.identity}.json"
         )

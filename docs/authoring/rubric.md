@@ -1,6 +1,6 @@
 # Writing HTN rulesets
 
-Start with the [skill vocabulary](vocabulary.md), world rules and enemy
+Start with the project's vocabulary, world rules and enemy
 transitions. Trace each opening back to its trigger. Check which legal kits
 can create and exploit it with all effects active. Name the strategies that
 emerge, then decompose the objective. Test operators, verbs, strategies and
@@ -14,7 +14,7 @@ The rules are promises about the game: each one is tested both ways in the real 
 |---|---|
 | R1 | Does `if()` bind the weakness, place and distinct roles used by reusable verbs in `do()`? |
 | R2 | Does each verb express one desired outcome, with a method for each way to achieve it? |
-| R3 | Does each concept use one [game word](vocabulary.md)? |
+| R3 | Does each concept use one word of the vocabulary? |
 | R4 | Can you trace each subtask to a state the goal needs? A list of moves ("go here, cast, wait") is a script. |
 | R4b | Can you predict the legal plans for this world without letting the planner choose enemy outcomes? No simulator to search, no "in case" branch. |
 | R5 | Are independent strategies ordinary alternatives? Reserve `else` for fallback. For navigation, combine choices at each crossing. |
@@ -57,7 +57,7 @@ Check [synchronization](patterns.md) in the game as well as in the planner.
 | `STY003` | an "already" variant of a strategy | R1 |
 | `STY004` | a word or a tag the vocabulary says not to write | R3 |
 | `STY005` | a skill named in a rule | R8 |
-| `STY006` | `player` named in a rule | `vocabulary.md` |
+| `STY006` | `player` named in a rule | the vocabulary |
 | `STY007` | an already-true state with an empty `do()` | R6 |
 | `STY008` | a state word the vocabulary doesn't have | R3 |
 | `STY009` | a method or an operator in a file under `levels/` | R8 |

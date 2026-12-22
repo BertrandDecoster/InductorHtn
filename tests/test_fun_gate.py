@@ -12,7 +12,7 @@ import os
 
 import pytest
 
-from test_fun_metrics import FIXTURES, PROJECT_ROOT, family  # noqa: E402
+from test_fun_metrics import FIXTURES, family  # noqa: E402
 
 from htn_metrics.agency import ActorConvention  # noqa: E402
 from htn_metrics.canonical import classify  # noqa: E402
@@ -335,11 +335,3 @@ def test_gate_d_fails_when_no_kit_reaches_one_way_without_the_other():
 def test_gate_d_still_fails_a_single_way_level():
     assert _kit_profile({}).status == "FAIL"
     assert _kit_profile({"frost": ["golem"], "ram": ["golem"]}).status == "FAIL"
-
-
-def test_three_paths_passes_every_gate_but_blind_play():
-    """The first level: one way per kit, three kits."""
-    profile = profile_level(os.path.join(PROJECT_ROOT, "levels", "three_paths"), ablate=True, loadouts=True)
-    report = evaluate(profile, _SOURCE_OK)
-    assert failed(report) == {}
-    assert {row.key for row in report.rows if row.status == "SKIP"} == {"i"}

@@ -1,6 +1,6 @@
 # The keeper · Two ways to spend the opening
 
-In [shield_reforms](../authoring/curriculum/4-duo-skills.md), the keeper
+In shield_reforms (companions-loop `docs/rules/curriculum/4-duo-skills.md`), the keeper
 returns to its pylon in five steps from the west end. Protection lasts four
 turns. With the same two skills the team can exploit the difference twice.
 

@@ -1,5 +1,8 @@
 # The game's vocabulary
 
+**Frozen (2026-12-22).** The words of this repo's samples: `components/`, `levels/`, `Examples/`.
+The game's live vocabulary is companions-loop's `docs/rules/vocabulary.md`. Don't add a word here.
+
 ## Start here · Skill effects and world states
 
 Build a skill from the smallest set of effects the world rules or an enemy's
@@ -34,7 +37,7 @@ pushes without following is a `push`: it moves its target and not its user.
 (`skillHasTag(?s, push)`), and either one breaks a shield (approved 2026-12-21).
 
 **Keep the list small.** Range, direction and duration are parameters.
-`slow` describes a cast in [Combos](../../Examples/Combos.htn).
+`slow` describes a cast in [Combos](../Examples/Combos.htn).
 `downed` and `dead` describe outcomes. None needs an extra skill effect.
 Add a primitive only when an existing combination cannot express a distinction
 that changes a legal action, a reaction or an enemy transition.
@@ -48,7 +51,7 @@ Bait is the name for this sequence. The skill needs no bait keyword.
 ## HTN reference
 
 One word per concept. When a concept has no word here, ask the owner before coining one.
-Use the [turn rules](game-concepts.md) for timing. The tables below cover
+Use the turn rules (companions-loop `docs/rules/game-concepts.md`) for timing. The tables below cover
 world facts, methods and operators as well as skill descriptions.
 
 ## Agents

@@ -24,7 +24,7 @@ verbs first, then strategies, then the goal.
    make each method apply in turn; `indhtn_apply_plan` then `indhtn_list_facts` to check the
    effects.
 5. Once the plans are right, check that the level is worth playing:
-   `../authoring/game-design.md` and `level-design-loop.md`.
+   companions-loop's `docs/rules/game-design.md` and `level-design-loop.md`.
 
 ## Why a strategy gave no plan
 
@@ -39,7 +39,7 @@ of `N+1` counts for a method with `N` subtasks.
 
 Fix what the named `if()` or subtask needs, run again, and watch the count move right, toward
 index `N`. `anyOf`, `allOf` and `parallel()` merge their groundings: read their inner tasks'
-own entries. It needs an engine built with `INDHTN_CHOICE_TRACKING` (the repo build has it).
+own entries. It needs an engine built with `INDHTN_CHOICE_TRACKING` (OFF by default: `docs/upgrades/method-failure-tracking.md`).
 Full reference: `../upgrades/method-failure-tracking.md`.
 
 ## Execute, sense, replan

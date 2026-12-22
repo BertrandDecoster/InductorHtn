@@ -13,6 +13,7 @@ from typing import List, Dict, Callable, Optional, Any, Tuple
 # Add the current directory to path for imports
 sys.path.insert(0, os.path.dirname(__file__))
 
+from htn_project import project_root
 from indhtnpy import HtnPlanner, findAllPlansResultToPrologStringList, termToString, termName, termArgs
 
 
@@ -54,20 +55,10 @@ class HtnTestSuite:
         self.results: List[TestResult] = []
         self.htn_file = htn_file
         self._planner = None
-        self._project_root = self._find_project_root()
+        self._project_root = project_root()
 
         if htn_file:
             self.load_file(htn_file)
-
-    def _find_project_root(self) -> str:
-        """Find the project root directory (contains Examples/)."""
-        current = os.path.dirname(os.path.abspath(__file__))
-        while current != os.path.dirname(current):  # Not at filesystem root
-            if os.path.exists(os.path.join(current, "Examples")):
-                return current
-            current = os.path.dirname(current)
-        # Fallback to parent of src/Python
-        return os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 
     def _resolve_path(self, path: str) -> str:
         """Resolve a path relative to project root."""
