@@ -31,6 +31,7 @@ scripts, with no claim of optimality.
 These results cover the listed turn limits. The exam is unsearched.
 The two gate rooms omit attacks. In `two_keys`, Bob starts on the exit side,
 so his test checks gate opening. The searches remove one companion at a time.
-Run `Curriculum4AloneTest.DISABLED_*` manually after map changes.
+The searches were removed on 2026-12-22: these are past results, and no test
+checks them after a map change.
 
 [Keeper experiment](../../plans/cooperative-htn.md)
