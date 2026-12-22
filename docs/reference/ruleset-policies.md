@@ -2,7 +2,7 @@
 
 Recorded rulings for calls that come up again and again, so a run applies the ruling instead
 of asking. The owner's rules for style are in `../authoring/rubric.md`, and for what makes a
-level fun in companions-loop's `docs/rules/game-design.md`; where a policy here disagrees with them, they win.
+level fun in `companions-loop/docs/rules/game-design.md`; where a policy here disagrees with them, they win.
 The IDs are stable (POL-2, POL-4 and POL-6 were retired on 2026-11-10: they contradicted the
 owner's later rules, or the rubric now covers them).
 
@@ -25,7 +25,7 @@ appears in nearly every winning kit.
 
 - Precedent (2026-06-10): a method that gave one pair of skills 72 full plans, against 6 to 24
   for every other pair, was removed.
-- See companions-loop's `docs/rules/game-design.md` G2 ("no always-on answer").
+- See `companions-loop/docs/rules/game-design.md` G2 ("no always-on answer").
 
 ## POL-5. ASCII only in .htn sources
 

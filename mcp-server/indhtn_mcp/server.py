@@ -65,7 +65,8 @@ if _gui_backend not in sys.path:
     sys.path.insert(0, _gui_backend)
 
 try:
-    from htn_linter import lint_htn  # type: ignore
+    from htn_linter import lint_file, lint_htn  # type: ignore
+    from htn_project import project_root  # type: ignore
     _LINTER_OK = True
     _LINTER_ERR: str | None = None
 except Exception as e:
@@ -332,8 +333,12 @@ class IndHTNMCPServer:
             ),
             Tool(
                 name="indhtn_lint",
-                description="Lint HTN/Prolog source and return diagnostics. Does not require a session.",
-                inputSchema=obj({"source": {"type": "string"}}, required=["source"]),
+                description=(
+                    "Lint a .htn file (`path`, from the project's folder: its manifest's dependencies are "
+                    "known, as in `check`) or a piece of HTN/Prolog text (`source`, on its own). Give one "
+                    "of the two. Returns diagnostics. Does not require a session."
+                ),
+                inputSchema=obj({"path": {"type": "string"}, "source": {"type": "string"}}),
             ),
             # ---- Querying ----
             Tool(
@@ -824,8 +829,13 @@ async def _h_lint(srv: IndHTNMCPServer, args: dict) -> List[TextContent]:
             f"Linter not available: {_LINTER_ERR}",
             code="linter_unavailable",
         ))
-    source = _require_str(args, "source")
-    diagnostics = lint_htn(source)  # type: ignore[misc]
+    if args.get("path"):
+        path = os.path.join(project_root(), _require_str(args, "path"))
+        if not os.path.isfile(path):
+            return _text(_err_dict(f"No such file: {path}", code="file_not_found"))
+        diagnostics = lint_file(path)  # type: ignore[misc]
+    else:
+        diagnostics = lint_htn(_require_str(args, "source"))  # type: ignore[misc]
     return _text(_ok_dict(
         diagnostics=diagnostics,
         errorCount=sum(1 for d in diagnostics if d.get("severity") == "error"),

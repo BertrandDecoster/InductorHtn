@@ -28,13 +28,13 @@ def _dependency_sources(path):
     """Sources of the manifest's dependencies, in load order ([] outside components/levels)."""
     manifest = os.path.join(os.path.dirname(os.path.abspath(path)), "manifest.json")
     if not os.path.exists(manifest):
-        return [], None
+        return []
     sys.path.insert(0, PY_DIR)
     from htn_components.loader import ComponentLoader
     from htn_components.manifest import Manifest
     deps = Manifest.load(manifest).dependencies
     loader = ComponentLoader(None, project_root())
-    return [text for _, text in loader.resolve_sources(deps)], os.path.dirname(os.path.abspath(path))
+    return [text for _, text in loader.resolve_sources(deps)]
 
 
 def _engine(dep_sources, source, goal, max_plans):
@@ -111,13 +111,22 @@ def _locate_compile_error(source, msg):
     return ln, cl, reason
 
 
-def _lint(path, source, component_dir):
+def lint_path(path, source=None, requires=()):
+    """Lint a file as what it is: its manifest's dependencies known, and the game's rules on
+    for a component or a level of the project. Every tool that lints a file goes through here
+    (check, test, certify, the gate, the MCP server, the GUI), so they all say the same.
+    `source`: its text when it is not saved yet; `requires`: signatures known on top."""
     sys.path.insert(0, os.path.join(TOOLS_ROOT, "gui", "backend"))
     from htn_linter import HtnLinter
-    external = set()
-    if component_dir:
+    if source is None:
+        with open(path, encoding="utf-8") as f:
+            source = f.read()
+    external = set(requires)
+    component_dir = os.path.dirname(os.path.abspath(path))
+    if os.path.exists(os.path.join(component_dir, "manifest.json")):
+        sys.path.insert(0, PY_DIR)
         from htn_components.cli import _collect_external_signatures
-        external = _collect_external_signatures(component_dir)
+        external |= _collect_external_signatures(component_dir)
     norm = os.path.abspath(path).replace("\\", "/")
     root = project_root().replace("\\", "/").rstrip("/")
     level = norm.startswith(root + "/levels/")
@@ -131,7 +140,7 @@ def run_check(path, goal=None, max_plans=5, fast=False, out=print):
     source = open(path, encoding="utf-8").read()
     errors = 0
     try:
-        deps, component_dir = _dependency_sources(path)
+        deps = _dependency_sources(path)
     except Exception as exc:  # a broken manifest is itself worth reporting
         out(f"{rel}:1:1: error MAN001 cannot load the manifest's dependencies: {exc}")
         return 1
@@ -148,7 +157,7 @@ def run_check(path, goal=None, max_plans=5, fast=False, out=print):
         out(f"{rel}:1:1: error ENG001 {result['error']}")
         errors += 1
 
-    for d in _lint(path, source, component_dir):
+    for d in lint_path(path, source):
         sev = getattr(d, "severity", "warning")
         if sev == "error":
             errors += 1

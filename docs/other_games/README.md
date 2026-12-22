@@ -38,7 +38,7 @@ The catalog is organized by *problem*, not by game, so patterns are reusable acr
 
 ## Fit for *The Companions*
 
-This catalog is the **supplier**; the game in companions-loop's `docs/game-design/GDD.md` — *The
+This catalog is the **supplier**; the game in `companions-loop/docs/game-design/GDD.md` — *The
 Companions* — is the **consumer**. The patterns here were mined from 4–20-player games with fungible
 roles and shared economies, so only the ones that survive a **3-agent, single-hero, no-shared-economy**
 team transfer directly. The rest are breadth and validation, not direct fuel.

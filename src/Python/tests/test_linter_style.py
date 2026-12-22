@@ -57,9 +57,9 @@ agent(?x) :- enemy(?x).
 
 
 def test_the_check_command_knows_a_level_by_its_folder():
-    from htn_components.check import _lint
+    from htn_components.check import lint_path
     source = "defeat(?e) :- if(enemy(?e)), do(opX(?e)).\nopX(?e) :- del(), add().\n"
-    codes = lambda *p: [d.code for d in _lint(os.path.join(ROOT, *p), source, None)]
+    codes = lambda *p: [d.code for d in lint_path(os.path.join(ROOT, *p), source)]
     assert codes("levels", "x", "level.htn").count("STY009") == 2
     assert "STY009" not in codes("components", "goals", "x", "src.htn")
 

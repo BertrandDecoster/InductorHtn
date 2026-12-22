@@ -8,7 +8,7 @@ Superseded. The 940-line authoring guide is replaced by a rubric, a pattern cata
 - Patterns, with the gold examples to read:
   [`../authoring/patterns.md`](../authoring/patterns.md)
 - The workflow: the `htn-author` skill (`.claude/skills/htn-author/SKILL.md`)
-- What makes a level fun: companions-loop's `docs/rules/game-design.md`
+- What makes a level fun: `companions-loop/docs/rules/game-design.md`
 - Debugging and performance: [`ruleset-debugging.md`](ruleset-debugging.md); recorded rulings
   and acceptable lint codes: [`ruleset-policies.md`](ruleset-policies.md)
 

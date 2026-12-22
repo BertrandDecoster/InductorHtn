@@ -32,8 +32,8 @@ strategy written for one room.
 
 | File | Holds | Never holds |
 |---|---|---|
-| `components/rules/world` | Verbs, one method for each way the world allows | An enemy, a skill or a level name |
-| `components/rules/enemy_states` | The strategies, bound to state facts | A position or a level name |
+| `companions-loop/rulesets/components/rules/world` | Verbs, one method for each way the world allows | An enemy, a skill or a level name |
+| `companions-loop/rulesets/components/rules/enemy_states` | The strategies, bound to state facts | A position or a level name |
 | `levels/<room>/level.htn` | Facts: map, enemy states, skills, goal | A method or an operator |
 
 ## Example

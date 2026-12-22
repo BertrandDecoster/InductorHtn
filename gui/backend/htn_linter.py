@@ -1379,7 +1379,6 @@ def lint_htn(source: str) -> List[Dict]:
 
 
 def lint_file(file_path: str) -> List[Dict]:
-    """Lint an HTN file and return diagnostics"""
-    with open(file_path, 'r', encoding='utf-8') as f:
-        source = f.read()
-    return lint_htn(source)
+    """Lint an HTN file, with what its manifest depends on known (check.lint_path)"""
+    from htn_components.check import lint_path
+    return [d.to_dict() for d in lint_path(file_path)]

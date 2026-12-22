@@ -67,7 +67,8 @@ Dialects: `htn`, `htn_custom_vars` (default — `?var` prefix),
 - `indhtn_list_facts(sessionId, filterPredicate?)`
 - `indhtn_list_goals(sessionId)` — `goals(...)` directives in the ruleset
 - `indhtn_introspect(source)` — static parse: methods, operators, facts
-- `indhtn_lint(source)` — diagnostics from the GUI linter
+- `indhtn_lint(path)` — diagnostics of a file, as `check` gives them; `indhtn_lint(source)` lints
+  a piece of text on its own, so what it takes from elsewhere is reported undefined
 
 ### Query / Plan
 - `indhtn_query(sessionId, query)` — Prolog query (no `do()`)
@@ -207,7 +208,7 @@ interrupted, so the caps bound what is asked of it. On the rulesets in `Examples
 docs of the level or an earlier log; no `indhtn_fun`, no session tools on the same file. Play
 to win: try the obvious thing first, undo when stuck, give up with `indhtn_act(id,
 "give_up")`, and only then call `indhtn_explain`. The `htn-playtester` agent
-(`.claude/agents/htn-playtester.md`) has exactly these tools and nothing else.
+(`companions-loop/.claude/agents/htn-playtester.md`) has exactly these tools and nothing else.
 
 ## Response shape: `ok`, partial failures, and `errors[]`
 

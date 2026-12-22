@@ -10,8 +10,8 @@ import os
 import subprocess
 import sys
 
-ROOT = os.environ.get("CLAUDE_PROJECT_DIR") or os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", ".."))
+# This repo, also when another one runs the hook (HTN_PROJECT_DIR then names its rulesets)
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
 def python_exe():

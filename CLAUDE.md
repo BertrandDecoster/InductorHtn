@@ -3,7 +3,7 @@
 InductorHTN: a lightweight HTN planner for C++ and Python. SHOP model, memory-constrained,
 stackless execution. This repo is the planner and the tools that check a ruleset (linter, metrics,
 gate, MCP server, GUI). **The game's rulesets, vocabulary and design docs are in companions-loop**
-(`rulesets/`, `docs/rules/`). How the repos fit: companions-loop `docs/SYSTEM.md`.
+(`rulesets/`, `companions-loop/docs/rules/`). How the repos fit: `companions-loop/docs/SYSTEM.md`.
 
 Always enter the Python venv first. On Windows: `source .venv/Scripts/activate`.
 
@@ -24,7 +24,7 @@ Always enter the Python venv first. On Windows: `source .venv/Scripts/activate`.
   generic verbs. Imperative scripts, effect engines, guard stacks and invented jargon are slop.
 - **Only the owner's rating says a ruleset is good.** Checks, metrics and the reviewer catch
   known failures; they are not the verdict.
-- **A game ruleset** follows companions-loop's `docs/rules/`: the vocabulary, the design order (enemy
+- **A game ruleset** follows `companions-loop/docs/rules/`: the vocabulary, the design order (enemy
   states, world rules, skills, then strategies), the turn rules, the curriculum.
 - **Examples, by pattern:** `docs/authoring/patterns.md`. Reference game ruleset:
   `Examples/Combos.htn`. Gold: `Examples/Taxi.htn`, `Examples/Game.htn`,

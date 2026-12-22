@@ -365,7 +365,7 @@ def cmd_test(args) -> int:
     htn_path = src_path if os.path.exists(src_path) else (level_path if os.path.exists(level_path) else None)
     if htn_path:
         print("\n[1/2] Running linter...")
-        lint_result = run_linter(htn_path, component_path)
+        lint_result = run_linter(htn_path)
         results["linter"] = lint_result
         print(f"  Linter: {'PASS' if lint_result else 'FAIL'}")
     else:
@@ -430,9 +430,6 @@ def cmd_certify(args) -> int:
             provides, requires = infer_contracts(source)
             manifest.provides = provides
             manifest.requires = requires
-            # Persist immediately so run_linter (which reads manifest.json)
-            # sees the fresh requires list.
-            manifest.save(os.path.join(component_path, "manifest.json"))
             if args.verbose:
                 print(f"Contracts: provides={len(provides)}, requires={len(requires)}")
         except Exception as exc:
@@ -453,7 +450,7 @@ def cmd_certify(args) -> int:
     # Step 1: Linter
     if htn_path:
         print("\n[1/3] Running linter...")
-        results["linter"] = run_linter(htn_path, component_path)
+        results["linter"] = run_linter(htn_path, requires=manifest.requires)
         print(f"  Linter: {'PASS' if results['linter'] else 'FAIL'}")
 
     # Step 2: Tests
@@ -2017,48 +2014,19 @@ def cmd_coverage(args) -> int:
 # Helper Functions
 # =============================================================================
 
-def run_linter(htn_path: str, component_path: str = None) -> bool:
-    """Run the HTN linter on a file.
-
-    The set of signatures defined externally (in declared dependencies,
-    or whitelisted via the manifest's `requires` contract) is passed to
-    the linter so it does not flag them as undefined.
-
-    Args:
-        htn_path: Path to the HTN file to lint
-        component_path: Path to component directory (to resolve dependencies)
-    """
+def run_linter(htn_path: str, requires=()) -> bool:
+    """Lint a file (check.lint_path); print its errors. False when it has any, or when the
+    linter cannot run: an unchecked file did not pass. `requires`: signatures its manifest
+    does not list yet."""
+    from htn_components.check import lint_path
     try:
-        # Import linter from gui backend
-        sys.path.insert(0, os.path.join(TOOLS_ROOT, "gui", "backend"))
-        from htn_linter import HtnLinter
-
-        with open(htn_path, 'r', encoding='utf-8') as f:
-            content = f.read()
-
-        external_signatures = set()
-        if component_path:
-            external_signatures = _collect_external_signatures(component_path)
-
-        linter = HtnLinter(content, external_signatures=external_signatures)
-        diagnostics = linter.lint()
-
-        errors = [d for d in diagnostics if getattr(d, 'severity', '') == "error"]
-
-        if errors:
-            for error in errors:
-                line = getattr(error, 'line', '?')
-                msg = getattr(error, 'message', 'Unknown error')
-                print(f"    Line {line}: {msg}")
-            return False
-
-        return True
-    except ImportError:
-        print("    Warning: Linter not available (gui/backend/htn_linter.py not found)")
-        return True  # Pass if linter not available
+        errors = [d for d in lint_path(htn_path, requires=requires) if d.severity == "error"]
     except Exception as e:
         print(f"    Linter error: {e}")
         return False
+    for error in errors:
+        print(f"    Line {error.line}: {error.message}")
+    return not errors
 
 
 def _collect_external_signatures(component_path: str) -> set:

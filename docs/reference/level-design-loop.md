@@ -2,9 +2,9 @@
 
 ## 1. Write a brief
 
-Follow the order (companions-loop `docs/rules/game-design.md`): enemy states, world rules, skills, and
+Follow the order (`companions-loop/docs/rules/game-design.md`): enemy states, world rules, skills, and
 only then strategies. Get the owner's approval before implementing. A
-teaching room (companions-loop `docs/rules/curriculum/`) only needs the mechanic, winning and
+teaching room (`companions-loop/docs/rules/curriculum/`) only needs the mechanic, winning and
 failing replays, and one HTN concept.
 
 The brief has these parts, in this order:

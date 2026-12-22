@@ -5,10 +5,10 @@ Play [The Counterweight](../prototypes/coop-play/README.md) or inspect the [keep
 ## Design a cooperative puzzle
 
 The game's rulesets, vocabulary, turn rules, playtest rooms and design docs are in companions-loop:
-`rulesets/`, `docs/rules/`, `docs/game-design/`.
+`rulesets/`, `companions-loop/docs/rules/`, `companions-loop/docs/game-design/`.
 
-1. Start there with `docs/rules/vocabulary.md` and `docs/rules/game-design.md`.
-2. Check `docs/rules/game-concepts.md` and `docs/rules/curriculum/`.
+1. Start there with `companions-loop/docs/rules/vocabulary.md` and `companions-loop/docs/rules/game-design.md`.
+2. Check `companions-loop/docs/rules/game-concepts.md` and `companions-loop/docs/rules/curriculum/`.
 3. Write a [level brief](reference/level-design-loop.md). See the [keeper experiment](plans/cooperative-htn.md) for a two-route test.
 4. Review the [design research and HTN games](research/fun-cross-reference.md) or browse [cooperation patterns](other_games/README.md).
 

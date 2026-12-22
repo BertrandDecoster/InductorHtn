@@ -16,10 +16,10 @@ the rubric, the patterns and the checks.
   strategies share.
 - **Rules first:** enemy states, then world rules, then skills. A strategy is the name of a
   chain they allow. It is written after a replay shows it works, and serves any enemy with the
-  same state facts (companions-loop's `docs/rules/game-design.md`, "The order").
+  same state facts (`companions-loop/docs/rules/game-design.md`, "The order").
 - A file under `levels/` has facts only, no method or operator (`STY009`).
 - The author chooses the plans: write the expected plan set first (R4b).
-- What makes a level fun (several different ways, no solo, no skill that kills): companions-loop's `docs/rules/game-design.md`.
+- What makes a level fun (several different ways, no solo, no skill that kills): `companions-loop/docs/rules/game-design.md`.
 - A script of one-off helpers ("scout, deploy trap, hide, finish") is slop.
 - An effect or reaction engine that the strategies go through is slop.
 - Invented jargon is slop. Use plain game words, and few of them.

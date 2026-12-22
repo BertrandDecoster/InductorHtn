@@ -24,7 +24,7 @@ verbs first, then strategies, then the goal.
    make each method apply in turn; `indhtn_apply_plan` then `indhtn_list_facts` to check the
    effects.
 5. Once the plans are right, check that the level is worth playing:
-   companions-loop's `docs/rules/game-design.md` and `level-design-loop.md`.
+   `companions-loop/docs/rules/game-design.md` and `level-design-loop.md`.
 
 ## Why a strategy gave no plan
 
