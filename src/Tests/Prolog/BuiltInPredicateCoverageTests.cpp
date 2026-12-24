@@ -269,15 +269,21 @@ SUITE(BuiltInPredicateRealWorldTests)
         CHECK_EQUAL("((?X = 12))", result);
     }
     
-    // TEST(Is_KnownLimitations)
-    // {
-    //     BuiltInTestHelper helper;
-        
-    //     // BUG #5: Division by zero returns 0 instead of failing
-    //     string result = helper.SolveGoals("goals(is(?X, /(5, 0))).");
-    //     CHECK_EQUAL("((?X = 0))", result); // Known incorrect behavior
-        
-    // }
+    TEST(Is_DivisionByZeroFails)
+    {
+        for(string goal : { "is(?X, /(5, 0))", "is(?X, /(5.0, 0))", "is(?X, /(5, 0.0))", "is(?X, +(1, /(5, -(2, 2))))",
+                            "is(/(5, 0), 3)", ">(/(5, 0), 1)" })
+        {
+            BuiltInTestHelper helper;
+            CHECK_EQUAL("null", helper.SolveGoals("goals(" + goal + ")."));
+        }
+
+        // Only that branch fails
+        BuiltInTestHelper helper;
+        CHECK_EQUAL("((?B = 2, ?X = 3))", helper.SolveGoals("n(0). n(2). goals(n(?B), is(?X, /(6, ?B)))."));
+        BuiltInTestHelper zeroOnTop;
+        CHECK_EQUAL("((?X = 0))", zeroOnTop.SolveGoals("goals(is(?X, /(0, 5)))."));
+    }
 
     // ========== atomic/1 Working Tests ==========
     TEST(Atomic_TypeTesting)

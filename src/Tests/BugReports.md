@@ -10,21 +10,7 @@ InductorHTN is a fully functional HTN planner with 97% test success rate. The fo
 
 ## Known Issues by Category
 
-#### ISSUE #3: Division by Zero Behavior
-- **Severity**: Low  
-- **Component**: Prolog arithmetic
-- **Description**: Division by zero returns 0 instead of failing gracefully
-- **Reproduction**: 
-  ```prolog
-  goals(is(?X, /(5, 0))).
-  ```
-- **Expected**: `null` (failure)
-- **Actual**: `((?X = 0))`
-- **Workaround**: Check for zero divisor before division:
-  ```prolog
-  safe_divide(?A, ?B, ?R) :- \\=(?B, 0), is(?R, /(?A, ?B)).
-  ```
-
+None open. (Issue #3, division by zero, fixed on 2026-12-24: it fails.)
 
 ## Non-Issues (Confirmed Working)
 
@@ -63,7 +49,6 @@ All documented issues have workarounds and do not prevent system use for its int
 ### Medium Priority (Enhancement Opportunities)
 - atom_concat/3 reverse lookup support
 - mod() function implementation  
-- Division by zero proper failure
 
 
 ## Conclusion

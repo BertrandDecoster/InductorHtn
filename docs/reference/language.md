@@ -363,8 +363,8 @@ item(a, 3). item(b, 5). item(c, 5).
 % => ?y = 5, ?x = b
 ```
 
-Numbers: `/` on two integers is integer division. Use a float to get a fraction. There is no
-unary minus, so write `-(0, ?x)`. `==` is structural: `==(1, 1.0)` fails, while `=<` and `>=`
+Numbers: `/` on two integers is integer division. Use a float to get a fraction. Dividing by
+zero fails, as a condition that is not met. There is no unary minus, so write `-(0, ?x)`. `==` is structural: `==(1, 1.0)` fails, while `=<` and `>=`
 compare values.
 
 ```htn

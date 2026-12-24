@@ -59,7 +59,8 @@ std::shared_ptr<HtnTerm> HtnArithmeticOperators::Divide(HtnTermFactory *factory,
     {
         HtnTermType leftType = leftEval->GetTermType();
         std::shared_ptr<HtnTerm>rightEval = right->Eval(factory);
-        if(rightEval != nullptr)
+        // Nothing divides by zero: no result, so the goal fails (an integer one would crash the process)
+        if(rightEval != nullptr && rightEval->GetDouble() != 0)
         {
             HtnTermType rightType = rightEval->GetTermType();
             if(leftType == HtnTermType::IntType && rightType == HtnTermType::IntType)

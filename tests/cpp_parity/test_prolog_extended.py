@@ -242,8 +242,7 @@ class TestIsExtended:
 
     def test_division_by_zero(self):
         h = PrologTestHelper()
-        # C++ returns null; Python engine returns 0
-        assert h.solve("goals(is(X, /(5, 0))).") == "((?X = 0))"
+        assert h.solve("goals(is(X, /(5, 0))).") == "null"
 
     def test_modulo(self):
         h = PrologTestHelper()

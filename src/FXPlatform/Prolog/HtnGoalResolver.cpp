@@ -2115,7 +2115,7 @@ void HtnGoalResolver::RuleIs(ResolveState *state)
                         if(lValue->isArithmetic())
                         {
                             shared_ptr<HtnTerm> lValueResult = lValue->Eval(termFactory);
-                            if(lValueResult->TermCompare(*exprResult) == 0)
+                            if(lValueResult != nullptr && lValueResult->TermCompare(*exprResult) == 0)
                             {
                                 // Rule resolves to true so no new terms, no unifiers got added since it was ground so no changes there
                                 // Nothing to process on children so no special return handling
@@ -2125,8 +2125,8 @@ void HtnGoalResolver::RuleIs(ResolveState *state)
                             }
                             else
                             {
-                                // lValue != rValue so it fails
-                                Trace2("FAIL       ", "{0} is not {1}", state->initialIndent + resolveStack->size(), state->fullTrace, lValueResult->ToString(), exprResult->ToString());
+                                // lValue != rValue, or it can't be evaluated, so it fails
+                                Trace2("FAIL       ", "{0} is not {1}", state->initialIndent + resolveStack->size(), state->fullTrace, lValue->ToString(), exprResult->ToString());
                                 state->RecordFailure(goal, currentNode);
                                 resolveStack->pop_back();
                             }
