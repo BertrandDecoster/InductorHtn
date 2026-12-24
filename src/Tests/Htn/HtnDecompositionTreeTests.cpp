@@ -389,4 +389,29 @@ SUITE(HtnDecompositionTreeTests)
             CHECK_EQUAL(1, entry.second);
         }
     }
+
+    // Test: parallel()'s tasks are siblings of what follows it, which must not end up under an operator
+    TEST(TasksAfterParallelKeepTheirParent)
+    {
+        TreeTestHelper helper;
+        auto solution = helper.FindFirstSolution(R"(
+            win() :- if(), do(parallel(can, opC, opC), last, opB).
+            can() :- if(), do(opA).
+            last() :- if(), do(opB).
+            opA() :- del(), add(). opB() :- del(), add(). opC() :- del(), add().
+            goals(win()).
+        )");
+        CHECK(solution != nullptr);
+        if(!solution) return;
+
+        string children;
+        for(int id : solution->decompositionTree[0].childNodeIDs)
+        {
+            for(const auto& node : solution->decompositionTree)
+            {
+                if(node.treeNodeID == id) children += node.taskName.substr(0, node.taskName.find('(')) + " ";
+            }
+        }
+        CHECK_EQUAL("parallel can opC opC last opB ", children);
+    }
 }

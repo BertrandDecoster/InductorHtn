@@ -318,6 +318,15 @@ public:
         }
     }
 
+    // One task of the current scope was replaced, on this same node, by `count` tasks (parallel()):
+    // they are all its siblings. The first one takes the slot of the task it replaces.
+    void replaceSiblingBy(int count)
+    {
+        if(!siblingStack.empty()) {
+            siblingStack.back().second = std::max(0, siblingStack.back().second + count - 1);
+        }
+    }
+
     // Decrement the sibling count when moving to the next task on the same node,
     // and pop exhausted scopes. This ensures tasks from outer scopes (merged remainingTasks)
     // use the correct parent scope.
@@ -1017,6 +1026,9 @@ bool HtnPlanner::CheckForSpecialTask(PlanState *planState)
         // Don't use SearchNextNode because it would prepend to existing tasks,
         // leaving the parallel() term to be re-processed
         node->tasks = expandedTasks;
+#ifdef INDHTN_TREE_SIBLING_TRACKING
+        node->replaceSiblingBy((int)node->task->arguments().size());
+#endif
         node->continuePoint = PlanNodeContinuePoint::NextTask;
         return true;
     }
