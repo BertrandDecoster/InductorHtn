@@ -338,6 +338,8 @@ public:
     std::shared_ptr<SolutionType> FindPlan(HtnTermFactory *factory, std::shared_ptr<HtnRuleSet> initialState, std::vector<std::shared_ptr<HtnTerm>> &initialGoals, int memoryBudget = 5000000);
     // Always check factory->outOfMemory() after calling to see if we ran out of memory during processing and the plan might not be complete
     std::shared_ptr<SolutionType> FindNextPlan(PlanState *planState);
+    // Does to `state` what a step of a plan does. A step that is no operator does nothing
+    void ApplyOperator(HtnTermFactory *factory, std::shared_ptr<HtnRuleSet> state, std::shared_ptr<HtnTerm> step);
     bool HasGoal(const std::string &term);
     // Very inefficient but useful for testing
     bool DebugHasMethod(const std::string &head, const std::string &constraints, const std::string &tasks);

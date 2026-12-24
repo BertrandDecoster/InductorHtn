@@ -264,6 +264,7 @@ class OperatorTemplate:
     dels: List[Any]
     adds: List[Any]
     component: str
+    hidden: bool = False           # in no plan
 
     @property
     def signature(self) -> str:
@@ -360,6 +361,7 @@ def collect_operator_templates(
                 dels=dels,
                 adds=adds,
                 component=component,
+                hidden=rule.has_hidden,
             )
             out[tmpl.signature] = tmpl
     return out

@@ -12,6 +12,7 @@ target_sources(runtests
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnAdvancedFeaturesTests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnDecompositionTreeTests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnParallelTests.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/PlanCostsTests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnNumericFluentTests.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnChoiceTrackingTests.cpp
 )

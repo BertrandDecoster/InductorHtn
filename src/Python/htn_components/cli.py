@@ -2412,6 +2412,98 @@ def cmd_gate(args) -> int:
     return 0 if report.passed else 1
 
 
+def cmd_cost_check(args) -> int:
+    """Can the plans of these rulesets be ordered on their full cost? Names each operator that prevents it."""
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
+    from htn_components.loader import ComponentLoader, LoadError
+    from htn_components.manifest import Manifest
+    from htn_metrics.cost import CostError, CostTable
+    from htn_metrics.extract import collect_operator_templates
+
+    root = project_root()
+    files = []
+    for path in args.paths or [os.path.join(root, "components"), os.path.join(root, "levels")]:
+        found = next((p for p in (os.path.join(root, path), os.path.join(root, "levels", path), path) if os.path.exists(p)), None)
+        if not found:
+            print(f"Error: not found: {path}")
+            return 1
+        files += [found] if os.path.isfile(found) else sorted(
+            os.path.join(folder, name) for folder, _, names in os.walk(found) for name in names if name.endswith(".htn"))
+    try:
+        table = CostTable.load(args.costs)
+    except (CostError, OSError, ValueError) as exc:
+        print(f"Error: {exc}")
+        return 1
+
+    # A level or a component is checked with everything it loads
+    sources = {}
+    for path in files:
+        with open(path, encoding="utf-8") as f:
+            sources[os.path.relpath(path, root) if path.startswith(root) else path] = f.read()
+        manifest = os.path.join(os.path.dirname(path), "manifest.json")
+        if os.path.exists(manifest):
+            loader = ComponentLoader(None, root, warn=lambda _m: None)
+            try:
+                loaded = loader.resolve_sources(Manifest.load(manifest).dependencies)
+            except LoadError as exc:
+                print(f"Error: {path}: {exc}")
+                return 1
+            for name, text in loaded:
+                sources.setdefault(os.path.join("components", os.path.normpath(name), "src.htn"), text)
+
+    operators = gaps = 0
+    for path, text in sorted(sources.items()):
+        signatures = [s for s, op in collect_operator_templates([(path, text)]).items() if not op.hidden]
+        operators += len(signatures)
+        for signature, why in table.gaps(signatures):
+            gaps += 1
+            print(f"{path}: {signature}: {why}")
+    if gaps:
+        print(f"{gaps} gap(s) for {operators} operators: the plans that use them rank after the others")
+        return 1
+    print(f"every operator has a cost ({operators} operators, {len(sources)} files)")
+    return 0
+
+
+def cmd_cost(args) -> int:
+    """A level's plans, cheapest first."""
+    sys.path.insert(0, os.path.join(TOOLS_ROOT, "src", "Python"))
+    from htn_metrics.cost import CostError, CostTable, rank
+    from htn_metrics.extract import ExtractError, extract_plan_space, load_level_spec, normalize_fact
+
+    try:
+        table = CostTable.load(args.costs)
+        spec = load_level_spec(args.level)
+        without = {normalize_fact(f.rstrip(".")) for f in args.without}
+        unknown = without - set(spec.facts)
+        if unknown:
+            print(f"Error: not a fact of the level: {', '.join(sorted(unknown))}")
+            return 1
+        facts = [f for f in spec.facts if f not in without] + [normalize_fact(f.rstrip(".")) for f in args.fact]
+        space = extract_plan_space(args.level, goal=args.goal, facts=facts, spec=spec)
+        ranked = rank(space.plans, space.initial_facts, table)
+    except (CostError, ExtractError, OSError, ValueError) as exc:
+        print(f"Error: {exc}")
+        return 1
+
+    unpriced = sorted({name for _, cost in ranked for name in cost.unpriced})
+    if args.json:
+        print(json.dumps({"level": space.level_id, "goal": space.goal, "truncated": space.truncated, "unpriced": unpriced, "plans": [
+            {"plan": plan.index + 1, "value": round(cost.value(table.rates), 2), "seconds": round(cost.seconds, 2),
+             "steps": round(cost.time, 2), "unpriced_steps": cost.unpriced_steps, "work": round(cost.work, 2), "spent": cost.spent,
+             "operators": [op.text for op in plan.operators]} for plan, cost in ranked]}, indent=2))
+        return 0
+    print(f"{space.level_id}: {space.goal} -> {len(ranked)} plan(s)" + (", some missing" if space.truncated else ""))
+    for plan, cost in ranked:
+        spent = ", ".join(f"{cost.total(r):.1f} {r}" for r in cost.spent)
+        print(f"  plan {plan.index + 1:3d}  worth {cost.value(table.rates):6.1f} s = {cost.seconds:5.1f} s ({cost.time:.0f} steps; "
+              f"{cost.work:.0f} one at a time)" + (f" + {spent}" if spent else "")
+              + (f"  [{cost.unpriced_steps} step(s) without a cost]" if cost.unpriced_steps else ""))
+    if unpriced:
+        print(f"  no cost, so their plans rank after the others: {', '.join(unpriced)}")
+    return 0
+
+
 def _discover_levels() -> List[str]:
     levels_dir = os.path.join(project_root(), "levels")
     if not os.path.isdir(levels_dir):
@@ -2694,6 +2786,24 @@ Examples:
     gate_parser.add_argument("--json", action="store_true", help="Emit JSON")
     gate_parser.add_argument("--player", help="Count only the blind playthroughs with this player label")
     gate_parser.set_defaults(func=cmd_gate)
+
+    # cost-check command
+    cost_check_parser = subparsers.add_parser(
+        "cost-check", help="Name the operators without a cost; exit 1 if any (default: the whole project)")
+    cost_check_parser.add_argument("paths", nargs="*", help="Levels, folders or .htn files")
+    cost_check_parser.add_argument("--costs", required=True, help="The cost table (JSON)")
+    cost_check_parser.set_defaults(func=cmd_cost_check)
+
+    # cost command
+    cost_parser = subparsers.add_parser(
+        "cost", help="A level's plans, cheapest first, by a table of what each operator costs")
+    cost_parser.add_argument("level", help="Level name under levels/, or a .htn file with goals(...)")
+    cost_parser.add_argument("--costs", required=True, help="The cost table (JSON; see htn_metrics/cost.py)")
+    cost_parser.add_argument("--goal", help="Another goal than the level's")
+    cost_parser.add_argument("--without", action="append", default=[], metavar="FACT", help="Drop a fact of the level")
+    cost_parser.add_argument("--fact", action="append", default=[], metavar="FACT", help="Add a fact")
+    cost_parser.add_argument("--json", action="store_true", help="Emit JSON")
+    cost_parser.set_defaults(func=cmd_cost)
 
     # fun-all command
     fun_all_parser = subparsers.add_parser(

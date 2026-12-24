@@ -13,7 +13,7 @@ The HTN planner returns only a flat list of operators via `ToStringSolution()`. 
    % Original
    travel-to(?dest) :- if(at(?here)), do(walk(?here, ?dest)).
 
-   % Transformed - m1 indicates first method alternative
+   % Transformed - m1: this method has 1 subtask, so it ends after 1 child
    travel-to(?dest) :- if(at(?here)), do(m1_travel-to(?dest), walk(?here, ?dest)).
    m1_travel-to(?dest) :- del(), add().  % Empty dummy operator
    ```

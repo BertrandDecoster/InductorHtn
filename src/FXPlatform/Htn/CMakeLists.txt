@@ -9,6 +9,8 @@ target_sources(lib
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnOperator.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnPlanner.h
         ${CMAKE_CURRENT_SOURCE_DIR}/HtnPlanner.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/PlanCosts.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/PlanCosts.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/PlanParallelizer.h
         ${CMAKE_CURRENT_SOURCE_DIR}/PlanParallelizer.cpp
 )

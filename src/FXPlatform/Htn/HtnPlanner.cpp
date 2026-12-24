@@ -789,6 +789,49 @@ static bool ApplyFluentDeltas(
     return true;
 }
 
+// The facts an operator removes and adds in `state`, `mgu` being its arguments. False: a fluent can't be applied.
+// Numeric fluent effects: the MGU is substituted into each whole increase(...)/decrease(...) term, then they are
+// translated into removals + additions. The order of the effects: del() removals, then the fluents' del/add pairs,
+// then add() additions.
+static bool GroundEffects(HtnTermFactory *factory, HtnOperator *op, const UnifierType &mgu, HtnRuleSet *state,
+                          vector<shared_ptr<HtnTerm>> &removals, vector<shared_ptr<HtnTerm>> &additions)
+{
+    removals = *HtnGoalResolver::SubstituteUnifiers(factory, mgu, op->deletions());
+    additions.clear();
+    if(!ApplyFluentDeltas(factory, state,
+                          *HtnGoalResolver::SubstituteUnifiers(factory, mgu, op->increases()),
+                          *HtnGoalResolver::SubstituteUnifiers(factory, mgu, op->decreases()),
+                          removals, additions))
+    {
+        return false;
+    }
+
+    shared_ptr<vector<shared_ptr<HtnTerm>>> added = HtnGoalResolver::SubstituteUnifiers(factory, mgu, op->additions());
+    additions.insert(additions.end(), added->begin(), added->end());
+    return true;
+}
+
+void HtnPlanner::ApplyOperator(HtnTermFactory *factory, shared_ptr<HtnRuleSet> state, shared_ptr<HtnTerm> step)
+{
+    OperatorsType::iterator found = m_operators.find(step->name());
+    if(found == m_operators.end()) { return; }
+
+    shared_ptr<UnifierType> mgu = HtnGoalResolver::Unify(factory, step, found->second->head());
+    vector<shared_ptr<HtnTerm>> removals, additions, removed, added;
+    if(mgu == nullptr || !GroundEffects(factory, found->second, *mgu, state.get(), removals, additions)) { return; }
+
+    // The state may lack what a hidden operator did, since no plan shows it: only what holds is removed
+    for(const shared_ptr<HtnTerm> &fact : removals)
+    {
+        if(state->HasFact(fact)) { removed.push_back(fact); }
+    }
+    for(const shared_ptr<HtnTerm> &fact : additions)
+    {
+        if(!state->HasFact(fact) || std::find(removed.begin(), removed.end(), fact) != removed.end()) { added.push_back(fact); }
+    }
+    state->Update(factory, removed, added);
+}
+
 bool HtnPlanner::CheckForOperator(PlanState *planState)
 {
     // Make the code more readable and get rid of one pointer dereference
@@ -810,28 +853,10 @@ bool HtnPlanner::CheckForOperator(PlanState *planState)
             // Substitute the MGU into any variables in the operator
             shared_ptr<HtnTerm> operatorSubstituted = HtnGoalResolver::SubstituteUnifiers(factory, *mgu.get(), op->head());
 
-            // And into the adds and deletes
-            shared_ptr<vector<shared_ptr<HtnTerm>>> finalRemovals = HtnGoalResolver::SubstituteUnifiers(factory, *mgu, op->deletions());
-            shared_ptr<vector<shared_ptr<HtnTerm>>> finalAdditions = HtnGoalResolver::SubstituteUnifiers(factory, *mgu, op->additions());
-
-            // Numeric fluent effects: substitute the MGU into each whole
-            // increase(...)/decrease(...) term up front, then translate into
-            // additional removals + additions. This preserves the documented
-            // ordering: del() removals (already in finalRemovals), then
-            // fluent del/add pairs, then add() additions.
-            shared_ptr<vector<shared_ptr<HtnTerm>>> substitutedIncreases = HtnGoalResolver::SubstituteUnifiers(factory, *mgu, op->increases());
-            shared_ptr<vector<shared_ptr<HtnTerm>>> substitutedDecreases = HtnGoalResolver::SubstituteUnifiers(factory, *mgu, op->decreases());
-
-            // Build a working pair of removals/additions so the fluent step
-            // can append in source order. We rebuild the add list as
-            // [del-deletions] then [fluent-removals] for removals, and
-            // [fluent-additions] then [op-additions] for additions, to
-            // preserve the spec'd ordering of effects.
-            vector<shared_ptr<HtnTerm>> workingRemovals = *finalRemovals;
-            vector<shared_ptr<HtnTerm>> fluentAdditions;
-            bool fluentOk = ApplyFluentDeltas(factory, node->state.get(),
-                                              *substitutedIncreases, *substitutedDecreases,
-                                              workingRemovals, fluentAdditions);
+            // And into its effects
+            vector<shared_ptr<HtnTerm>> workingRemovals;
+            vector<shared_ptr<HtnTerm>> mergedAdditions;
+            bool fluentOk = GroundEffects(factory, op, *mgu, node->state.get(), workingRemovals, mergedAdditions);
 
             if (!fluentOk)
             {
@@ -843,11 +868,6 @@ bool HtnPlanner::CheckForOperator(PlanState *planState)
                 Return(planState, false);
                 return true;
             }
-
-            // Final additions: fluent-additions first (logically applied
-            // between del and add), then the operator's own add() list.
-            vector<shared_ptr<HtnTerm>> mergedAdditions = fluentAdditions;
-            mergedAdditions.insert(mergedAdditions.end(), finalAdditions->begin(), finalAdditions->end());
 
             // We don't have alternatives to try from this node if the branch fails, so we don't need to make a copy of the state so we can try alternatives
             // So, just update the state directly
