@@ -80,9 +80,11 @@ public:
                   const std::vector<std::shared_ptr<HtnTerm>> &operators) const;
     // Best first: the plans whose cost is fully known by their value, then the others by how many steps
     // have no cost (and by the value of what is known), then those of an infinite cost. Equal plans keep
-    // the ruleset's order. Logs nothing
+    // the ruleset's order. Logs nothing. `beforePlan` is called before each plan's first operator: for a
+    // host whose functions follow where everyone stands along the plan
     std::vector<RankedPlan> Rank(HtnTermFactory *factory, HtnPlanner &planner, std::shared_ptr<HtnRuleSet> initialState,
-                                 const HtnPlanner::SolutionsType &solutions, const Weights &weights) const;
+                                 const HtnPlanner::SolutionsType &solutions, const Weights &weights,
+                                 const std::function<void()> &beforePlan = nullptr) const;
 
 private:
     std::map<std::string, Function> m_functions;

@@ -136,13 +136,15 @@ PlanCost PlanCosts::Cost(HtnTermFactory *factory, HtnPlanner &planner, shared_pt
 }
 
 vector<RankedPlan> PlanCosts::Rank(HtnTermFactory *factory, HtnPlanner &planner, shared_ptr<HtnRuleSet> initialState,
-                                   const HtnPlanner::SolutionsType &solutions, const Weights &weights) const
+                                   const HtnPlanner::SolutionsType &solutions, const Weights &weights,
+                                   const function<void()> &beforePlan) const
 {
     vector<RankedPlan> plans;
     for(size_t i = 0; i < solutions.size(); ++i)
     {
         RankedPlan plan;
         plan.index = i;
+        if(beforePlan) { beforePlan(); }
         plan.cost = Cost(factory, planner, initialState, solutions[i]->operators());
         plan.value = plan.cost.Value(weights);
         plans.push_back(plan);

@@ -71,6 +71,28 @@ SUITE(PlanCostsTests)
         "opA(?x) :- del(), add(). opB(?x) :- del(), add(). opC(?x) :- del(), add(). opD(?x) :- del(), add()."
         "who(ann). goals(win(ann)).";
 
+    // A host whose functions follow the plan (who stands where) starts afresh with each one
+    TEST(TheHostIsToldBeforeEachPlansFirstOperator)
+    {
+        Helper h(FourWays);
+        int begun = 0, sinceBegun = 0;
+        vector<int> firsts;
+        for(const char *name : { "opA/1", "opB/1", "opC/1", "opD/1" })
+        {
+            h.costs.Set(name, [&](HtnTerm &, HtnRuleSet &, OperatorCost &cost)
+            {
+                if(sinceBegun++ == 0) { firsts.push_back(begun); }
+                cost.time = 1;
+                return true;
+            });
+        }
+        h.costs.Rank(h.factory.get(), *h.planner, h.compiler->compilerOwnedRuleSet(), *h.solutions, PlanCosts::Weights(),
+                     [&]() { ++begun; sinceBegun = 0; });
+        CHECK_EQUAL(4, begun);
+        CHECK_EQUAL(4u, firsts.size());
+        for(size_t i = 0; i < firsts.size(); ++i) { CHECK_EQUAL((int)i + 1, firsts[i]); }
+    }
+
     TEST(PlansAreOrderedByTheirCost)
     {
         Helper h(FourWays);
